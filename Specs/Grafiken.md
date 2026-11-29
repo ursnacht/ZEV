@@ -3,7 +3,7 @@
 ## 1. Ziel & Kontext - Warum wird das Feature benötigt?
 
 * **Was soll erreicht werden:** Die **Messwerte-Grafik** (`/chart`) zeigt die 15-Minuten-Messwerte der Einheiten als Diagramme: eines je Einheit, eines je Messpunkt mit mehreren Einheiten (FR-8) oder alle gewählten Einheiten in einem Vergleich (FR-9). Auf Wunsch blendet sie den dynamischen Einspeisepreis ein (FR-10). Innerhalb des geladenen Zeitraums lässt sich zoomen.
-* **Warum machen wir das:** Verbrauch, Produktion, Bezug und Rücklieferung sollen im zeitlichen Verlauf sichtbar und miteinander vergleichbar sein. Ein Quartal sind rund **8'600 Punkte je Einheit**, mehrere Einheiten gleichzeitig — ohne Zoom und Ausdünnung wäre das nicht lesbar.
+* **Warum machen wir das:** Verbrauch, Produktion, Bezug und Rücklieferung sollen im zeitlichen Verlauf sichtbar und miteinander vergleichbar sein. Ein Quartal sind rund **8'700 Punkte je Einheit**, mehrere Einheiten gleichzeitig — ohne Zoom und Ausdünnung wäre das nicht lesbar.
 * **Aktueller Stand:**
   - Die Diagramme zeichnet **ECharts** (`echarts` 6.1.0, Apache-2.0), dynamisch nachgeladen und damit ausserhalb des Initial-Bundles. Es ist die einzige Diagramm-Bibliothek der Anwendung.
   - Nachladen der Bibliothek, Farben aus den Design-Tokens, Zeit- und Preisformatierung sind gemeinsame Bausteine (FR-5); dieselben nutzen die Preiszeitreihe (`Specs/Preiszeitreihe.md`) und die Einspeisesteuerung (`Specs/Einspeisesteuerung.md`).
@@ -15,23 +15,23 @@
 1. Benutzer öffnet **Messwerte-Grafik** (`/chart`, Permission `messwerte:read`).
 2. Er wählt Einheiten und — wo vorhanden — Messpunkte mit mehreren Einheiten (FR-8; Mehrfachauswahl samt „Alle auswählen") und einen Zeitraum (Quartals-Schaltflächen, Datum von/bis, Blättern oder „Heute", FR-1a; `Datum von` zieht `Datum bis` auf das Monatsende nach).
 3. Klick auf **Anzeigen** lädt die Messwerte je Einheit und zeichnet **ein Diagramm je Einheit** in einem eigenen Panel mit Titel `Name [Typ]`, danach **eines je gewähltem Messpunkt** (FR-8). Klick auf **Vergleich** zeichnet stattdessen **ein** Diagramm mit allen gewählten Einheiten (FR-9). Die Checkbox **Einspeisetarif** blendet in jedes Diagramm den dynamischen Einspeisepreis ein (FR-10). Blättern und „Heute" laden selbst, in der Ansicht, die gerade steht.
-4. Eine Erfolgsmeldung nennt die Zahl der geladenen Datenpunkte und der Einheiten.
+4. Eine Erfolgsmeldung nennt die Zahl der geladenen Datenpunkte und der Einheiten. Ist der Einspeisetarif verlangt und sein Abruf scheitert oder liefert nichts, steht an ihrer Stelle die Meldung dazu (FR-10.7).
 5. Innerhalb des geladenen Zeitraums kann der Benutzer zoomen und den Ausschnitt verschieben — ohne neuen Server-Aufruf.
 
 ### FR-1a: Bedienung wie in der Statistik
 
 Schaltflächen und Datumsfelder sind angeordnet und verhalten sich wie auf der Statistik-Seite (`Specs/Statistik.md`, FR-2 bis FR-4) — **ohne** „PDF exportieren", die Grafik hat keinen Export. Wer beide Seiten nutzt, findet dieselben Knöpfe an derselben Stelle.
 
-1. **„Anzeigen"** steht rechts neben den Quartalsknöpfen (Aktions-Slot des Quartal-Selektors). Gesperrt während des Ladens, ohne beide Daten oder ohne gewählte Einheit; während des Ladens mit dem Text `LADE_DATEN`.
+1. **„Anzeigen"** steht rechts neben den Quartalsknöpfen (Aktions-Slot des Quartal-Selektors). Gesperrt während des Ladens, ohne beide Daten oder ohne Auswahl (weder Einheit noch Messpunkt gewählt, FR-8); während des Ladens mit dem Text `LADE_DATEN`.
 2. In der Zeile der Datumsfelder stehen **◀ / ▶** (Icons `chevron-left`/`chevron-right`, Tooltip und `aria-label` aus `ZEITRAUM_ZURUECK`/`ZEITRAUM_VOR`) und danach **„Heute"** (Icon `calendar`, Text `HEUTE`).
 3. **Blättern** verschiebt den Zeitraum um seine eigene Länge — dieselbe Regel wie in der Statistik (`blaettereZeitraum`, `Specs/Statistik.md`, FR-4.1) — und **lädt sofort**, in der Ansicht, die gerade steht (einzelne Diagramme oder Vergleich, FR-9).
 4. **„Heute"** setzt `Datum von` und `Datum bis` auf das heutige lokale Datum und **lädt sofort**; auch ein zweiter Klick lädt (aktualisieren).
-5. **Abweichung von der Statistik:** Blättern und „Heute" sind **ohne Auswahl gesperrt** (weder Einheit noch Messpunkt gewählt) — das sofortige Laden liefe sonst nur in die Fehlermeldung. Die Statistik kennt keine Einheitenauswahl.
+5. **Wann sie gesperrt sind:** Blättern und „Heute" während des Ladens; Blättern zusätzlich bei ungültigem Zeitraum (`Datum von` nach `Datum bis`). **Abweichung von der Statistik:** Beide sind auch **ohne Auswahl gesperrt** (weder Einheit noch Messpunkt gewählt) — das sofortige Laden liefe sonst nur in die Fehlermeldung. Die Statistik kennt keine Einheitenauswahl.
 6. Die Grafik zeigt die **Erfolgsmeldung** mit der Zahl der Datenpunkte (FR-1.4) — anders als in der Statistik, wo das Ergebnis selbst die Rückmeldung ist. Hier ist die Zahl eine eigene Information: Ein leerer Zeitraum ergibt ein leeres Diagramm, die Meldung sagt „0".
 
 ### FR-2: Darstellung
 
-* **Zwei Datenreihen je Diagramm einer Einheit:** `Total` und `ZEV`, beide als **gefüllte Fläche** im gespeicherten Vorzeichen. Der ZEV-Anteil — der Teil, den die eigene Produktion deckt — liegt in der zweiten Farbe **über** der Fläche des Totals und überdeckt sie; was vom Total sichtbar bleibt, kommt aus dem Netz.
+* **Zwei Datenreihen je Diagramm einer Einheit:** `Total` und `ZEV`, beide als **gefüllte Fläche** im gespeicherten Vorzeichen. Der ZEV-Anteil — der Teil, den die eigene Produktion deckt — liegt in der zweiten Farbe **über** der Fläche des Totals und überdeckt sie: Die ZEV-Fläche ist dichter gefüllt als die blasse des Totals. Was vom Total sichtbar bleibt, kommt aus dem Netz.
   > Der gedeckte Verbrauch ist so auf einen Blick vom Netzbezug zu unterscheiden. Bei einem Produzenten liegen beide Flächen unter der Nulllinie: Der ZEV-Anteil ist dort der Teil der Produktion, der im ZEV verbraucht wird.
 * **Summe in der Legende:** In jedem Diagramm nennt die Legende je Messreihe die Summe in kWh (der Einspeisetarif, FR-10, trägt keine). Hat eine Reihe im Zeitraum **keine Messwerte**, steht `(Σ –)` statt `(Σ 0.000 kWh)`.
 * **Stufenlinie** (`step: 'end'`): Ein Messwert gilt für die **ganze** Viertelstunde. Eine geglättete Linie behauptete einen stetigen Verlauf zwischen den Intervallen, den es nicht gibt.
@@ -39,25 +39,25 @@ Schaltflächen und Datumsfelder sind angeordnet und verhalten sich wie auf der S
   > Eine Stufenlinie zeichnet jeden Wert bis zum nächsten Punkt. Ohne Abschlusspunkt fehlte die letzte Viertelstunde, und eine Reihe mit einem einzigen Messwert bliebe leer.
 * **Lücken stehen auf 0:** Fehlt zwischen zwei Messwerten einer Reihe eine Viertelstunde, liegt die Linie dort auf 0; der Tooltip nennt an dieser Stelle einen Halbgeviertstrich `–` statt `0.000 kWh`. Ein gemessener Wert 0 bleibt `0.000 kWh`. Vor dem ersten und nach dem letzten Messwert einer Reihe wird nichts ergänzt. Die Summe der Legende bleibt die der Messwerte. Gezählt wird in Ortszeit: Die Nacht der Zeitumstellung ergibt keine Lücke.
   > Eine Stufenlinie zöge sonst den letzten Wert über die ganze Lücke und zeigte Energie, die nie gemessen wurde. Am Strich erkennt der Benutzer, dass kein Messwert vorhanden ist. Zähler, die nur bei Energiefluss melden (z. B. der Bezug vom Netz), haben solche Lücken regelmässig.
-* **Flächenfüllung nur für Total und ZEV-Anteil:** Gefüllt sind die beiden Reihen im Diagramm einer Einheit und der gedeckte Verbrauch im Vergleich (FR-9.3). Die Reihen je Einheit im Messpunkt-Diagramm und im Vergleich sowie der Einspeisetarif sind Linien ohne Füllung.
+* **Flächenfüllung nur für Total und ZEV-Anteil:** Ausser den beiden Reihen im Diagramm einer Einheit ist nur der gedeckte Verbrauch im Vergleich gefüllt (FR-9.3). Die Reihen je Einheit im Messpunkt-Diagramm und im Vergleich sowie der Einspeisetarif sind Linien ohne Füllung.
 * **Legendensymbol nach Art der Reihe:** Eine gefüllte Reihe trägt in der Legende ein **gefülltes Rechteck**, eine Linie das Liniensymbol.
   > Im Vergleich haben die Linie einer Einheit und ihr gedeckter Verbrauch dieselbe Farbe; am Symbol ist zu sehen, welcher Eintrag zu welcher Kurve gehört.
 * **x-Achse:** Zeit, **ohne Achsentitel**; **y-Achse:** Energie mit dem Titel `KWH` aus dem `TranslationService`.
   > Unter der Achse liegt der Zoom-Schieber, ein Titel stünde mitten in ihm; dass die Achse die Zeit zeigt, sagen die Uhrzeiten an ihr.
 * **Zoom:** `dataZoom` mit `inside` (Mausrad/Touch) **und** `slider` — dieselbe Konfiguration wie bei der Preiszeitreihe.
-* **Ausdünnung:** `sampling: 'lttb'`, dauerhaft aktiv (NFR-1) — bei 96 Punkten unschädlich, bei ~8'600 Punkten je Reihe und mehreren Diagrammen auf einer Seite nötig.
+* **Ausdünnung:** `sampling: 'lttb'`, dauerhaft aktiv (NFR-1) — bei 96 Punkten unschädlich, bei ~8'700 Punkten je Reihe und mehreren Diagrammen auf einer Seite nötig.
 * **Modularer, dynamischer Import.** Der gemeinsame Loader registriert die **Vereinigung** aller von den Diagrammen benötigten Module — `LineChart`, `BarChart`, `GridComponent`, `TooltipComponent`, `DataZoomComponent`, `LegendComponent`, `MarkAreaComponent` (Zustandsbänder der Einspeisesteuerung), `CanvasRenderer` — und nicht je Aufrufer eine eigene Auswahl (FR-5). Ein nicht registriertes Modul **zeichnet stumm nichts**: ECharts meldet keinen Fehler, und eine je Aufrufer verschiedene Liste würde diese Falle vervielfachen. Der Preis ist ein etwas grösserer gemeinsamer Chunk — er wird ohnehin nur beim Öffnen eines Diagramms geladen.
 
 ### FR-3: Zahlen und Texte
 
-* **Alle** Zahlen im Schweizer Format über `formatSwissNumber()` aus `src/app/utils/number-utils.ts` — Achsenbeschriftung, Tooltip und die Summen in der Legende. **Kein** `toLocaleString()`, **kein** `toFixed()`, keine ECharts-eigene Locale-Formatierung.
-* **Zeitpunkte** im Format `dd.MM.yyyy HH:mm`, manuell gebildet (kein `toLocaleString`).
+* **Alle** Zahlen im Schweizer Format über `formatSwissNumber()` aus `src/app/utils/number-utils.ts` — Achsenbeschriftung, Tooltip und die Summen in der Legende. **Kein** `toLocaleString()`, **kein** `toFixed()`, keine ECharts-eigene Zahlenformatierung.
+* **Zeitpunkte** im Tooltip im Format `dd.MM.yyyy HH:mm`, manuell gebildet (kein `toLocaleString`). **Ausnahme:** Die Beschriftung der Zeitachse stammt von ECharts — sie wechselt je nach Zoomstufe zwischen Uhrzeit, Tag und Monat und enthält keine Zahlen mit Dezimal- oder Tausendertrennzeichen.
 * **Alle** Texte über den `TranslationService`, auch die Legendennamen und der Achsentitel: `TOTAL`, `ZEV`, `KWH`. Ebenso Lade- und Fehlerzustand des Diagramms: `DIAGRAMM_LAEDT` und `DIAGRAMM_NICHT_LADBAR`, die Bedienung (FR-1a): `ANZEIGEN`, `LADE_DATEN`, `ZEITRAUM_ZURUECK`, `ZEITRAUM_VOR`, `HEUTE`, und der Vergleich (FR-9): `GRAFIK_VERGLEICH`, `EINHEITEN`. Der Einspeisetarif (FR-10) nutzt `GRAFIK_EINSPEISETARIF` und `GRAFIK_EINSPEISETARIF_CHF_KWH` sowie `PREIS_CHF_KWH`, `KEINE_PREISE_VORHANDEN` und `PREISE_ABRUF_FEHLGESCHLAGEN`. Aus welcher Migration die Keys stammen, steht in NFR-3.
 * **Aufgelöst wird beim Zeichnen.** Ein Sprachwechsel während ein Diagramm offen steht erneuert die Beschriftung **nicht**: `TranslationService.setLanguage()` setzt ein Signal, das Template-Texte erneuert — ein gezeichnetes Canvas nicht. Die Legende trägt bis zum nächsten Zeichnen die alte Sprache. Das ist eine **bekannte Einschränkung** (§5); sie gilt für alle Diagramme der Anwendung gleich, und wenn sie behoben wird, dann für alle gemeinsam.
 
 ### FR-4: Farben und Dark Mode
 
-* Achsen-, Gitter- und Reihenfarben aus den Design-Tokens (`--color-*`), nicht hart kodiert. Die Neutraltöne kippen im Dark Mode (`--color-gray-600` ist dort hell) — genau deshalb kommen sie aus den Tokens.
+* Achsen-, Gitter- und Reihenfarben aus den Design-Tokens (`--color-*`), nicht hart kodiert. Die Neutraltöne kippen im Dark Mode (`--color-gray-700`, die Farbe der Beschriftung, ist dort hell) — genau deshalb kommen sie aus den Tokens.
 * **Produktion ist gelb:** Die Kurve eines **Produzenten** trägt in jedem Diagramm Gelb (`--color-chart-yellow`, in `utils/chart-farben.ts` das Feld `solar`) — sein `Total` im Diagramm der Einheit, seine Reihe im Messpunkt-Diagramm und im Vergleich. Unter den Token-Farben bekommt keine andere Einheit Gelb. **Mehrere Produzenten** in einem Diagramm tragen der Reihe nach drei Gelbtöne (`solarReihen`): Gelb, dunkles Gold (`--color-chart-yellow-dark`) und Gelbgrün (`--color-chart-yellow-green`). Ein vierter Produzent beginnt wieder beim ersten Ton.
   > Gelb ist die übliche Farbe für Sonnenenergie, und die Einspeisesteuerung zeichnet die Produktion im selben Ton. Wer die Farbe kennt, findet die Produktion ohne Blick in die Legende. Mehr als drei Töne lassen sich als Linie nicht auseinanderhalten: Gelb unterscheidet sich sonst nur in der Helligkeit, und ein helles Gelb ist auf Weiss kaum zu sehen — der dritte Ton weicht deshalb Richtung Grün aus. Richtung Orange läge die Reihenfarbe Orange.
 * Die beiden Reihen im Diagramm einer Einheit bleiben visuell unterscheidbar: `Total` in der Primärfarbe (beim Produzenten gelb), `ZEV` in der Sekundärfarbe (`--color-secondary`).
@@ -187,10 +187,10 @@ Rechts von „Vergleich" steht die Checkbox **„Einspeisetarif"** (`GRAFIK_EINS
 * [x] Beim Verlassen der Seite wird die ECharts-Instanz freigegeben und der `ResizeObserver` abgemeldet. (Test: messwerte-chart.component.spec.ts › MesswerteChartComponent › ngOnDestroy › should dispose every instance and disconnect every observer)
 
 **Sicherheit**
-* [x] `/chart` ist mit der Permission `messwerte:read` erreichbar und ohne sie gesperrt (`composite-roles.spec.ts` deckt das mit einem Fall ab). (E2E: composite-roles.spec.ts › zev_user kann die Messwerte-Grafik ansehen (messwerte:read))
+* [x] `/chart` ist mit der Permission `messwerte:read` erreichbar und ohne sie gesperrt (`composite-roles.spec.ts` deckt das mit einem Fall ab). (E2E: composite-roles.spec.ts › Composite-Roles: permission-basierter Zugriff › zev_user kann die Messwerte-Grafik ansehen (messwerte:read))
 
 **Bundle**
-* [x] ECharts liegt **nicht** im Initial-Bundle, sondern in eigenen Chunks (dynamischer Import). (Nachweis: utils/echarts-loader.ts:37; Grafiken_Umsetzungsplan.md, „Bundle (Phasen 1 und 7)“)
+* [x] ECharts liegt **nicht** im Initial-Bundle, sondern in eigenen Chunks (dynamischer Import). (Nachweis: utils/echarts-loader.ts, `ladeECharts()` — dynamische `import('echarts/…')`; Grafiken_Umsetzungsplan.md, „Bundle (Phasen 1 und 7)“)
 
 **Gemeinsame Bausteine**
 * [x] Nachladen der Bibliothek, Farben und Zeitformatierung stehen **einmal** im Projekt und werden von allen Diagrammen genutzt. (Test: echarts-loader.spec.ts › ladeECharts › should register the modules of both charts; Test: chart-farben.spec.ts › chartFarben › should deliver a colour for every purpose; Test: date-utils.spec.ts › Date Utils › formatSwissDateTime › should format a Date object)
@@ -203,7 +203,7 @@ Rechts von „Vergleich" steht die Checkbox **„Einspeisetarif"** (`GRAFIK_EINS
 ## 4. Nicht-funktionale Anforderungen (NFR)
 
 ### NFR-1: Performance
-* Ein Quartal sind bis zu **8'640** Punkte je Reihe (90 × 96), zwei Reihen je Diagramm, mehrere Diagramme gleichzeitig. Mit `sampling: 'lttb'` bleibt die Darstellung flüssig; ohne Ausdünnung wäre sie es bei „Alle auswählen" nicht.
+* Ein Quartal sind bis zu **8'832** Punkte je Reihe (92 Tage × 96 Viertelstunden), zwei Reihen je Diagramm, mehrere Diagramme gleichzeitig. Mit `sampling: 'lttb'` bleibt die Darstellung flüssig; ohne Ausdünnung wäre sie es bei „Alle auswählen" nicht.
 * Die Diagramme werden **nacheinander** aufgebaut (`setTimeout`-Kette), damit die Maske bei vielen Einheiten nicht blockiert. Auf diese Zeichenverzögerung wartet der E2E-Helfer `warteAufGezeichnetesDiagramm`; fällt der verzögerte Aufbau weg, ist er mitzuprüfen.
 * ECharts liegt **nicht** im Initial-Bundle; die Bibliothek wird erst beim Öffnen eines Diagramms nachgeladen.
 
@@ -214,7 +214,7 @@ Rechts von „Vergleich" steht die Checkbox **„Einspeisetarif"** (`GRAFIK_EINS
 
 ### NFR-3: Kompatibilität
 * **Kein eigenes Schema.** Zwei Migrationen mit Übersetzungs-Keys: `V191` (`GRAFIK_VERGLEICH`, FR-9) und `V192` (`GRAFIK_EINSPEISETARIF`, `GRAFIK_EINSPEISETARIF_CHF_KWH`, FR-10); alle übrigen Keys stammen aus anderen Features.
-* Reines Frontend-Feature: kein eigener Backend-Code, keine eigene API, keine eigenen DTOs.
+* Reines Frontend-Feature: kein eigener Backend-Code ausser diesen zwei Migrationen, keine eigene API, keine eigenen DTOs.
 
 ## 5. Edge Cases & Fehlerbehandlung
 
@@ -229,7 +229,7 @@ Rechts von „Vergleich" steht die Checkbox **„Einspeisetarif"** (`GRAFIK_EINS
 | Sehr grosser Zeitraum (mehrere Quartale) | Wird geladen und gezeichnet; die Lesbarkeit übernimmt `dataZoom` |
 | Nachladen der Bibliothek scheitert (Netz, Chunk fehlt) | Fehlermeldung, kein Diagramm, Seite bleibt bedienbar |
 | Fehler beim Laden der Messwerte | Lesbare Fehlermeldung, kein halb gezeichnetes Diagramm |
-| Vertauschter Zeitraum | Fehlermeldung, kein Server-Aufruf, kein Diagramm; ◀ / ▶ gesperrt |
+| Vertauschter Zeitraum | Fehlermeldung, kein Server-Aufruf, kein neues Diagramm — bereits gezeichnete bleiben stehen; ◀ / ▶ gesperrt |
 | Blättern oder „Heute" ohne Auswahl | Schaltflächen gesperrt, kein Server-Aufruf (FR-1a.5) |
 | Kein Messpunkt mit mehreren Einheiten | Die Auswahl zeigt nur die Einheiten |
 | Messpunkt gewählt, eine seiner Einheiten ohne Messwerte | Das Diagramm zeigt die andere Reihe; die leere steht mit `(Σ –)` in der Legende |
@@ -242,7 +242,7 @@ Rechts von „Vergleich" steht die Checkbox **„Einspeisetarif"** (`GRAFIK_EINS
 | Produzent im Vergleich, der netto bezieht (z. B. Wechselrichter lädt die Batterie aus dem Netz, `total` positiv) | Gespiegelt wie jeder Wert des Produzenten: Die Reihe liegt in diesen Intervallen unter der Nulllinie |
 | Konsument im Vergleich ohne ZEV-Anteil im Zeitraum (z. B. nachts, oder Verteilung noch nicht gerechnet) | Nur seine Linie, keine Fläche und kein Legendeneintrag `– ZEV` |
 | Vergleich mit mehr als fünf Einheiten, die keine Produzenten sind, Konsument ab der sechsten mit ZEV-Anteil | Seine Fläche bekommt wie seine Linie eine Farbe aus der Palette von ECharts — nicht zwingend dieselbe |
-| Zwei Einheiten mit demselben Namen im Vergleich | Beide Reihen tragen denselben Legendentext; unterscheidbar sind sie nur an der Farbe — zwei gleichnamige Produzenten nur am Gelbton |
+| Zwei Einheiten mit demselben Namen im Vergleich | Beide Reihen tragen denselben Namen in der Legende; unterscheidbar sind sie an der Farbe (zwei gleichnamige Produzenten am Gelbton) und an der Summe, die im Legendentext steht. Bei gleicher Summe oder zweimal `(Σ –)` bleibt nur die Farbe |
 | Einspeisetarif verlangt, Zeitraum ohne Preise | Diagramme ohne Preisreihe, Warnung `KEINE_PREISE_VORHANDEN` (FR-10.7) |
 | Einspeisetarif verlangt, Zeitraum länger als 366 Tage | Die Preiszeitreihe lehnt ab; Diagramme ohne Preisreihe, Fehlermeldung mit dem Text des Backends |
 | Einspeisetarif verlangt, Preise decken nur einen Teil des Zeitraums | Die Preislinie steht nur dort, wo es Preise gibt |
@@ -273,7 +273,7 @@ Rechts von „Vergleich" steht die Checkbox **„Einspeisetarif"** (`GRAFIK_EINS
 | `V191`, `V192` (Migrationen) | Übersetzungs-Keys für Vergleich und Einspeisetarif |
 
 **Datenmigration**
-* Keine.
+* Keine. Die Migrationen `V191` und `V192` legen nur Übersetzungs-Keys an (NFR-3), sie verändern keine Fachdaten.
 
 **Tests**
 * Frontend-Unit: `messwerte-chart.component.spec.ts`, `einheit-selector.component.spec.ts` und die Specs der gemeinsamen Bausteine. jsdom hat kein Canvas: Das Zeichnen ist gestubbt, geprüft werden die Optionen.

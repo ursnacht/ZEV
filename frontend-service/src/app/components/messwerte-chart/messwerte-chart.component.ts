@@ -763,7 +763,7 @@ export class MesswerteChartComponent extends WithMessage implements OnInit, OnDe
   /**
    * Eine Datenreihe.
    *
-   * `sampling: 'lttb'` ist dauerhaft aktiv: Ein Quartal sind bis zu 8'640 Punkte je Reihe, und bei
+   * `sampling: 'lttb'` ist dauerhaft aktiv: Ein Quartal sind bis zu 8'832 Punkte je Reihe, und bei
    * „Alle auswählen" liegen mehrere Diagramme gleichzeitig auf der Seite. Bei kleinen Mengen ist die
    * Ausdünnung unschädlich, bei grossen ist sie der Unterschied zwischen flüssig und zäh.
    *
