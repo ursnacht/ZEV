@@ -28,15 +28,27 @@ describe('chartFarben', () => {
     expect(farben.flaeche).toBeTruthy();
   });
 
-  it('should offer a palette of six distinct colours for charts with one series per unit', () => {
+  it('should offer a palette of five distinct colours without yellow for charts with one series per unit', () => {
     const farben = chartFarben();
 
-    // Sechs verschiedene Toene: Zwei gleiche Kurven waeren in der Legende nicht zu unterscheiden.
-    expect(farben.reihen.length).toBe(6);
-    expect(new Set(farben.reihen).size).toBe(6);
+    // Fuenf verschiedene Toene: Zwei gleiche Kurven waeren in der Legende nicht zu unterscheiden.
+    expect(farben.reihen.length).toBe(5);
+    expect(new Set(farben.reihen).size).toBe(5);
+    // Gelb gehoert der Produktion (FR-4) und steht deshalb nicht in der Palette.
+    expect(farben.reihen).not.toContain(farben.solar);
     // Die ersten beiden sind die bisherigen Reihenfarben - Diagramme mit zwei Reihen sehen aus
     // wie zuvor.
     expect(farben.reihen.slice(0, 2)).toEqual([farben.primaer, farben.sekundaer]);
+  });
+
+  it('should offer three distinct yellow tones for producers, starting with the solar colour', () => {
+    const farben = chartFarben();
+
+    expect(farben.solarReihen.length).toBe(3);
+    expect(new Set(farben.solarReihen).size).toBe(3);
+    expect(farben.solarReihen[0]).toBe(farben.solar);
+    // Kein Gelbton ist zugleich eine Farbe der uebrigen Einheiten.
+    expect(farben.solarReihen.some(ton => farben.reihen.includes(ton))).toBe(false);
   });
 
   it('should fall back when a token is missing', () => {

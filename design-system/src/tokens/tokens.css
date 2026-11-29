@@ -47,6 +47,12 @@
      --color-warning: that token is a status colour and turns yellow in dark mode, where the
      state band already uses it - production and band would be the same colour. */
   --color-chart-yellow: #EAB308;
+  /* Second and third producer in one chart: a dark gold and a yellow-green. Yellow only varies
+     in lightness, and a PALE yellow fails as a thin line on white (#FDE047: contrast 1.3:1) - so
+     the third tone shifts towards green instead. Kept away from --color-chart-orange, which is
+     the colour of another series in the same charts. */
+  --color-chart-yellow-dark: #A16207;
+  --color-chart-yellow-green: #A3B300;
 
   /* State band. Was --color-warning, which is orange in light mode but YELLOW in dark mode -
      the band changed hue with the theme and collided with the yellow production line. A band
@@ -182,6 +188,8 @@
   /* Chart series colours, see light theme */
   --color-chart-purple: #b197fc;
   --color-chart-yellow: #FFE066;
+  --color-chart-yellow-dark: #D4A72C;
+  --color-chart-yellow-green: #D9F25A;
   --color-chart-orange: #FB923C;
 
   /* Shadows */
@@ -230,6 +238,8 @@
     --color-error: #ff6b6b;
     --color-chart-purple: #b197fc;
     --color-chart-yellow: #FFE066;
+    --color-chart-yellow-dark: #D4A72C;
+    --color-chart-yellow-green: #D9F25A;
     --color-chart-orange: #FB923C;
     --shadow-card: 0 2px 4px rgba(0, 0, 0, 0.5);
     --shadow-lg: 0 4px 12px rgba(0, 0, 0, 0.6);
@@ -274,6 +284,8 @@
     --color-error: #f44336;
     --color-chart-purple: #7E57C2;
     --color-chart-yellow: #EAB308;
+    --color-chart-yellow-dark: #A16207;
+    --color-chart-yellow-green: #A3B300;
     --color-chart-orange: #F97316;
     --shadow-card: 0 2px 4px rgba(0, 0, 0, 0.1);
     --shadow-lg: 0 4px 12px rgba(0, 0, 0, 0.15);

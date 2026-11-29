@@ -42,6 +42,19 @@ export interface ChartFarben {
    */
   solar: string;
   /**
+   * **Gelbtöne für mehrere Produzenten** in einem Diagramm (`Specs/Grafiken.md`, FR-4): zuerst
+   * {@link solar}, dann ein dunkles Gold und ein Gelbgrün.
+   *
+   * Der dritte Ton weicht Richtung Grün aus, weil Gelb sich sonst nur in der Helligkeit
+   * unterscheiden liesse: Ein helles Zitronengelb war als dünne Linie auf Weiss kaum zu sehen
+   * (Kontrast 1.3:1), im dunklen Thema wurde es zu Cremeweiss.
+   *
+   * Nur drei: Mehr Töne lassen sich als dünne Linie nicht mehr auseinanderhalten, und ein Ton
+   * Richtung Orange stiesse an die Reihenfarbe Orange ({@link reihen}). Ein vierter Produzent
+   * beginnt deshalb wieder beim ersten Ton — er bleibt gelb, statt eine fremde Farbe zu bekommen.
+   */
+  solarReihen: string[];
+  /**
    * Erstes **Zustandsband** — Orange, ausserhalb der Farbfamilien der Datenreihen.
    *
    * Zustandsbänder zeigen keine Messgrösse, sondern einen Sollzustand. Sie dürfen deshalb **nicht**
@@ -63,13 +76,16 @@ export interface ChartFarben {
   soc: string;
   /**
    * **Reihenpalette** für Diagramme mit *einer Reihe je Einheit* (Messpunkt, Vergleich —
-   * `Specs/Grafiken.md`, FR-8 und FR-9): sechs Töne aus sechs Farbfamilien, in dieser Reihenfolge.
+   * `Specs/Grafiken.md`, FR-8 und FR-9): fünf Töne aus fünf Farbfamilien, in dieser Reihenfolge.
    *
    * Sie besteht aus denselben Tokens wie die Felder oben, **ohne deren Zweckbindung**: In diesen
-   * Diagrammen gibt es weder Zustandsbänder noch eine Solar- oder Ladezustandsreihe, mit denen
-   * sich eine Kurve verwechseln liesse — alle Reihen sind gleichartig, sie müssen sich nur
-   * voneinander unterscheiden. Wo ein Diagramm Bänder oder benannte Grössen zeigt
-   * (Einspeisesteuerung), gelten weiterhin die einzelnen Felder.
+   * Diagrammen gibt es weder Zustandsbänder noch eine Ladezustandsreihe, mit denen sich eine Kurve
+   * verwechseln liesse. Wo ein Diagramm Bänder oder benannte Grössen zeigt (Einspeisesteuerung),
+   * gelten weiterhin die einzelnen Felder.
+   *
+   * **Ohne Gelb:** {@link solar} bleibt auch hier der Produktion vorbehalten (FR-4). Die
+   * Messwerte-Grafik gibt es den Produzenten; für alle übrigen Einheiten steht es deshalb nicht in
+   * dieser Palette.
    */
   reihen: string[];
 }
@@ -99,7 +115,8 @@ export function chartFarben(): ChartFarben {
   };
   return {
     ...farben,
-    reihen: [farben.primaer, farben.sekundaer, farben.akzent, farben.solar,
-      farben.bandEins, farben.soc]
+    solarReihen: [farben.solar,
+      token('--color-chart-yellow-dark', '#A16207'), token('--color-chart-yellow-green', '#A3B300')],
+    reihen: [farben.primaer, farben.sekundaer, farben.akzent, farben.bandEins, farben.soc]
   };
 }

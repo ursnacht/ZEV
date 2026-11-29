@@ -452,7 +452,8 @@ export class MesswerteChartComponent extends WithMessage implements OnInit, OnDe
       ? this.optionenMesspunkt(
         chartData.einheiten.map(einheit => ({ einheit, daten: daten(einheit) })), this.preise,
         !!chartData.vergleich)
-      : this.optionen(daten(chartData.einheiten[0]), this.preise);
+      : this.optionen(daten(chartData.einheiten[0]), this.preise,
+        chartData.einheiten[0].typ === EinheitTyp.PRODUCER);
     instanz.setOption(optionen, true);
   }
 
@@ -468,13 +469,15 @@ export class MesswerteChartComponent extends WithMessage implements OnInit, OnDe
    * Vorzeichen, der ZEV-Anteil liegt also **innerhalb** des Totals; was vom Total sichtbar bleibt,
    * kommt aus dem Netz. Die ZEV-Fläche ist dichter, damit sie das Total darunter überdeckt.
    */
-  private optionen(data: MesswertData[], preise: PreiszeitreihePunkt[] = []): Record<string, unknown> {
+  private optionen(data: MesswertData[], preise: PreiszeitreihePunkt[] = [],
+                   produzent = false): Record<string, unknown> {
     const farben = chartFarben();
     const kwh = this.translationService.translate('KWH');
 
     return this.diagrammOptionen([
+      // Die Produktion ist in jedem Diagramm gelb (FR-4); ihr ZEV-Anteil bleibt in der Sekundaerfarbe.
       this.reihe(this.legende('TOTAL', this.summe(data, 'total'), kwh), this.zeitreihe(data, 'total'),
-        farben.primaer, FLAECHE_TOTAL),
+        produzent ? farben.solar : farben.primaer, FLAECHE_TOTAL),
       this.reihe(this.legende('ZEV', this.summe(data, 'zev'), kwh), this.zeitreihe(data, 'zev'),
         farben.sekundaer, FLAECHE_ZEV)
     ], farben, kwh, preise);
@@ -497,15 +500,14 @@ export class MesswerteChartComponent extends WithMessage implements OnInit, OnDe
    *
    * <p>Im Messpunkt-Diagramm gibt es keine ZEV-Reihe: Für Bezug und Rücklieferung ist `zev` 0.
    *
-   * <p>Die Reihen tragen der Reihe nach die Reihenpalette aus `chartFarben().reihen`. Für eine
-   * siebte und weitere nimmt ECharts seine eigene Palette — unterscheidbar, statt eine Farbe
-   * zweimal zu vergeben.
+   * <p>Die Farben vergibt {@link reihenfarben}: Produzenten gelb, alle übrigen der Reihe nach aus
+   * der Reihenpalette.
    */
   private optionenMesspunkt(reihen: { einheit: Einheit; daten: MesswertData[] }[],
                             preise: PreiszeitreihePunkt[] = [],
                             vergleich = false): Record<string, unknown> {
     const farben = chartFarben();
-    const reihenfarben = farben.reihen;
+    const reihenfarben = this.reihenfarben(reihen.map(reihe => reihe.einheit), farben);
     const kwh = this.translationService.translate('KWH');
 
     const linien = reihen.map(({ einheit, daten }, index) => {
@@ -535,8 +537,8 @@ export class MesswerteChartComponent extends WithMessage implements OnInit, OnDe
    * Nur Konsumenten: Der ZEV-Anteil des Produzenten ist dieselbe Energie noch einmal. Und nur mit
    * einem Anteil im Zeitraum — eine leere Fläche je Einheit füllte bloss die Legende.
    */
-  private gedeckteFlaechen(reihen: { einheit: Einheit; daten: MesswertData[] }[], reihenfarben: string[],
-                           kwh: string): Record<string, unknown>[] {
+  private gedeckteFlaechen(reihen: { einheit: Einheit; daten: MesswertData[] }[],
+                           reihenfarben: (string | undefined)[], kwh: string): Record<string, unknown>[] {
     const zev = this.translationService.translate('ZEV');
     return reihen
       .map(({ einheit, daten }, index) => ({ einheit, daten, farbe: reihenfarben[index] }))
@@ -545,6 +547,28 @@ export class MesswerteChartComponent extends WithMessage implements OnInit, OnDe
       .map(({ einheit, daten, farbe }) => this.reihe(
         this.legendeText(`${einheit.name} – ${zev}`, this.summe(daten, 'zev'), kwh),
         this.zeitreihe(daten, 'zev'), farbe, FLAECHE_GEDECKT, 1));
+  }
+
+  /**
+   * Die Farbe je Einheit in einem Diagramm mit einer Reihe je Einheit (Specs/Grafiken.md, FR-4).
+   *
+   * **Produzenten sind immer gelb** — Gelb heisst in jedem Diagramm Produktion. Mehrere
+   * Produzenten bekommen der Reihe nach die Gelbtöne aus `solarReihen`; sind es mehr als Töne,
+   * beginnt die Vergabe wieder beim ersten (lieber zweimal derselbe Gelbton als eine Farbe, die
+   * nicht nach Produktion aussieht).
+   *
+   * Alle
+   * übrigen Einheiten bekommen der Reihe nach die Reihenpalette; sie enthält kein Gelb. Ist sie
+   * erschöpft, bleibt die Farbe offen (`undefined`) und ECharts nimmt seine eigene Palette —
+   * unterscheidbar, statt eine Farbe zweimal zu vergeben. Jene Palette kennt allerdings auch
+   * Gelbtöne: Die Zusage "kein Gelb für andere" gilt für die Token-Farben, nicht darüber hinaus.
+   */
+  private reihenfarben(einheiten: Einheit[], farben: ChartFarben): (string | undefined)[] {
+    let naechste = 0;
+    let naechsterGelbton = 0;
+    return einheiten.map(einheit => einheit.typ === EinheitTyp.PRODUCER
+      ? farben.solarReihen[naechsterGelbton++ % farben.solarReihen.length]
+      : farben.reihen[naechste++]);
   }
 
   /**
@@ -755,7 +779,7 @@ export class MesswerteChartComponent extends WithMessage implements OnInit, OnDe
       showSymbol: false,
       connectNulls: false,
       sampling: 'lttb',
-      // Ohne Farbe (siebte und weitere Reihe eines Diagramms) waehlt ECharts aus seiner Palette.
+      // Ohne Farbe (Token-Palette erschoepft, siehe reihenfarben) waehlt ECharts aus seiner Palette.
       lineStyle: farbe ? { color: farbe, width: linienbreite } : { width: linienbreite },
       ...(farbe ? { itemStyle: { color: farbe } } : {}),
       ...(flaeche === undefined ? {} : { areaStyle: { opacity: flaeche } }),

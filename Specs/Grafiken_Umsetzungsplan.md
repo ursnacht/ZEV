@@ -613,3 +613,40 @@ nennt in einer Lücke `–`, die Legende einer Reihe ohne Messwerte `(Σ –)`.
 * Die Linie liegt in der Lücke weiterhin auf 0; ein gemessener Wert 0 und eine Summe 0 aus Messwerten bleiben Zahlen.
 * Der Strich ist ein Zeichen, kein Text — kein Übersetzungs-Key, keine Migration.
 * Halbgeviertstrich `–` wie in der Einspeisesteuerung statt des zuerst verlangten Bindestrichs: `(Σ -)` wirkte neben negativen Summen wie ein Minus ohne Zahl (Hinweis des Vorlagen-Checks, vom Benutzer bestätigt).
+
+---
+
+## Nachtrag 29.11.2026: Produzenten immer gelb (FR-4)
+
+Auf Wunsch des Benutzers trägt die Kurve eines Produzenten in jedem Diagramm Gelb. Vorher bekam
+sie im Messpunkt-Diagramm und im Vergleich die Farbe ihrer Stelle in der Reihenpalette (sechs
+Token-Farben einschliesslich Gelb), im Diagramm der Einheit die Primärfarbe.
+
+| Datei | Änderung |
+|---|---|
+| `messwerte-chart.component.ts` | `reihenfarben()`: Produzenten `solar`, alle übrigen der Reihe nach aus der Reihenpalette; `optionen(…, produzent)`: `Total` eines Produzenten gelb |
+| `messwerte-chart.component.spec.ts` | je ein neuer Test in `optionen`, `Messpunkt-Diagramm`, `createChart` und `Lücken` (Fläche in der Farbe des Konsumenten); der Paletten-Test prüft fünf statt sechs Farben |
+| `utils/chart-farben.ts` (+ Spec) | `reihen` enthält kein Gelb mehr (fünf statt sechs Töne) — die Regel steht im gemeinsamen Baustein, nicht als Filter in der Komponente |
+
+* Für Einheiten, die keine Produzenten sind, bleiben fünf Token-Farben; die sechste nimmt die Palette von ECharts. Jene enthält Gelbtöne (ECharts 6.1: gelbgrün an zweiter, gelb an sechster Stelle) — «kein Gelb für andere» gilt deshalb nur unter den Token-Farben (Befund des Vorlagen-Checks).
+* Der ZEV-Anteil im Diagramm eines Produzenten bleibt in der Sekundärfarbe.
+* **Nur Darstellung:** kein Backend, keine Migration, keine neuen Texte, kein neues Token (die Gelbtöne für mehrere Produzenten folgen im nächsten Nachtrag).
+
+---
+
+## Nachtrag 29.11.2026: Mehrere Produzenten in verschiedenen Gelbtönen (FR-4)
+
+Mehrere Produzenten in einem Diagramm trugen alle dasselbe Gelb und waren nur am Namen zu
+unterscheiden. Sie bekommen der Reihe nach drei Gelbtöne.
+
+| Datei | Änderung |
+|---|---|
+| `design-system/src/tokens/tokens.css` | neue Tokens `--color-chart-yellow-dark` und `--color-chart-yellow-green`, je für helles und dunkles Thema (vier Blöcke) |
+| `utils/chart-farben.ts` (+ Spec) | `solarReihen`: Gelb, dunkles Gold, Gelbgrün |
+| `messwerte-chart.component.ts` (+ Spec) | `reihenfarben()` vergibt die Gelbtöne der Reihe nach und beginnt nach dem dritten wieder beim ersten |
+
+* **Drei Töne, nicht mehr:** Weitere Gelbtöne sind als Linie nicht auseinanderzuhalten; Richtung Orange läge die Reihenfarbe Orange.
+* **Dritter Ton Gelbgrün statt Hellgelb:** Der erste Entwurf nahm ein helles Zitronengelb (`#FDE047`, dunkel `#FFF9DB`). Der Vorlagen-Check rechnete nach: auf Weiss Kontrast 1.3:1 und nur ΔE 19 zum ersten Gelb, im dunklen Thema praktisch Weiss. Jetzt `#A3B300` (Kontrast 2.3:1, ΔE 33 zum Gelb, 51 zum Gold) und dunkel `#D9F25A` (ΔE 26 / 39).
+* Das Diagramm einer Einheit ist unverändert: `Total` eines Produzenten im ersten Gelb.
+* Die Einspeisesteuerung verwendet weiter nur `solar`.
+* **Nur Darstellung:** kein Backend, keine Migration, keine neuen Texte.

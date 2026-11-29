@@ -12,6 +12,7 @@ import { IconComponent } from '../icon/icon.component';
 import { of, throwError } from 'rxjs';
 import { PreiszeitreiheService } from '../../services/preiszeitreihe.service';
 import { PreiszeitreihePunkt } from '../../models/preiszeitreihe.model';
+import { chartFarben } from '../../utils/chart-farben';
 import { FeatureFlagService } from '../../services/feature-flag.service';
 
 /**
@@ -61,7 +62,7 @@ describe('MesswerteChartComponent', () => {
 
   /** Zugriff auf die privaten Bausteine — Testcode darf das, Produktivcode nicht. */
   function privat(): {
-    optionen: (data: MesswertData[], preise?: PreiszeitreihePunkt[]) => Record<string, unknown>;
+    optionen: (data: MesswertData[], preise?: PreiszeitreihePunkt[], produzent?: boolean) => Record<string, unknown>;
     optionenMesspunkt: (reihen: { einheit: Einheit; daten: MesswertData[] }[],
                         preise?: PreiszeitreihePunkt[],
                         vergleich?: boolean) => Record<string, unknown>;
@@ -442,6 +443,16 @@ describe('MesswerteChartComponent', () => {
       expect((optionen['xAxis'] as { name?: string })['name']).toBeUndefined();
     });
 
+    it('should draw the total of a producer in yellow and leave its ZEV share in the second colour', () => {
+      const farben = chartFarben();
+      const farbe = (optionen: Record<string, unknown>) =>
+        (optionen['series'] as { itemStyle: { color: string } }[]).map(reihe => reihe.itemStyle.color);
+
+      expect(farbe(privat().optionen(messwerte, [], true))).toEqual([farben.solar, farben.sekundaer]);
+      // Jede andere Einheit bleibt in der Primaerfarbe.
+      expect(farbe(privat().optionen(messwerte))).toEqual([farben.primaer, farben.sekundaer]);
+    });
+
     it('should work with an empty data set', () => {
       const serien = privat().optionen([])['series'] as { data: number[][] }[];
 
@@ -564,6 +575,18 @@ describe('MesswerteChartComponent', () => {
       expect(serien[1].data.map(p => p[1])).toEqual([1, 0, 2, 2]);
       // Das Kennzeichen der Luecke ueberlebt das Spiegeln - sonst stuende im Tooltip wieder die 0.
       expect(serien[1].data[1][2]).toBe(2);
+    });
+
+    it('should keep the covered share in the colour of its consumer when a producer comes first', () => {
+      const serien = privat().optionenMesspunkt([
+        { einheit: mockProducer, daten: messwerte },
+        { einheit: mockConsumer, daten: messwerte }
+      ], [], true)['series'] as { name: string; itemStyle: { color: string } }[];
+      const farben = chartFarben();
+
+      // Produzent gelb, Konsument in der ersten Palettenfarbe - und seine Flaeche ebenso, nicht gelb.
+      expect(serien.map(reihe => reihe.itemStyle.color)).toEqual([farben.solar, farben.primaer, farben.primaer]);
+      expect(serien[2].name).toContain('Wohnung A – ZEV');
     });
 
     it('should fill gaps in the covered share of a comparison', () => {
@@ -704,8 +727,27 @@ describe('MesswerteChartComponent', () => {
       expect(reihe['sampling']).toBe('lttb');
     });
 
-    it('should give six series their own token colour and leave a seventh to the library', () => {
-      const reihen = [1, 2, 3, 4, 5, 6, 7].map(n => ({
+    it('should give three producers three yellow tones and start again with the fourth', () => {
+      const farben = chartFarben();
+      const reihen = [1, 2, 3, 4].map(n => ({
+        einheit: { id: 200 + n, name: `PV ${n}`, typ: EinheitTyp.PRODUCER } as Einheit,
+        daten: [] as MesswertData[]
+      }));
+
+      const series = privat().optionenMesspunkt(reihen, [], true)['series'] as { lineStyle: { color?: string } }[];
+
+      // Der vierte bleibt gelb (erster Ton) - lieber doppelt als eine Farbe ausserhalb der Gelbtoene.
+      expect(series.map(reihe => reihe.lineStyle.color)).toEqual([...farben.solarReihen, farben.solarReihen[0]]);
+
+      // Dasselbe im Messpunkt-Diagramm (ohne Vergleich), und die Legende traegt je den Ton der Linie.
+      const messpunkt = privat().optionenMesspunkt(reihen)['series'] as
+        { lineStyle: { color?: string }; itemStyle: { color?: string } }[];
+      expect(messpunkt.map(reihe => reihe.lineStyle.color)).toEqual([...farben.solarReihen, farben.solarReihen[0]]);
+      expect(messpunkt.map(reihe => reihe.itemStyle.color)).toEqual(messpunkt.map(reihe => reihe.lineStyle.color));
+    });
+
+    it('should give five series their own token colour, never yellow, and leave a sixth to the library', () => {
+      const reihen = [1, 2, 3, 4, 5, 6].map(n => ({
         einheit: { id: 100 + n, name: `Einheit ${n}`, typ: EinheitTyp.CONSUMER } as Einheit,
         daten: [] as MesswertData[]
       }));
@@ -713,14 +755,33 @@ describe('MesswerteChartComponent', () => {
       const series = privat().optionenMesspunkt(reihen)['series'] as
         { lineStyle: { color?: string }; itemStyle?: unknown }[];
 
-      // Sechs verschiedene Farben: Zwei Kurven im selben Ton waeren in der Legende nicht zu
-      // unterscheiden.
-      const farben = series.slice(0, 6).map(reihe => reihe.lineStyle.color);
+      // Fuenf verschiedene Farben: Zwei Kurven im selben Ton waeren in der Legende nicht zu
+      // unterscheiden. Gelb ist nicht dabei - es gehoert der Produktion.
+      const farben = series.slice(0, 5).map(reihe => reihe.lineStyle.color);
       expect(farben.every(farbe => !!farbe)).toBe(true);
-      expect(new Set(farben).size).toBe(6);
+      expect(new Set(farben).size).toBe(5);
+      expect(farben).not.toContain(chartFarben().solar);
       // Danach ist die Token-Palette erschoepft - lieber die von ECharts als eine Farbe doppelt.
-      expect(series[6].lineStyle.color).toBeUndefined();
-      expect(series[6].itemStyle).toBeUndefined();
+      expect(series[5].lineStyle.color).toBeUndefined();
+      expect(series[5].itemStyle).toBeUndefined();
+    });
+
+    it('should draw every producer in a yellow tone and keep the order of colours for the others', () => {
+      const einheit = (id: number, typ: EinheitTyp) =>
+        ({ einheit: { id, name: `Einheit ${id}`, typ } as Einheit, daten: [] as MesswertData[] });
+      const farben = chartFarben();
+
+      // Der Produzent steht an erster und an dritter Stelle - an der Stelle haengt die Farbe nicht.
+      const series = privat().optionenMesspunkt([
+        einheit(1, EinheitTyp.PRODUCER), einheit(2, EinheitTyp.CONSUMER),
+        einheit(3, EinheitTyp.PRODUCER), einheit(4, EinheitTyp.BEZUG)
+      ], [], true)['series'] as { lineStyle: { color?: string }; itemStyle: { color?: string } }[];
+
+      // Der zweite Produzent traegt den zweiten Gelbton, damit die beiden unterscheidbar bleiben.
+      expect(series.map(reihe => reihe.lineStyle.color))
+        .toEqual([farben.solar, farben.primaer, farben.solarReihen[1], farben.sekundaer]);
+      // Linie und Legendensymbol tragen dieselbe Farbe.
+      expect(series[0].itemStyle.color).toBe(farben.solar);
     });
 
     it('should draw an empty series when an einheit has no measurements', () => {
@@ -1482,6 +1543,22 @@ describe('MesswerteChartComponent', () => {
       const optionen = instanz.setOption.mock.calls[0][0] as { series: { name: string; data: number[][] }[] };
       expect(optionen.series[0].name).toBe('Solar Anlage (Σ -0.500 KWH)');
       expect(optionen.series[0].data.map(punkt => punkt[1])).toEqual([-0.5, -0.5]);
+    });
+
+    it('should draw the chart of a producer in yellow', () => {
+      // Der echte Weg: createChart leitet aus dem Typ der Einheit ab, dass sie ein Produzent ist.
+      behaelter.id = 'chart-2';
+      const instanz = { setOption: vi.fn(), resize: vi.fn(), dispose: vi.fn() };
+      (component as unknown as { echarts: unknown }).echarts = { init: vi.fn().mockReturnValue(instanz) };
+      const chartData = { schluessel: '2', einheiten: [mockProducer], instanz: null };
+      const farben = chartFarben();
+
+      (component as unknown as {
+        createChart: (c: typeof chartData, d: Map<number, MesswertData[]>) => void;
+      }).createChart(chartData, new Map([[2, messwerte]]));
+
+      const optionen = instanz.setOption.mock.calls[0][0] as { series: { itemStyle: { color: string } }[] };
+      expect(optionen.series.map(reihe => reihe.itemStyle.color)).toEqual([farben.solar, farben.sekundaer]);
     });
 
     it('should draw the loaded tariff into the chart', () => {
