@@ -31,7 +31,10 @@ services:
       start_period: 10s
 
   keycloak:
-    image: quay.io/keycloak/keycloak:latest
+    # Feste Version statt `latest`: Ein Rebuild zog sonst unbemerkt eine neue Keycloak-Version,
+    # die das Datenbankschema migriert - ein Zurück gibt es dann nicht mehr. Anheben: bewusst,
+    # in beiden Compose-Dateien (und docker-compose-hene.yml), danach Login testen.
+    image: quay.io/keycloak/keycloak:26.4.7
     container_name: zev-keycloak
     env_file:
       - .env.ohne.mqtt
