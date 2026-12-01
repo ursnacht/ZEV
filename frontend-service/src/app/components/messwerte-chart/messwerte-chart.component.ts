@@ -53,6 +53,16 @@ const FLAECHE_TOTAL = 0.25;
 const FLAECHE_ZEV = 0.6;
 /** Deckkraft des gedeckten Verbrauchs im Vergleich (FR-9.3): Mehrere Flächen liegen übereinander und müssen durchscheinen. */
 const FLAECHE_GEDECKT = 0.35;
+/** Deckkraft des Überschuss-Bands im Vergleich (FR-9.3): blass, es liegt zwischen zwei Linien und neben dem gedeckten Verbrauch. */
+const FLAECHE_UEBERSCHUSS = 0.3;
+
+/**
+ * Kennung der unsichtbaren Hilfsreihe unter dem Überschuss-Band (siehe `ueberschuss()`): Legende
+ * und Tooltip lassen sie aus.
+ */
+const UEBERSCHUSS_BASIS_ID = 'ueberschuss-basis';
+/** Stapel, der das Überschuss-Band auf seine Hilfsreihe setzt. */
+const UEBERSCHUSS_STAPEL = 'ueberschuss';
 
 interface ChartData {
   /** Eindeutig je Diagramm: die Einheit-ID oder `messpunkt-<n>`. Teil der DOM-ID des Behälters. */
@@ -447,7 +457,7 @@ export class MesswerteChartComponent extends WithMessage implements OnInit, OnDe
 
     const daten = (einheit: Einheit) => datenJeEinheit.get(einheit.id!) ?? [];
     // Messpunkt und Vergleich zeichnen eine Reihe je Einheit; nur der Vergleich spiegelt die
-    // Produzenten und ergaenzt den gedeckten Verbrauch als Flaeche (FR-9.3).
+    // Produzenten und ergaenzt den gedeckten Verbrauch und den Ueberschuss als Flaechen (FR-9.3).
     const optionen = chartData.messpunkt || chartData.vergleich
       ? this.optionenMesspunkt(
         chartData.einheiten.map(einheit => ({ einheit, daten: daten(einheit) })), this.preise,
@@ -492,7 +502,8 @@ export class MesswerteChartComponent extends WithMessage implements OnInit, OnDe
    * Produktion über der Nulllinie neben dem Verbrauch steht (FR-9.3). Dazu bekommt jeder
    * **Konsument** mit ZEV-Anteil eine Fläche in seiner Farbe: den Teil seines Verbrauchs, den die
    * eigene Produktion deckt. Die Flächen stehen **nach** allen Linien, damit die Reihenfolge der
-   * Einheiten und ihre Farben bleiben.
+   * Einheiten und ihre Farben bleiben. Stehen genau ein Konsument und ein Produzent im Vergleich,
+   * folgt das Band des Überschusses ({@link ueberschuss}).
    *
    * <p>Bei Bezug und Rücklieferung ergibt das gespeicherte Vorzeichen von selbst das gewünschte
    * Bild: Der Bezug ist positiv, die Rücklieferung negativ gespeichert — die eine Linie liegt über,
@@ -525,8 +536,66 @@ export class MesswerteChartComponent extends WithMessage implements OnInit, OnDe
         reihenfarben[index]);
     });
     return this.diagrammOptionen(
-      vergleich ? [...linien, ...this.gedeckteFlaechen(reihen, reihenfarben, kwh)] : linien,
+      vergleich
+        ? [...linien, ...this.gedeckteFlaechen(reihen, reihenfarben, kwh), ...this.ueberschuss(reihen, reihenfarben, kwh)]
+        : linien,
       farben, kwh, preise);
+  }
+
+  /**
+   * Der Solarstrom-Überschuss im Vergleich (Specs/Grafiken.md, FR-9.3): das Band zwischen der Linie
+   * des Konsumenten und der des Produzenten, wo die Produktion höher ist — im Gelb des Produzenten.
+   *
+   * Nur bei **genau einem** Konsumenten und **genau einem** Produzenten: Mit mehreren gäbe es kein
+   * eindeutiges "Dazwischen". Und nur, wenn im Zeitraum überhaupt ein Überschuss vorkommt — ein
+   * leerer Eintrag füllte bloss die Legende.
+   *
+   * ECharts füllt Flächen nur bis zur Nulllinie oder bis zur Reihe darunter im selben Stapel.
+   * Deshalb zwei Reihen: eine **unsichtbare Hilfsreihe** mit dem Verbrauch und darauf gestapelt
+   * der Überschuss (`max(Produktion − Verbrauch, 0)`). Beide haben dieselben Zeitpunkte, denn
+   * ECharts stapelt auf einer Zeitachse nach Position. Und beide tragen **kein** `sampling`: Das
+   * Band zeigt jede Viertelstunde, wie sie gemessen ist. Bei sehr weitem Zeitraum sind die Linien
+   * der Einheiten ausgedünnt, das Band nicht — es kann dann stellenweise leicht neben ihnen liegen.
+   *
+   * Fehlt in einem Intervall einer der beiden Messwerte, gibt es dort keinen Überschuss: 0 mit
+   * {@link PUNKT_LUECKE}, der Tooltip nennt den Strich.
+   */
+  private ueberschuss(reihen: { einheit: Einheit; daten: MesswertData[] }[],
+                      reihenfarben: (string | undefined)[], kwh: string): Record<string, unknown>[] {
+    const konsumenten = reihen.filter(reihe => reihe.einheit.typ === EinheitTyp.CONSUMER);
+    const produzenten = reihen.filter(reihe => reihe.einheit.typ === EinheitTyp.PRODUCER);
+    if (konsumenten.length !== 1 || produzenten.length !== 1) {
+      return [];
+    }
+    const verbrauch = new Map(konsumenten[0].daten.map(d => [new Date(d.zeit).getTime(), d.total ?? 0]));
+    const basis: number[][] = [];
+    const band: number[][] = [];
+    let summe = 0;
+    for (const [zeit, produktion, kennzeichen] of this.zeitreihe(produzenten[0].daten, 'total')) {
+      const verbraucht = verbrauch.get(zeit);
+      const mehr = kennzeichen === PUNKT_LUECKE || verbraucht === undefined
+        ? null : Math.max(this.gespiegelt(produktion) - verbraucht, 0);
+      summe += mehr ?? 0;
+      basis.push([zeit, verbraucht ?? 0]);
+      band.push(mehr === null ? [zeit, 0, PUNKT_LUECKE] : [zeit, mehr]);
+    }
+    if (summe === 0) {
+      return [];
+    }
+    const name = this.legende('STEUERUNG_UEBERSCHUSS', summe, kwh);
+    return [
+      {
+        ...this.reihe('', basis, undefined, undefined, 0),
+        id: UEBERSCHUSS_BASIS_ID, stack: UEBERSCHUSS_STAPEL, sampling: undefined, silent: true
+      },
+      // Ohne Rand (Breite 0): Das Band liegt zwischen den Linien der beiden Einheiten.
+      // `stackStrategy: 'all'`: immer auf die Hilfsreihe setzen - der Standard (`samesign`)
+      // liesse einen negativen Verbrauch aus und zoege das Band dort bis zur Nulllinie.
+      {
+        ...this.reihe(name, band, reihenfarben[reihen.indexOf(produzenten[0])], FLAECHE_UEBERSCHUSS, 0),
+        stack: UEBERSCHUSS_STAPEL, stackStrategy: 'all', sampling: undefined
+      }
+    ];
   }
 
   /**
@@ -646,18 +715,20 @@ export class MesswerteChartComponent extends WithMessage implements OnInit, OnDe
       // sonst auf zwei Zeilen um und lag ueber dem Achsentitel und der Zeichenflaeche.
       // Eine Flaeche traegt ein gefuelltes Rechteck statt des Liniensymbols (FR-2): Im Vergleich
       // haben Linie und gedeckter Verbrauch einer Einheit dieselbe Farbe und waeren sonst in der
-      // Legende nicht zu unterscheiden. Mit `data` zeigt ECharts nur, was darin steht - also alle.
+      // Legende nicht zu unterscheiden. Mit `data` zeigt ECharts nur, was darin steht - also alle
+      // ausser der Hilfsreihe unter dem Ueberschuss-Band: Sie ist keine Reihe fuer den Benutzer.
       legend: {
         type: 'scroll',
         top: 0,
         textStyle: { color: farben.text },
-        data: alleReihen.map(reihe => reihe['areaStyle'] ? { name: reihe['name'], icon: 'roundRect' } : reihe['name'])
+        data: alleReihen.filter(reihe => reihe['id'] !== UEBERSCHUSS_BASIS_ID).map(reihe => reihe['areaStyle'] ? { name: reihe['name'], icon: 'roundRect' } : reihe['name'])
       },
       tooltip: {
         trigger: 'axis',
         formatter: (alle: { seriesName: string; seriesId?: string; value: number[] }[]) => {
           // Der Abschlusspunkt (siehe mitAbschluss) ist kein Messwert und hat keinen Tooltip.
-          const params = alle.filter(p => p.value[2] !== PUNKT_ABSCHLUSS);
+          // Die Hilfsreihe unter dem Ueberschuss-Band wiederholte nur den Verbrauch.
+          const params = alle.filter(p => p.value[2] !== PUNKT_ABSCHLUSS && p.seriesId !== UEBERSCHUSS_BASIS_ID);
           if (params.length === 0) {
             return '';
           }
@@ -763,12 +834,13 @@ export class MesswerteChartComponent extends WithMessage implements OnInit, OnDe
   /**
    * Eine Datenreihe.
    *
-   * `sampling: 'lttb'` ist dauerhaft aktiv: Ein Quartal sind bis zu 8'832 Punkte je Reihe, und bei
+   * `sampling: 'lttb'` ist der Standard jeder Reihe: Ein Quartal sind bis zu 8'832 Punkte je Reihe, und bei
    * „Alle auswählen" liegen mehrere Diagramme gleichzeitig auf der Seite. Bei kleinen Mengen ist die
    * Ausdünnung unschädlich, bei grossen ist sie der Unterschied zwischen flüssig und zäh.
+   * Einzige Ausnahme sind die zwei Reihen des Überschuss-Bands, siehe {@link ueberschuss}.
    *
-   * Mit `flaeche` (Deckkraft) ist der Raum zwischen Linie und Nulllinie gefüllt; ohne Angabe bleibt
-   * die Reihe eine reine Linie.
+   * Mit `flaeche` (Deckkraft) ist der Raum zwischen Linie und Nulllinie gefüllt — bei einer
+   * gestapelten Reihe bis zur Reihe darunter; ohne Angabe bleibt die Reihe eine reine Linie.
    */
   private reihe(name: string, daten: number[][], farbe?: string, flaeche?: number,
                 linienbreite = 2): Record<string, unknown> {

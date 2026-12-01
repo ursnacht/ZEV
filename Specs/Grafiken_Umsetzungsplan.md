@@ -650,3 +650,20 @@ unterscheiden. Sie bekommen der Reihe nach drei Gelbtöne.
 * Das Diagramm einer Einheit ist unverändert: `Total` eines Produzenten im ersten Gelb.
 * Die Einspeisesteuerung verwendet weiter nur `solar`.
 * **Nur Darstellung:** kein Backend, keine Migration, keine neuen Texte.
+
+---
+
+## Nachtrag 29.11.2026: Überschuss-Band im Vergleich (FR-9.3)
+
+Im Vergleich eines Konsumenten mit einem Produzenten ist der Raum zwischen den beiden Linien
+gefüllt, wo die Produktion über dem Verbrauch liegt.
+
+| Datei | Änderung |
+|---|---|
+| `messwerte-chart.component.ts` | `ueberschuss()`: unsichtbare Hilfsreihe (Verbrauch) und darauf gestapelt das Band `max(Produktion − Verbrauch, 0)`; Legende und Tooltip lassen die Hilfsreihe aus |
+| `messwerte-chart.component.spec.ts` | Gruppe `Vergleich › Überschuss` (vier Tests) |
+
+* **Technik:** ECharts füllt nur bis zur Nulllinie oder bis zur Reihe darunter im selben Stapel — deshalb zwei gestapelte Reihen. Gestapelt wird auf der Zeitachse nach Position, beide Reihen haben deshalb dieselben Zeitpunkte. Sie tragen kein `sampling`: Das Band zeigt jede Viertelstunde, wie sie gemessen ist; bei sehr weitem Zeitraum kann es deshalb leicht neben den ausgedünnten Linien liegen.
+* **Nur bei genau einem Konsumenten und einem Produzenten**; sonst gibt es kein eindeutiges «Dazwischen».
+* **Text:** der vorhandene Key `STEUERUNG_UEBERSCHUSS` («Überschuss») — keine Migration.
+* **Nur Darstellung:** kein Backend, kein neues Token.

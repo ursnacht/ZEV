@@ -934,6 +934,135 @@ describe('MesswerteChartComponent', () => {
       expect(flaeche.lineStyle.width).toBeLessThan(serien[0].lineStyle.width);
     });
 
+    describe('Überschuss', () => {
+      type Reihe = { id?: string; name: string; data: number[][]; stack?: string; sampling?: string;
+        areaStyle?: { opacity: number }; itemStyle?: { color: string }; lineStyle: { width: number } };
+      const verbrauch: MesswertData[] = [
+        { zeit: '2026-01-15T10:00:00', total: 0.5, zev: 0.25 },
+        { zeit: '2026-01-15T10:15:00', total: 0.75, zev: 0.75 },
+        { zeit: '2026-01-15T10:30:00', total: 0.25, zev: 0.25 }
+      ];
+      const produktion: MesswertData[] = [
+        { zeit: '2026-01-15T10:00:00', total: -0.25, zev: -0.25 },
+        { zeit: '2026-01-15T10:15:00', total: -2, zev: -0.75 },
+        { zeit: '2026-01-15T10:30:00', total: -1, zev: -0.25 }
+      ];
+      const vergleich = (reihen: { einheit: Einheit; daten: MesswertData[] }[]) =>
+        privat().optionenMesspunkt(reihen, [], true);
+
+      it('should fill the band between one consumer and one producer where production is higher', () => {
+        const serien = vergleich([
+          { einheit: mockConsumer, daten: verbrauch },
+          { einheit: mockProducer, daten: produktion }
+        ])['series'] as Reihe[];
+
+        // Zwei Linien, der gedeckte Verbrauch, dann Hilfsreihe und Band.
+        expect(serien).toHaveLength(5);
+        const [basis, band] = serien.slice(3);
+        // Die Hilfsreihe traegt den Verbrauch und ist unsichtbar: keine Flaeche, keine Linie.
+        expect(basis.data.map(p => p[1])).toEqual([0.5, 0.75, 0.25, 0.25]);
+        expect(basis.areaStyle).toBeUndefined();
+        expect(basis.lineStyle.width).toBe(0);
+        // Das Band: Produktion minus Verbrauch, nie negativ (erstes Intervall: 0.25 < 0.5).
+        expect(band.data.map(p => p[1])).toEqual([0, 1.25, 0.75, 0.75]);
+        expect(band.name).toBe('STEUERUNG_UEBERSCHUSS (Σ 2.000 KWH)');
+        expect(band.areaStyle).toBeDefined();
+        expect(band.lineStyle.width).toBe(0);
+        // Im Gelb des Produzenten, auf die Hilfsreihe gestapelt.
+        expect(band.itemStyle?.color).toBe(serien[1].itemStyle?.color);
+        expect(band.itemStyle?.color).toBe(chartFarben().solar);
+        expect(band.stack).toBeDefined();
+        expect(band.stack).toBe(basis.stack);
+        // Immer auf die Hilfsreihe, auch bei negativem Verbrauch (Standard von ECharts: samesign).
+        expect((band as unknown as { stackStrategy: string }).stackStrategy).toBe('all');
+        // Gestapelt wird nach Position: gleiche Zeitpunkte, keine Ausduennung.
+        expect(band.data.map(p => p[0])).toEqual(basis.data.map(p => p[0]));
+        expect(band.sampling).toBeUndefined();
+        expect(basis.sampling).toBeUndefined();
+      });
+
+      it('should list the band in the legend as filled, and hide the helper series from legend and tooltip', () => {
+        const optionen = vergleich([
+          { einheit: mockConsumer, daten: verbrauch },
+          { einheit: mockProducer, daten: produktion }
+        ]);
+        const legende = (optionen['legend'] as { data: (string | { name: string; icon: string })[] }).data;
+
+        expect(legende).toHaveLength(4);
+        expect(legende[3]).toEqual({ name: 'STEUERUNG_UEBERSCHUSS (Σ 2.000 KWH)', icon: 'roundRect' });
+
+        const formatter = (optionen['tooltip'] as { formatter: (p: unknown[]) => string }).formatter;
+        const zeit = new Date('2026-01-15T10:15:00').getTime();
+        const text = formatter([
+          { seriesName: 'Wohnung A', value: [zeit, 0.75] },
+          { seriesName: 'series', seriesId: 'ueberschuss-basis', value: [zeit, 0.75] },
+          { seriesName: 'STEUERUNG_UEBERSCHUSS', value: [zeit, 1.25] }
+        ]);
+        expect(text.split('<br>').slice(1)).toEqual(['Wohnung A: 0.750 KWH', 'STEUERUNG_UEBERSCHUSS: 1.250 KWH']);
+      });
+
+      it('should not claim a surplus where one of the two has no measurement', () => {
+        const optionen = vergleich([
+          // Dem Konsumenten fehlt 10:15, dem Produzenten 10:30 (Luecke bis 10:45).
+          { einheit: mockConsumer, daten: [verbrauch[0], verbrauch[2]] },
+          { einheit: mockProducer, daten: [
+            { zeit: '2026-01-15T10:00:00', total: -1, zev: 0 },
+            { zeit: '2026-01-15T10:15:00', total: -2, zev: 0 },
+            { zeit: '2026-01-15T10:45:00', total: -1, zev: 0 }
+          ] }
+        ]);
+        const serien = optionen['series'] as Reihe[];
+        const band = serien[serien.length - 1];
+
+        // 10:00 gemessen (1 - 0.5); 10:15 und 10:30 als Luecke gekennzeichnet; 10:45 fehlt der Verbrauch.
+        expect(band.data.slice(0, 4)).toEqual([
+          [new Date('2026-01-15T10:00:00').getTime(), 0.5],
+          [new Date('2026-01-15T10:15:00').getTime(), 0, 2],
+          [new Date('2026-01-15T10:30:00').getTime(), 0, 2],
+          [new Date('2026-01-15T10:45:00').getTime(), 0, 2]
+        ]);
+        expect(band.name).toBe('STEUERUNG_UEBERSCHUSS (Σ 0.500 KWH)');
+
+        // Der Tooltip nennt dort den Strich statt "0.000 kWh" - beim Produzenten wie beim Konsumenten.
+        const formatter = (optionen['tooltip'] as { formatter: (p: unknown[]) => string }).formatter;
+        for (const punkt of band.data.slice(1, 4)) {
+          expect(formatter([{ seriesName: 'STEUERUNG_UEBERSCHUSS', value: punkt }]).split('<br>')[1])
+            .toBe('STEUERUNG_UEBERSCHUSS: –');
+        }
+      });
+
+      it('should draw no band without a surplus, with several consumers or producers, or in a messpunkt chart', () => {
+        const hatBand = (optionen: Record<string, unknown>) =>
+          (optionen['series'] as Reihe[]).some(reihe => reihe.stack !== undefined);
+        const zweiter: Einheit = { ...mockConsumer, id: 99, name: 'Wohnung B' };
+        const zweiteAnlage: Einheit = { ...mockProducer, id: 98, name: 'PV 2' };
+
+        // Die Produktion liegt in jedem Intervall unter dem Verbrauch.
+        expect(hatBand(vergleich([
+          { einheit: mockConsumer, daten: verbrauch },
+          { einheit: mockProducer, daten: [{ zeit: '2026-01-15T10:00:00', total: -0.25, zev: -0.25 }] }
+        ]))).toBe(false);
+        expect(hatBand(vergleich([
+          { einheit: mockConsumer, daten: verbrauch }, { einheit: zweiter, daten: verbrauch },
+          { einheit: mockProducer, daten: produktion }
+        ]))).toBe(false);
+        expect(hatBand(vergleich([
+          { einheit: mockConsumer, daten: verbrauch },
+          { einheit: mockProducer, daten: produktion }, { einheit: zweiteAnlage, daten: produktion }
+        ]))).toBe(false);
+        // Andere Typen stoeren nicht: Bezug daneben, das Band bleibt.
+        expect(hatBand(vergleich([
+          { einheit: mockConsumer, daten: verbrauch }, { einheit: mockBezug, daten: verbrauch },
+          { einheit: mockProducer, daten: produktion }
+        ]))).toBe(true);
+        // Im Messpunkt-Diagramm (ohne Vergleich) nie.
+        expect(hatBand(privat().optionenMesspunkt([
+          { einheit: mockConsumer, daten: verbrauch },
+          { einheit: mockProducer, daten: produktion }
+        ]))).toBe(false);
+      });
+    });
+
     it('should mark filled series with a filled legend symbol and list every series', () => {
       const optionen = privat().optionenMesspunkt([
         { einheit: mockConsumer, daten: messwerte },
