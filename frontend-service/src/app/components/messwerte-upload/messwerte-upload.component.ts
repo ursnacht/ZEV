@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
 import { WithMessage } from '../../utils/with-message';
+import { backendMeldung, fehlerMitBackendMeldung } from '../../utils/backend-fehler';
 import { EinheitService } from '../../services/einheit.service';
 import { Einheit } from '../../models/einheit.model';
 import { TranslationService } from '../../services/translation.service';
@@ -58,7 +59,8 @@ export class MesswerteUploadComponent extends WithMessage implements OnInit {
         });
       },
       error: (error) => {
-        this.showMessage('Fehler beim Laden der Einheiten: ' + error.message, 'error');
+        this.showMessage(fehlerMitBackendMeldung(this.translationService.translate('FEHLER_LADEN_EINHEITEN'),
+          error, meldung => this.translationService.translate(meldung)), 'error');
       }
     });
   }
@@ -166,9 +168,10 @@ export class MesswerteUploadComponent extends WithMessage implements OnInit {
         },
         error: (error) => {
           entry.status = 'error';
-          const backendMsg = error.error?.message;
-          entry.errorMessage = backendMsg
-            ? this.translationService.translate(backendMsg) : error.message;
+          // Der Upload antwortet mit { status, message }, andere Fehler (z.B. 403) mit { error }.
+          // Ohne lesbare Meldung bleibt der Hinweis leer - der Status "Fehler" steht ohnehin da.
+          const backendMsg = error.error?.message ?? backendMeldung(error);
+          entry.errorMessage = backendMsg ? this.translationService.translate(backendMsg) : null;
           processNext(index + 1);
         }
       });

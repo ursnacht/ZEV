@@ -13,7 +13,8 @@
     "test:coverage": "ng test --coverage",
     "e2e": "playwright test",
     "e2e:ci": "playwright test --reporter=list",
-    "e2e:ui": "playwright test --ui"
+    "e2e:ui": "playwright test --ui",
+    "lint": "eslint src"
   },
   "private": true,
   "engines": {
@@ -43,9 +44,12 @@
     "@angular/compiler-cli": "^22.3.0",
     "@playwright/test": "^1.58.0",
     "@vitest/coverage-v8": "^4.1.9",
+    "angular-eslint": "^22.8.0",
+    "eslint": "^10.16.0",
     "jsdom": "^29.1.1",
     "license-checker-rseidelsohn": "^4.4.2",
     "typescript": "~6.0.3",
+    "typescript-eslint": "^8.74.0",
     "vitest": "^4.1.9"
   }
 }

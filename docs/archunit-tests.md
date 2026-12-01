@@ -26,6 +26,11 @@ Die ArchUnit-Dependency wurde zur `backend-service/pom.xml` hinzugefügt:
 | **Annotationen** | @RestController, @Service, @Entity, Repository als Interface |
 | **Abhängigkeiten** | Entity-Isolation, DTO-Isolation, keine Zyklen zwischen Haupt-Schichten |
 | **Spring-Regeln** | Repositories erben von JpaRepository |
+| **Projekt-Konventionen** | Service-Methoden mit Repository-Zugriff sind `@Transactional`; vor dem Zugriff auf mandantengefilterte Entities steht `enableOrgFilter()` |
+
+Die Projekt-Konventionen sind in `ProjektKonventionen.java` definiert (samt Ausnahmeliste
+`OHNE_ORG_FILTER_ERLAUBT`); `ProjektKonventionenTest` prüft die Regeln gegen absichtlich falsche
+Klassen in `backend-service/src/test/java/archfixtures/`. Details: `docs/Harness.md`.
 
 ## Geprüfte Architekturregeln
 

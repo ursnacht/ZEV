@@ -1,6 +1,7 @@
 import { Component, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
 import Keycloak from 'keycloak-js';
 import { WithMessage } from '../../utils/with-message';
+import { backendMeldung, fehlerMitBackendMeldung } from '../../utils/backend-fehler';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { EinheitService } from '../../services/einheit.service';
@@ -85,7 +86,7 @@ export class EinheitListComponent extends WithMessage implements OnInit {
         this.sortiere();
       },
       error: (error) => {
-        this.showMessage('Fehler beim Laden der Einheiten: ' + error.message, 'error');
+        this.showMessage(this.fehlertext('FEHLER_LADEN_EINHEITEN', error), 'error');
       }
     });
   }
@@ -155,10 +156,8 @@ export class EinheitListComponent extends WithMessage implements OnInit {
           this.loadEinheiten();
         },
         error: (error) => {
-          const key = this.fehlerKey(error);
-          this.showMessage(key
-            ? this.translationService.translate(key)
-            : 'Fehler beim Aktualisieren: ' + error.message, 'error');
+          this.showMessage(this.translationService.translate(
+            this.fehlerKey(error) ?? backendMeldung(error) ?? 'FEHLER_AKTUALISIEREN_EINHEIT'), 'error');
         }
       });
     } else {
@@ -169,13 +168,17 @@ export class EinheitListComponent extends WithMessage implements OnInit {
           this.loadEinheiten();
         },
         error: (error) => {
-          const key = this.fehlerKey(error);
-          this.showMessage(key
-            ? this.translationService.translate(key)
-            : 'Fehler beim Erstellen: ' + error.message, 'error');
+          this.showMessage(this.translationService.translate(
+            this.fehlerKey(error) ?? backendMeldung(error) ?? 'FEHLER_ERSTELLEN_EINHEIT'), 'error');
         }
       });
     }
+  }
+
+  /** `<Text zum Key>: <Meldung des Backends>`, ohne Meldung nur der Text. */
+  private fehlertext(key: string, error: unknown): string {
+    return fehlerMitBackendMeldung(this.translationService.translate(key), error,
+      meldung => this.translationService.translate(meldung));
   }
 
   /**

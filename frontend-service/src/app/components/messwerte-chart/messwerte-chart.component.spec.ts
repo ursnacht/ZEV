@@ -233,15 +233,21 @@ describe('MesswerteChartComponent', () => {
 
     it('should show a readable error when loading fails', () => {
       messwerteServiceSpy.getMesswerteByEinheit
-        .mockReturnValue(throwError(() => ({ message: 'Netzwerkfehler' })));
+        .mockReturnValue(throwError(() => ({ status: 400, error: { error: 'ZEITRAUM_UNGUELTIG' } })));
       component.selectedEinheiten = [mockConsumer];
 
       component.onSubmit();
 
+      // Die Meldung des Backends, nicht der technische Text des HTTP-Clients.
       expect(component.messageType).toBe('error');
-      expect(component.message).toContain('Netzwerkfehler');
-      expect(component.message).not.toContain('[object Object]');
+      expect(component.message).toBe('FEHLER_BEIM_LADEN_DER_DATEN: ZEITRAUM_UNGUELTIG');
       expect(component.loading).toBe(false);
+
+      // Netzwerkfehler: Der Rumpf ist ein Ereignis-Objekt - nur der Text, kein "[object …]".
+      messwerteServiceSpy.getMesswerteByEinheit
+        .mockReturnValue(throwError(() => ({ status: 0, message: 'Http failure', error: new Event('error') })));
+      component.onSubmit();
+      expect(component.message).toBe('FEHLER_BEIM_LADEN_DER_DATEN');
     });
   });
 

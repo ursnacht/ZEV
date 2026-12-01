@@ -1,6 +1,7 @@
 import { Component, OnDestroy, OnInit, ChangeDetectorRef, ChangeDetectionStrategy, inject } from '@angular/core';
 import Keycloak from 'keycloak-js';
 import { WithMessage } from '../../utils/with-message';
+import { fehlerMitBackendMeldung } from '../../utils/backend-fehler';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MesswerteService, MesswertData } from '../../services/messwerte.service';
@@ -376,7 +377,8 @@ export class MesswerteChartComponent extends WithMessage implements OnInit, OnDe
         this.loading = false;
       },
       error: (error) => {
-        this.showMessage(`${this.translationService.translate('FEHLER_BEIM_LADEN_DER_DATEN')}: ${error.message}`, 'error');
+        this.showMessage(fehlerMitBackendMeldung(this.translationService.translate('FEHLER_BEIM_LADEN_DER_DATEN'),
+          error, meldung => this.translationService.translate(meldung)), 'error');
         this.loading = false;
       }
     });

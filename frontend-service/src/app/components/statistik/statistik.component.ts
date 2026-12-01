@@ -5,6 +5,7 @@ import { ActivatedRoute } from '@angular/router';
 import { blaettereZeitraum, isoZuDatum, toIsoDate, vorquartal, monatsende } from '../../utils/date-utils';
 import { LoadingIndicatorComponent } from '../loading-indicator/loading-indicator.component';
 import { WithMessage } from '../../utils/with-message';
+import { fehlerMitBackendMeldung } from '../../utils/backend-fehler';
 import { StatistikService } from '../../services/statistik.service';
 import { Statistik, MonatsStatistik, TagMitAbweichung, EinheitSummen } from '../../models/statistik.model';
 import { TranslatePipe } from '../../pipes/translate.pipe';
@@ -181,7 +182,8 @@ export class StatistikComponent extends WithMessage implements OnInit {
       },
       error: (error) => {
         this.showMessage(
-          `${this.translationService.translate('FEHLER_BEIM_LADEN_DER_DATEN')}: ${error.message}`,
+          fehlerMitBackendMeldung(this.translationService.translate('FEHLER_BEIM_LADEN_DER_DATEN'),
+            error, meldung => this.translationService.translate(meldung)),
           'error'
         );
         this.loading = false;
@@ -207,7 +209,9 @@ export class StatistikComponent extends WithMessage implements OnInit {
       },
       error: (error) => {
         this.showMessage(
-          `${this.translationService.translate('FEHLER_BEIM_EXPORT')}: ${error.message}`,
+          // Der Export antwortet mit einem Blob: Im Fehlerfall ist daraus keine Meldung lesbar.
+          fehlerMitBackendMeldung(this.translationService.translate('FEHLER_BEIM_EXPORT'),
+            error, meldung => this.translationService.translate(meldung)),
           'error'
         );
       }

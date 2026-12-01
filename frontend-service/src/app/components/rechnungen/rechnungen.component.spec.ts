@@ -386,6 +386,8 @@ describe('RechnungenComponent', () => {
       );
       component.onGenerate();
       expect(component.generating).toBe(false);
+      // Ohne Meldung des Backends nur das Praefix - kein haengender Doppelpunkt, kein HTTP-Text.
+      expect(component.message).toBe('FEHLER_BEIM_GENERIEREN');
     });
   });
 

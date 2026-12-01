@@ -68,6 +68,22 @@ veraendern (Docker/Keycloak) - siehe CLAUDE.md.
 
 Nur, was im Diff vorkommt. Für jede geänderte Datei die passende Vorlage danebenlegen.
 
+**Zuerst die maschinellen Regeln:** `node scripts/verify.mjs` ausführen (bei einem Commit-Bereich
+oder Datum statt nicht committeter Änderungen: `node scripts/verify.mjs all`). Es baut die Module
+und prüft im Backend per ArchUnit (`ArchitectureTest`, `ProjektKonventionen.java`):
+* Schichten, Namens- und Annotationsregeln, `@PreAuthorize` auf Klasse oder jeder Mapping-Methode,
+  Permissions statt Fachrollen
+* `@Transactional` bei Repository-Zugriff, `enableOrgFilter()` vor dem Zugriff auf
+  mandantengefilterte Entities (Ausnahmen: `OHNE_ORG_FILTER_ERLAUBT`)
+
+Jede `FAIL`-Zeile ist ein **Blocker** und kommt mit der Meldung des Skripts in den Bericht. Was
+das Skript prüft, **nicht noch einmal von Hand** prüfen — ausser dort, wo es nicht hinreicht
+(private Hilfsmethoden, siehe `docs/Harness.md`, „Grenzen"). Eine neue Zeile in
+`OHNE_ORG_FILTER_ERLAUBT` im Diff ist ein Befund zum Hinsehen: Steht die Begründung da, und trägt sie?
+Im Frontend prüft es per ESLint (`frontend-service/eslint.config.mjs`): `@if`/`@for` statt
+`*ngIf`/`*ngFor`, `subscribe({ next, error })` statt Callback, Fehleranzeige nicht über
+`error.message`. Ein neues `eslint-disable` im Diff ist ein Befund.
+
 #### 2.1 Struktur wie die Vorlage
 * Aufbau, Reihenfolge der Methoden, Import-Reihenfolge, Benennung wie in der Vorlage?
 * Neue Datei einer Art, für die es eine Vorlage gibt: folgt sie ihr — oder ist sie aus einer
@@ -143,7 +159,7 @@ Befund, sondern ➖ mit Verweis auf den Kommentar — z.B. ein Job ohne Sicherhe
 | ➖ | Abweichung mit Begründung im Code – kein Handlungsbedarf |
 
 ## Wichtige Regeln
-* **READ-ONLY** – berichten, nicht ändern
+* **READ-ONLY** – berichten, nicht ändern (`verify.mjs` schreibt nur Build-Ausgaben nach `target/` und `dist/`)
 * **Quelle statt Abschrift** – Regeln immer aus `CLAUDE.md`, `/2_umsetzung` und `generell.md` lesen;
   dieser Command zählt sie nur auf, um nichts zu vergessen
 * **Nachweis** – für jeden Befund Datei:Zeile **und** die Stelle in der Vorlage oder Regel

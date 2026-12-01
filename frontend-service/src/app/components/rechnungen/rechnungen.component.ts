@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { LoadingIndicatorComponent } from '../loading-indicator/loading-indicator.component';
 import { WithMessage } from '../../utils/with-message';
+import { backendMeldung } from '../../utils/backend-fehler';
 import { RechnungService, GeneratedRechnung } from '../../services/rechnung.service';
 import { Einheit } from '../../models/einheit.model';
 import { TranslatePipe } from '../../pipes/translate.pipe';
@@ -115,10 +116,9 @@ export class RechnungenComponent extends WithMessage implements OnInit {
         this.generating = false;
       },
       error: (error) => {
-        this.showMessage(
-          this.translationService.translate('FEHLER_BEIM_GENERIEREN') + ': ' + this.buildErrorDetail(error),
-          'error'
-        );
+        const detail = this.buildErrorDetail(error);
+        const praefix = this.translationService.translate('FEHLER_BEIM_GENERIEREN');
+        this.showMessage(detail ? `${praefix}: ${detail}` : praefix, 'error');
         this.generating = false;
       }
     });
@@ -128,7 +128,7 @@ export class RechnungenComponent extends WithMessage implements OnInit {
    * Builds the error detail shown after the "FEHLER_BEIM_GENERIEREN" prefix.
    * For a tariff coverage gap (structured `luecken`), the message is assembled from
    * translation keys (same wording as the tariff management page). Otherwise the
-   * backend message (or HTTP error) is used as a fallback.
+   * backend message is used; without one the detail is empty and only the prefix is shown.
    */
   private buildErrorDetail(error: { error?: { error?: string; luecken?: TarifLuecke[] }; message?: string }): string {
     const body = error?.error;
@@ -139,7 +139,8 @@ export class RechnungenComponent extends WithMessage implements OnInit {
         .join('; ');
       return `${prefix}: ${details}`;
     }
-    return body?.error || error?.message || '';
+    const meldung = backendMeldung(error);
+    return meldung ? this.translationService.translate(meldung) : '';
   }
 
   onDownload(rechnung: GeneratedRechnung): void {

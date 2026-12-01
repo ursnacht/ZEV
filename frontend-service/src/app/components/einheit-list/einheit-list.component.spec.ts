@@ -98,8 +98,13 @@ describe('EinheitListComponent', () => {
     it('should show error message on failure', () => {
       einheitServiceSpy.getAllEinheiten.mockReturnValue(throwError(() => new Error('Network error')));
       component.loadEinheiten();
-      expect(component.message).toContain('Fehler beim Laden');
+      // Ohne Meldung des Backends nur der uebersetzte Text - nicht der technische Text des Fehlers.
+      expect(component.message).toBe('FEHLER_LADEN_EINHEITEN');
       expect(component.messageType).toBe('error');
+
+      einheitServiceSpy.getAllEinheiten.mockReturnValue(throwError(() => ({ error: { error: 'KEINE_ORGANISATION' } })));
+      component.loadEinheiten();
+      expect(component.message).toBe('FEHLER_LADEN_EINHEITEN: KEINE_ORGANISATION');
     });
   });
 
@@ -288,8 +293,13 @@ describe('EinheitListComponent', () => {
     it('should show error message on create failure', () => {
       einheitServiceSpy.createEinheit.mockReturnValue(throwError(() => new Error('Create failed')));
       component.onFormSubmit(newEinheit);
-      expect(component.message).toContain('Fehler beim Erstellen');
+      expect(component.message).toBe('FEHLER_ERSTELLEN_EINHEIT');
       expect(component.messageType).toBe('error');
+
+      // Antwortet das Backend im Klartext, steht dieser da.
+      einheitServiceSpy.createEinheit.mockReturnValue(throwError(() => ({ status: 400, error: 'Name fehlt' })));
+      component.onFormSubmit(newEinheit);
+      expect(component.message).toBe('Name fehlt');
     });
 
     it('should create a ladestation with the RFID in messpunkt', () => {
@@ -350,8 +360,12 @@ describe('EinheitListComponent', () => {
     it('should show error message on update failure', () => {
       einheitServiceSpy.updateEinheit.mockReturnValue(throwError(() => new Error('Update failed')));
       component.onFormSubmit(existingEinheit);
-      expect(component.message).toContain('Fehler beim Aktualisieren');
+      expect(component.message).toBe('FEHLER_AKTUALISIEREN_EINHEIT');
       expect(component.messageType).toBe('error');
+
+      einheitServiceSpy.updateEinheit.mockReturnValue(throwError(() => ({ status: 400, error: 'Name fehlt' })));
+      component.onFormSubmit(existingEinheit);
+      expect(component.message).toBe('Name fehlt');
     });
 
     it('should translate the server key when the RFID is already used', () => {

@@ -223,7 +223,12 @@ describe('SolarCalculationComponent', () => {
       messwerteServiceSpy.calculateDistribution.mockReturnValue(throwError(() => new Error('Network error')));
       component.onSubmit();
       expect(component.messageType).toBe('error');
-      expect(component.message).toContain('Network error');
+      expect(component.message).toBe('FEHLER_BEI_BERECHNUNG');
+
+      messwerteServiceSpy.calculateDistribution.mockReturnValue(
+        throwError(() => ({ status: 400, error: { error: 'KEINE_MESSWERTE' } })));
+      component.onSubmit();
+      expect(component.message).toBe('FEHLER_BEI_BERECHNUNG: KEINE_MESSWERTE');
     });
 
     it('should set calculating to false on error', () => {

@@ -1,5 +1,6 @@
 import { Component, OnDestroy, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { WithMessage } from '../../utils/with-message';
+import { fehlerMitBackendMeldung } from '../../utils/backend-fehler';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { interval, Subscription } from 'rxjs';
@@ -104,7 +105,8 @@ export class SolarCalculationComponent extends WithMessage implements OnInit, On
       },
       error: (error) => {
         this.stopProgressPolling();
-        this.showMessage(`Fehler: ${error.message}`, 'error');
+        this.showMessage(fehlerMitBackendMeldung(this.translationService.translate('FEHLER_BEI_BERECHNUNG'),
+          error, meldung => this.translationService.translate(meldung)), 'error');
         this.calculating = false;
       }
     });

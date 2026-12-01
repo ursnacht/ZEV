@@ -402,8 +402,11 @@ describe('StatistikComponent', () => {
       statistikServiceSpy.getStatistik.mockReturnValue(throwError(() => new Error('Network error')));
       component.onSubmit();
       expect(component.messageType).toBe('error');
-      expect(component.message).toContain('FEHLER_BEIM_LADEN_DER_DATEN');
-      expect(component.message).toContain('Network error');
+      expect(component.message).toBe('FEHLER_BEIM_LADEN_DER_DATEN');
+
+      statistikServiceSpy.getStatistik.mockReturnValue(throwError(() => ({ status: 400, error: 'Zeitraum zu lang' })));
+      component.onSubmit();
+      expect(component.message).toBe('FEHLER_BEIM_LADEN_DER_DATEN: Zeitraum zu lang');
     });
 
     it('should set loading to false on error', () => {
@@ -459,11 +462,11 @@ describe('StatistikComponent', () => {
     });
 
     it('should show error message on service failure', () => {
-      statistikServiceSpy.exportPdf.mockReturnValue(throwError(() => new Error('PDF error')));
+      // Der Export liefert ein Blob: Im Fehlerfall ist der Rumpf ein Blob, keine lesbare Meldung.
+      statistikServiceSpy.exportPdf.mockReturnValue(throwError(() => ({ status: 500, error: new Blob(['x']) })));
       component.exportPdf();
       expect(component.messageType).toBe('error');
-      expect(component.message).toContain('FEHLER_BEIM_EXPORT');
-      expect(component.message).toContain('PDF error');
+      expect(component.message).toBe('FEHLER_BEIM_EXPORT');
     });
   });
 

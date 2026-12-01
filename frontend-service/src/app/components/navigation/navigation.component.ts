@@ -124,6 +124,7 @@ export class NavigationComponent implements OnInit, OnDestroy {
     // Listen for route changes
     this.routerSubscription = this.router.events.pipe(
       filter(event => event instanceof NavigationEnd)
+    // eslint-disable-next-line no-restricted-syntax -- Router-Events kennen keinen Fehlerfall
     ).subscribe((event: NavigationEnd) => {
       this.oeffneMenueBeiNavigation(event.urlAfterRedirects || event.url);
     });

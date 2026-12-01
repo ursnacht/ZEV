@@ -35,9 +35,9 @@ Setze einen Umsetzungsplan schrittweise um.
 * **Code-Vorlagen:** Verwende die Vorlagen aus CLAUDE.md (Abschnitt "Code-Vorlagen für deterministische Generierung")
 
 ## Validierung nach jeder Phase
-* **Backend-Änderungen:** `cd backend-service && mvn compile -q` (muss fehlerfrei kompilieren)
-* **Frontend-Änderungen:** `cd frontend-service && npx ng build --configuration=development 2>&1 | head -20` (muss fehlerfrei kompilieren)
-* **Design-System-Änderungen:** `cd design-system && npm run build`
+* **Immer:** `node scripts/verify.mjs` – erkennt die geänderten Module (Backend, Admin, Frontend, Design System) selbst, baut sie und gibt nur Fehler aus. Muss mit `OK` enden. Die Ausgabe nicht kürzen (kein `| head`), das Skript filtert selbst.
+* **Vor dem Abschluss:** `node scripts/verify.mjs --tests` (zusätzlich die bestehenden Unit-Tests der geänderten Module).
+* Der Stop-Hook (`.claude/hooks/stop-verify.mjs`) führt dieselbe Prüfung ohne Tests am Ende jedes Zugs aus. Details: `docs/Harness.md`.
 
 ## Wichtige Regeln
 * **Keine Tests erstellen** - Tests werden separat mit anderen Commands erstellt
@@ -97,7 +97,9 @@ Die Struktur jeder Datei wird aus den **Template-Dateien in CLAUDE.md** übernom
 * Error-Handling: `error.error?.error || error.error || 'FALLBACK_KEY'` (Backend-Meldung oder Fallback).
   Beide Formen kommen vor: Controller antworten mit reinem Text (`badRequest().body(e.getMessage())`),
   der `GlobalExceptionHandler` mit `{ "error": "…" }`. Nur `error.error` zeigte im zweiten Fall
-  `[object Object]` statt der Meldung.
+  `[object Object]` statt der Meldung. Für „Präfix: Meldung" und für Antworten ohne lesbaren Rumpf
+  (Netzwerkfehler, Blob) gibt es `utils/backend-fehler.ts` (`backendMeldung`, `fehlerMitBackendMeldung`).
+  Nie `error.message` anzeigen — das ist der technische Text des HTTP-Clients (ESLint meldet es).
 * Nach jeder Mutation `load[Entities]()` aufrufen
 * Methoden-Reihenfolge: `ngOnInit` → `load` → `onCreateNew` → `onEdit` → `onCopy` → `onDelete` → `onMenuAction` → `onFormSubmit` → `onFormCancel` → `onSort` → `showMessage` → `dismissMessage`
 

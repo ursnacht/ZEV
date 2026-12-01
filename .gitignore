@@ -21,6 +21,10 @@ node_modules/
 .env.hene
 docker-compose-hene.yml
 
+# Claude Code: Cache des Stop-Hooks (scripts/verify.mjs) und persönliche Einstellungen
+.claude/.verify-cache.json
+.claude/settings.local.json
+
 # Windows reserved-name artifact (e.g. from a stray `> NUL` redirect)
 /NUL
 

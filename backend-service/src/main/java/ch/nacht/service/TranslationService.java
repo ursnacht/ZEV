@@ -24,6 +24,7 @@ public class TranslationService {
         log.info("TranslationService initialized");
     }
 
+    @Transactional(readOnly = true)
     public List<Translation> getAllTranslations() {
         return translationRepository.findAllByOrderByKeyAsc();
     }
@@ -47,10 +48,12 @@ public class TranslationService {
         return translationRepository.save(translation);
     }
 
+    @Transactional
     public Translation saveTranslation(Translation translation) {
         return translationRepository.save(translation);
     }
 
+    @Transactional(readOnly = true)
     public Optional<Translation> getTranslationByKey(String key) {
         return translationRepository.findById(key);
     }
@@ -94,6 +97,7 @@ public class TranslationService {
         return saved.size();
     }
 
+    @Transactional
     public boolean deleteTranslation(String key) {
         log.info("Attempting to delete translation with key: {}", key);
         Optional<Translation> translation = translationRepository.findById(key);

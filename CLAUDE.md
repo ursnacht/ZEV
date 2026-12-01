@@ -18,6 +18,23 @@ deshalb nicht aus dem Kontext schliessen, dass etwas erlaubt ist.
   nächsten Start. Status über den `zev-db`-MCP-Server prüfen; im Zweifel eine neue Migration anlegen.
 - **Secrets bleiben lokal:** `.env` und `.env.*` (z.B. `.env.ohne.mqtt`, `.env.hene`) gehören nicht ins Repository.
 
+## Harness (Hooks)
+
+Drei Hooks in `.claude/hooks/` (eingetragen in `.claude/settings.json`) setzen Regeln mechanisch durch;
+Beschreibung und Grenzen: `docs/Harness.md`.
+
+- **SessionStart** (`session-start.mjs`): gibt Branch, Default-Branch und Zahl der geänderten Dateien mit.
+- **PreToolUse** (`guard-migrations.mjs`): blockiert Edit/Write auf bereits committete Flyway-Migrationen
+  und nennt die nächste freie Nummer. Die Prüfung über den `zev-db`-MCP-Server bleibt nötig — eine
+  noch nicht committete Migration kann lokal schon ausgeführt sein.
+- **Stop** (`stop-verify.mjs`): baut am Ende jedes Zugs die Module mit uncommitteten Änderungen
+  (`node scripts/verify.mjs`, ohne Unit-Tests): Kompilieren, ArchUnit im Backend, ESLint im Frontend. Rot heisst: beheben oder dem User erklären.
+
+Dazu fragt Claude Code vor `git commit`, `git push` und `docker compose up/down/build` nach
+(`permissions.ask` in `.claude/settings.json`).
+
+Von Hand: `node scripts/verify.mjs [changed|backend|admin|frontend|ds|all] [--tests]`.
+
 ## Project Overview
 
 ZEV (Zusammenschluss zum Eigenverbrauch) is a solar power distribution application for managing fair allocation of solar energy among consumers in a self-consumption community. Multi-module Maven project with Spring Boot backend, Angular frontend, and Keycloak authentication.

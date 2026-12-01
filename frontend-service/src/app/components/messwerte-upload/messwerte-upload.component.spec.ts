@@ -94,6 +94,7 @@ describe('MesswerteUploadComponent', () => {
       einheitServiceSpy.getAllEinheiten.mockReturnValue(throwError(() => new Error('Network error')));
       component.loadEinheiten();
       expect(component.messageType).toBe('error');
+      expect(component.message).toBe('FEHLER_LADEN_EINHEITEN');
     });
   });
 
@@ -294,6 +295,37 @@ describe('MesswerteUploadComponent', () => {
       tick();
 
       expect(component.messageType).toBe('error');
+    }));
+
+    it('should note the backend message of a failed request, and nothing without one', fakeAsync(() => {
+      const eintrag = () => ({
+        file: makeCsvFile(), einheitId: 1, date: '2025-01-01', status: 'ready' as const,
+        errorMessage: null, matchConfidence: null, bilanz: false
+      });
+      const url = 'http://localhost:8090/api/messwerte/upload';
+
+      // Der Upload antwortet mit { status, message }.
+      component.entries = [eintrag()];
+      component.importAll();
+      httpMock.expectOne(url).flush({ status: 'error', message: 'UNGUELTIGE_DATEI' }, { status: 400, statusText: 'Bad Request' });
+      tick();
+      expect(component.entries[0].status).toBe('error');
+      expect(component.entries[0].errorMessage).toBe('UNGUELTIGE_DATEI');
+
+      // Andere Fehler (z.B. fehlende Berechtigung) mit { error }.
+      component.entries = [eintrag()];
+      component.importAll();
+      httpMock.expectOne(url).flush({ error: 'KEINE_BERECHTIGUNG' }, { status: 403, statusText: 'Forbidden' });
+      tick();
+      expect(component.entries[0].errorMessage).toBe('KEINE_BERECHTIGUNG');
+
+      // Ohne lesbare Meldung bleibt der Hinweis leer - nicht der technische Text des HTTP-Clients.
+      component.entries = [eintrag()];
+      component.importAll();
+      httpMock.expectOne(url).flush(null, { status: 500, statusText: 'Server Error' });
+      tick();
+      expect(component.entries[0].status).toBe('error');
+      expect(component.entries[0].errorMessage).toBeNull();
     }));
 
     it('should reset importing flag after completion', fakeAsync(() => {

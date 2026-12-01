@@ -705,4 +705,26 @@ class ArchitectureTest {
             rule.check(importedClasses);
         }
     }
+
+    /**
+     * Konventionen aus {@code .claude/commands/2_umsetzung.md}. Die Regeln und ihre Ausnahmelisten
+     * stehen in {@link ProjektKonventionen}; {@code ProjektKonventionenTest} prüft sie gegen
+     * absichtlich falsche Klassen.
+     */
+    @Nested
+    @DisplayName("Projekt-Konventionen")
+    class ProjektKonventionenTests {
+
+        @Test
+        @DisplayName("Service-Methoden mit Repository-Zugriff sind @Transactional")
+        void serviceMethodenSindTransaktional() {
+            ProjektKonventionen.serviceMethodenMitRepositoryZugriffSindTransaktional().check(importedClasses);
+        }
+
+        @Test
+        @DisplayName("Zugriffe auf mandantengefilterte Entities aktivieren vorher den orgFilter")
+        void orgFilterWirdVorDemZugriffAktiviert() {
+            ProjektKonventionen.orgGefilterteZugriffeAktivierenDenFilterZuerst().check(importedClasses);
+        }
+    }
 }

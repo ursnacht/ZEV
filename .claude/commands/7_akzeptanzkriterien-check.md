@@ -47,6 +47,11 @@ Leitplanken: nicht committen/stagen/pushen, Umgebung nicht veraendern (Docker/Ke
    - Edge Cases & Fehlerbehandlung
 
 ### Phase 2: Code-Analyse pro Kriterium
+**Vorab:** `node scripts/verify.mjs` ausführen (Build und ArchUnit der Module mit nicht committeten
+Änderungen, siehe `docs/Harness.md`). Meldet es `FAIL`, gehört die Meldung als **Zusätzlicher
+Befund** in den Bericht, und kein Kriterium, dessen Code im roten Modul liegt, wird `[x]` — ein
+Test kann dort nicht grün sein.
+
 Für jedes Akzeptanzkriterium zwei Fragen — **beide** müssen mit Ja beantwortet sein, damit es `[x]`
 wird (Konvention: `Specs/SPEC.md`, Abschnitt 3):
 
