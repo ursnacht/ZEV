@@ -418,14 +418,36 @@ describe('MesswerteChartComponent', () => {
       expect(serien[1].itemStyle.color).not.toBe(serien[0].itemStyle.color);
     });
 
-    it('should keep the stored sign of a producer, total and ZEV share both below zero', () => {
-      const produktion: MesswertData[] = [{ zeit: '2026-01-15T10:00:00', total: -2, zev: -1.5 }];
+    it('should draw a producer above zero, with total, ZEV share and both sums mirrored', () => {
+      // Die Produktion ist negativ gespeichert - so, wie sie aus dem Backend kommt.
+      const produktion: MesswertData[] = [
+        { zeit: '2026-01-15T10:00:00', total: -2, zev: -1.5 },
+        { zeit: '2026-01-15T10:15:00', total: 0, zev: 0 }
+      ];
 
-      const serien = privat().optionen(produktion)['series'] as { name: string; data: number[][] }[];
+      const serien = privat().optionen(produktion, [], true)['series'] as { name: string; data: number[][] }[];
+
+      expect(serien[0].data.map(p => p[1])).toEqual([2, 0, 0]);
+      expect(serien[1].data.map(p => p[1])).toEqual([1.5, 0, 0]);
+      // Die 0 bleibt eine 0 (kein -0), und die Legende nennt die Summen ebenfalls positiv.
+      expect(Object.is(serien[0].data[1][1], -0)).toBe(false);
+      expect(serien[0].name).toBe('TOTAL (Σ 2.000 KWH)');
+      expect(serien[1].name).toBe('ZEV (Σ 1.500 KWH)');
+
+      // Der Tooltip liest denselben Punkt: auch dort positiv.
+      const formatter = (privat().optionen(produktion, [], true)['tooltip'] as
+        { formatter: (p: unknown[]) => string }).formatter;
+      expect(formatter([{ seriesName: 'TOTAL', value: serien[0].data[0] }]).split('<br>')[1]).toBe('TOTAL: 2.000 KWH');
+    });
+
+    it('should keep the stored sign of every other einheit', () => {
+      // Z.B. eine Ruecklieferung: negativ gespeichert, sie bleibt unter der Nulllinie.
+      const ruecklieferung: MesswertData[] = [{ zeit: '2026-01-15T10:00:00', total: -2, zev: 0 }];
+
+      const serien = privat().optionen(ruecklieferung)['series'] as { name: string; data: number[][] }[];
 
       expect(serien[0].data[0][1]).toBe(-2);
-      expect(serien[1].data[0][1]).toBe(-1.5);
-      expect(serien[1].name).toBe('ZEV (Σ -1.500 KWH)');
+      expect(serien[0].name).toBe('TOTAL (Σ -2.000 KWH)');
     });
 
     it('should turn the timestamps into numbers for the time axis', () => {
@@ -1116,14 +1138,15 @@ describe('MesswerteChartComponent', () => {
       expect(serien[1].data).toEqual([]);
     });
 
-    it('should not mirror producers unless asked to', () => {
+    it('should mirror producers outside the comparison too', () => {
       const produktion: MesswertData[] = [{ zeit: '2026-01-15T10:15:00', total: -1.288, zev: -1 }];
 
+      // Ohne `vergleich`: das Messpunkt-Diagramm. Die Produktion steht auch dort positiv.
       const serien = privat().optionenMesspunkt([{ einheit: mockProducer, daten: produktion }])['series'] as
         { name: string; data: number[][] }[];
 
-      expect(serien[0].data.map(p => p[1])).toEqual([-1.288, -1.288]);
-      expect(serien[0].name).toBe('Solar Anlage (Σ -1.288 KWH)');
+      expect(serien[0].data.map(p => p[1])).toEqual([1.288, 1.288]);
+      expect(serien[0].name).toBe('Solar Anlage (Σ 1.288 KWH)');
     });
 
     it('should return to the single charts on Anzeigen', () => {
@@ -1660,9 +1683,9 @@ describe('MesswerteChartComponent', () => {
       expect(optionen.series[1].data.map(punkt => punkt[1])).toEqual([0.5, 1.25, 1.25]);
     });
 
-    it('should keep the stored sign of a producer in a messpunkt chart', () => {
-      // Nur der Vergleich spiegelt. Truegen ein Produzent und eine andere Einheit denselben
-      // Messpunkt, bliebe dort das gespeicherte Vorzeichen (FR-8.5).
+    it('should draw a producer above zero in a messpunkt chart', () => {
+      // Tragen ein Produzent und eine andere Einheit denselben Messpunkt, steht die Produktion
+      // auch dort positiv (FR-2, FR-8.5).
       behaelter.id = 'chart-messpunkt-0';
       const instanz = { setOption: vi.fn(), resize: vi.fn(), dispose: vi.fn() };
       (component as unknown as { echarts: unknown }).echarts = { init: vi.fn().mockReturnValue(instanz) };
@@ -1676,11 +1699,13 @@ describe('MesswerteChartComponent', () => {
       }).createChart(chartData, new Map([[2, produktion], [1, messwerte]]));
 
       const optionen = instanz.setOption.mock.calls[0][0] as { series: { name: string; data: number[][] }[] };
-      expect(optionen.series[0].name).toBe('Solar Anlage (Σ -0.500 KWH)');
-      expect(optionen.series[0].data.map(punkt => punkt[1])).toEqual([-0.5, -0.5]);
+      expect(optionen.series[0].name).toBe('Solar Anlage (Σ 0.500 KWH)');
+      expect(optionen.series[0].data.map(punkt => punkt[1])).toEqual([0.5, 0.5]);
+      // Der Konsument daneben bleibt, wie er gespeichert ist.
+      expect(optionen.series[1].data.map(punkt => punkt[1])).toEqual([1.5, 2.25, 2.25]);
     });
 
-    it('should draw the chart of a producer in yellow', () => {
+    it('should draw the chart of a producer in yellow and above zero', () => {
       // Der echte Weg: createChart leitet aus dem Typ der Einheit ab, dass sie ein Produzent ist.
       behaelter.id = 'chart-2';
       const instanz = { setOption: vi.fn(), resize: vi.fn(), dispose: vi.fn() };
@@ -1690,10 +1715,14 @@ describe('MesswerteChartComponent', () => {
 
       (component as unknown as {
         createChart: (c: typeof chartData, d: Map<number, MesswertData[]>) => void;
-      }).createChart(chartData, new Map([[2, messwerte]]));
+      }).createChart(chartData, new Map([[2, [{ zeit: '2026-01-15T10:00:00', total: -2, zev: -1.5 }]]]));
 
-      const optionen = instanz.setOption.mock.calls[0][0] as { series: { itemStyle: { color: string } }[] };
+      const optionen = instanz.setOption.mock.calls[0][0] as
+        { series: { name: string; data: number[][]; itemStyle: { color: string } }[] };
       expect(optionen.series.map(reihe => reihe.itemStyle.color)).toEqual([farben.solar, farben.sekundaer]);
+      // Negativ gespeichert, positiv gezeichnet - Reihen und Summen.
+      expect(optionen.series.map(reihe => reihe.data[0][1])).toEqual([2, 1.5]);
+      expect(optionen.series.map(reihe => reihe.name)).toEqual(['TOTAL (Σ 2.000 KWH)', 'ZEV (Σ 1.500 KWH)']);
     });
 
     it('should draw the loaded tariff into the chart', () => {

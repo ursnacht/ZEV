@@ -458,8 +458,8 @@ export class MesswerteChartComponent extends WithMessage implements OnInit, OnDe
     this.observers.set(chartData.schluessel, observer);
 
     const daten = (einheit: Einheit) => datenJeEinheit.get(einheit.id!) ?? [];
-    // Messpunkt und Vergleich zeichnen eine Reihe je Einheit; nur der Vergleich spiegelt die
-    // Produzenten und ergaenzt den gedeckten Verbrauch und den Ueberschuss als Flaechen (FR-9.3).
+    // Messpunkt und Vergleich zeichnen eine Reihe je Einheit; nur der Vergleich ergaenzt den
+    // gedeckten Verbrauch und den Ueberschuss als Flaechen (FR-9.3).
     const optionen = chartData.messpunkt || chartData.vergleich
       ? this.optionenMesspunkt(
         chartData.einheiten.map(einheit => ({ einheit, daten: daten(einheit) })), this.preise,
@@ -477,9 +477,12 @@ export class MesswerteChartComponent extends WithMessage implements OnInit, OnDe
    * Intervallen, den es nicht gibt.
    *
    * <p><b>Zwei Flächen übereinander</b> (FR-2): das Total und darüber, in der zweiten Farbe, der
-   * ZEV-Anteil — der Teil, den die eigene Produktion deckt. Beide stehen im gespeicherten
-   * Vorzeichen, der ZEV-Anteil liegt also **innerhalb** des Totals; was vom Total sichtbar bleibt,
-   * kommt aus dem Netz. Die ZEV-Fläche ist dichter, damit sie das Total darunter überdeckt.
+   * ZEV-Anteil — der Teil, den die eigene Produktion deckt. Beide haben dasselbe Vorzeichen, der
+   * ZEV-Anteil liegt also **innerhalb** des Totals; was vom Total sichtbar bleibt, kommt aus dem
+   * Netz. Die ZEV-Fläche ist dichter, damit sie das Total darunter überdeckt.
+   *
+   * <p>Bei einem **Produzenten** (`produzent`) sind beide Reihen und ihre Summen gespiegelt: Die
+   * Produktion ist negativ gespeichert, steht aber in jedem Diagramm über der Nulllinie.
    */
   private optionen(data: MesswertData[], preise: PreiszeitreihePunkt[] = [],
                    produzent = false): Record<string, unknown> {
@@ -488,20 +491,21 @@ export class MesswerteChartComponent extends WithMessage implements OnInit, OnDe
 
     return this.diagrammOptionen([
       // Die Produktion ist in jedem Diagramm gelb (FR-4); ihr ZEV-Anteil bleibt in der Sekundaerfarbe.
-      this.reihe(this.legende('TOTAL', this.summe(data, 'total'), kwh), this.zeitreihe(data, 'total'),
-        produzent ? farben.solar : farben.primaer, FLAECHE_TOTAL),
-      this.reihe(this.legende('ZEV', this.summe(data, 'zev'), kwh), this.zeitreihe(data, 'zev'),
-        farben.sekundaer, FLAECHE_ZEV)
+      // Und sie steht positiv (FR-2): Total und ZEV-Anteil eines Produzenten werden gespiegelt.
+      this.reihe(this.legende('TOTAL', this.summe(data, 'total', produzent), kwh),
+        this.zeitreihe(data, 'total', produzent), produzent ? farben.solar : farben.primaer, FLAECHE_TOTAL),
+      this.reihe(this.legende('ZEV', this.summe(data, 'zev', produzent), kwh),
+        this.zeitreihe(data, 'zev', produzent), farben.sekundaer, FLAECHE_ZEV)
     ], farben, kwh, preise);
   }
 
   /**
    * Diagramm-Optionen für mehrere Einheiten in einem Diagramm — einen Messpunkt (Specs/Grafiken.md,
    * FR-8) oder den Vergleich aller gewählten Einheiten (FR-9): **eine Reihe je Einheit**, jeweils
-   * ihr `total` — im gespeicherten Vorzeichen, ausser bei Produzenten im Vergleich.
+   * ihr `total` — im gespeicherten Vorzeichen, ausser bei Produzenten.
    *
-   * <p>Im Vergleich (`vergleich`) werden die Reihen der **Produzenten** gespiegelt, damit die
-   * Produktion über der Nulllinie neben dem Verbrauch steht (FR-9.3). Dazu bekommt jeder
+   * <p>Die Reihen der **Produzenten** werden gespiegelt, damit die Produktion über der Nulllinie
+   * neben dem Verbrauch steht (FR-2). Im Vergleich (`vergleich`) bekommt dazu jeder
    * **Konsument** mit ZEV-Anteil eine Fläche in seiner Farbe: den Teil seines Verbrauchs, den die
    * eigene Produktion deckt. Die Flächen stehen **nach** allen Linien, damit die Reihenfolge der
    * Einheiten und ihre Farben bleiben. Stehen genau ein Konsument und ein Produzent im Vergleich,
@@ -509,7 +513,8 @@ export class MesswerteChartComponent extends WithMessage implements OnInit, OnDe
    *
    * <p>Bei Bezug und Rücklieferung ergibt das gespeicherte Vorzeichen von selbst das gewünschte
    * Bild: Der Bezug ist positiv, die Rücklieferung negativ gespeichert — die eine Linie liegt über,
-   * die andere unter der Nulllinie. Im Messpunkt-Diagramm wird deshalb **nichts** gespiegelt.
+   * die andere unter der Nulllinie. Gespiegelt werden **nur Produzenten** — alle übrigen Typen bleiben,
+   * wie sie gespeichert sind.
    *
    * <p>Im Messpunkt-Diagramm gibt es keine ZEV-Reihe: Für Bezug und Rücklieferung ist `zev` 0.
    *
@@ -524,18 +529,12 @@ export class MesswerteChartComponent extends WithMessage implements OnInit, OnDe
     const kwh = this.translationService.translate('KWH');
 
     const linien = reihen.map(({ einheit, daten }, index) => {
-      // Im Vergleich (FR-9) steht die Produktion ueber der Nulllinie, neben Verbrauch und Bezug:
-      // Gespeichert ist sie negativ, und unter der Nulllinie liesse sie sich mit den uebrigen
-      // Kurven nicht vergleichen. Reihe UND Summe drehen, sonst widerspraeche die Legende dem Bild.
-      const spiegeln = vergleich && einheit.typ === EinheitTyp.PRODUCER;
-      const zeitreihe = this.zeitreihe(daten, 'total');
-      const summe = this.summe(daten, 'total');
-      return this.reihe(
-        this.legendeText(einheit.name, spiegeln && summe !== null ? this.gespiegelt(summe) : summe, kwh),
-        // Das Kennzeichen einer Luecke (drittes Element) bleibt beim Spiegeln erhalten.
-        spiegeln ? zeitreihe.map(([zeit, wert, ...kennzeichen]) => [zeit, this.gespiegelt(wert), ...kennzeichen])
-          : zeitreihe,
-        reihenfarben[index]);
+      // Die Produktion steht ueber der Nulllinie (FR-2), neben Verbrauch und Bezug: Gespeichert
+      // ist sie negativ, und unter der Nulllinie liesse sie sich mit den uebrigen Kurven nicht
+      // vergleichen. Reihe UND Summe drehen, sonst widerspraeche die Legende dem Bild.
+      const spiegeln = einheit.typ === EinheitTyp.PRODUCER;
+      return this.reihe(this.legendeText(einheit.name, this.summe(daten, 'total', spiegeln), kwh),
+        this.zeitreihe(daten, 'total', spiegeln), reihenfarben[index]);
     });
     return this.diagrammOptionen(
       vergleich
@@ -573,10 +572,10 @@ export class MesswerteChartComponent extends WithMessage implements OnInit, OnDe
     const basis: number[][] = [];
     const band: number[][] = [];
     let summe = 0;
-    for (const [zeit, produktion, kennzeichen] of this.zeitreihe(produzenten[0].daten, 'total')) {
+    for (const [zeit, produktion, kennzeichen] of this.zeitreihe(produzenten[0].daten, 'total', true)) {
       const verbraucht = verbrauch.get(zeit);
       const mehr = kennzeichen === PUNKT_LUECKE || verbraucht === undefined
-        ? null : Math.max(this.gespiegelt(produktion) - verbraucht, 0);
+        ? null : Math.max(produktion - verbraucht, 0);
       summe += mehr ?? 0;
       basis.push([zeit, verbraucht ?? 0]);
       band.push(mehr === null ? [zeit, 0, PUNKT_LUECKE] : [zeit, mehr]);
@@ -652,8 +651,8 @@ export class MesswerteChartComponent extends WithMessage implements OnInit, OnDe
 
   /**
    * `total` oder `zev` als Zeitreihe `[Zeitpunkt, Wert]` (gefüllte Lücken zusätzlich mit
-   * Kennzeichen), im gespeicherten Vorzeichen. `zev` ist
-   * der Teil des Totals, den die eigene Produktion deckt.
+   * Kennzeichen), im gespeicherten Vorzeichen — mit `spiegeln` (Produzenten, FR-2) im
+   * umgekehrten. `zev` ist der Teil des Totals, den die eigene Produktion deckt.
    *
    * Fehlende Viertelstunden **zwischen** zwei Messwerten werden mit 0 gefüllt (Specs/Grafiken.md,
    * FR-2): Die Stufenlinie zöge sonst den letzten Wert über die ganze Lücke — eine Energie, die
@@ -670,7 +669,7 @@ export class MesswerteChartComponent extends WithMessage implements OnInit, OnDe
    * zwischen 02:45 und 03:00 fünfundsiebzig Minuten — eine lückenlose Reihe bekäme sonst eine
    * Stunde lang erfundene Nullen.
    */
-  private zeitreihe(data: MesswertData[], feld: 'total' | 'zev'): number[][] {
+  private zeitreihe(data: MesswertData[], feld: 'total' | 'zev', spiegeln = false): number[][] {
     const punkte: number[][] = [];
     for (const d of data) {
       const zeit = new Date(d.zeit).getTime();
@@ -680,7 +679,7 @@ export class MesswerteChartComponent extends WithMessage implements OnInit, OnDe
           punkte.push([luecke, 0, PUNKT_LUECKE]);
         }
       }
-      punkte.push([zeit, d[feld] ?? 0]);
+      punkte.push([zeit, spiegeln ? this.gespiegelt(d[feld] ?? 0) : d[feld] ?? 0]);
     }
     return punkte;
   }
@@ -692,9 +691,16 @@ export class MesswerteChartComponent extends WithMessage implements OnInit, OnDe
     return naechste.getTime();
   }
 
-  /** Summe der Messwerte — `null`, wenn es keine gibt: Die Legende nennt dann {@link KEIN_WERT} statt 0. */
-  private summe(data: MesswertData[], feld: 'total' | 'zev'): number | null {
-    return data.length === 0 ? null : data.reduce((summe, d) => summe + (d[feld] ?? 0), 0);
+  /**
+   * Summe der Messwerte — `null`, wenn es keine gibt: Die Legende nennt dann {@link KEIN_WERT}
+   * statt 0. Mit `spiegeln` im umgekehrten Vorzeichen, passend zur gespiegelten Reihe.
+   */
+  private summe(data: MesswertData[], feld: 'total' | 'zev', spiegeln = false): number | null {
+    if (data.length === 0) {
+      return null;
+    }
+    const summe = data.reduce((zwischensumme, d) => zwischensumme + (d[feld] ?? 0), 0);
+    return spiegeln ? this.gespiegelt(summe) : summe;
   }
 
   /** Was beide Diagrammarten teilen: Achsen, Tooltip, Legende, Zoom — nur die Reihen unterscheiden sich. */

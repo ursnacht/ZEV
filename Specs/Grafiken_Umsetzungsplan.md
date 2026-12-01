@@ -667,3 +667,19 @@ gefüllt, wo die Produktion über dem Verbrauch liegt.
 * **Nur bei genau einem Konsumenten und einem Produzenten**; sonst gibt es kein eindeutiges «Dazwischen».
 * **Text:** der vorhandene Key `STEUERUNG_UEBERSCHUSS` («Überschuss») — keine Migration.
 * **Nur Darstellung:** kein Backend, kein neues Token.
+
+---
+
+## Nachtrag 01.12.2026: Produzenten in jedem Diagramm positiv (FR-2)
+
+Bisher stand die Produktion nur im Vergleich über der Nulllinie; im Diagramm einer Einheit und im
+Messpunkt-Diagramm lag sie im gespeicherten Vorzeichen darunter. Sie wird jetzt überall gespiegelt.
+
+| Datei | Änderung |
+|---|---|
+| `messwerte-chart.component.ts` | `zeitreihe()` und `summe()` mit Parameter `spiegeln`; `optionen()` spiegelt `Total` und `ZEV` eines Produzenten, `optionenMesspunkt()` jeden Produzenten unabhängig von `vergleich`; `ueberschuss()` holt die Produktion gleich gespiegelt (`zeitreihe(…, true)`) statt selbst zu spiegeln — wertgleich |
+| `messwerte-chart.component.spec.ts` | Tests in `optionen`, `Vergleich` und `createChart` auf das neue Vorzeichen umgestellt, ein Test für die übrigen Typen ergänzt |
+
+* Legende (Summe) und Tooltip zeigen den gespiegelten Wert.
+* Alle übrigen Typen bleiben im gespeicherten Vorzeichen (Rücklieferung unter der Nulllinie).
+* **Nur Darstellung:** Gespeicherte Werte, Backend und Statistik sind unverändert.
