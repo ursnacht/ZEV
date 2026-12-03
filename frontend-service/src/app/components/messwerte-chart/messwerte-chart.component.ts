@@ -18,6 +18,7 @@ import { QuarterSelectorComponent } from '../quarter-selector/quarter-selector.c
 import { IconComponent } from '../icon/icon.component';
 import { EinheitSelectorComponent } from '../einheit-selector/einheit-selector.component';
 import { formatSwissNumber } from '../../utils/number-utils';
+import { escapeHtml } from '../../utils/html-utils';
 import { blaettereZeitraum, formatSwissDateTime, monatsende, toIsoDate, vorquartal } from '../../utils/date-utils';
 import { ChartFarben, chartFarben } from '../../utils/chart-farben';
 import { ladeECharts } from '../../utils/echarts-loader';
@@ -744,13 +745,18 @@ export class MesswerteChartComponent extends WithMessage implements OnInit, OnDe
           // Der Einspeisetarif ist ein Preis: fuenf Stellen wie in der Preiszeitreihe und ohne
           // die Einheit kWh - sie steht bei ihm im Namen (CHF/kWh).
           // Eine gefuellte Luecke ist kein Messwert: Strich statt "0.000 kWh" (FR-2).
+          // ECharts fuegt das Ergebnis als HTML ein. Der Reihenname ist im Messpunkt-Diagramm und
+          // im Vergleich der Name einer Einheit - ein Text aus der Datenbank, den ein Benutzer
+          // eingibt. Unmaskiert liefe `<img src=x onerror=…>` als Skript (Stored XSS).
+          const einheit = escapeHtml(kwh);
           const zeilen = params.map(p => {
+            const name = escapeHtml(p.seriesName);
             if (p.seriesId === EINSPEISETARIF_ID) {
-              return `${p.seriesName}: ${formatPreis(p.value[1])}`;
+              return `${name}: ${formatPreis(p.value[1])}`;
             }
             return p.value[2] === PUNKT_LUECKE
-              ? `${p.seriesName}: ${KEIN_WERT}`
-              : `${p.seriesName}: ${formatSwissNumber(p.value[1], 3)} ${kwh}`;
+              ? `${name}: ${KEIN_WERT}`
+              : `${name}: ${formatSwissNumber(p.value[1], 3)} ${einheit}`;
           });
           return [kopf, ...zeilen].join('<br>');
         }

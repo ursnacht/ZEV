@@ -1464,6 +1464,29 @@ describe('MesswerteChartComponent', () => {
       expect(serien.slice(0, 2).map(r => r.lineStyle.color)).not.toContain(serien[2].lineStyle.color);
     });
 
+    it('should show the name of an einheit as text in the tooltip, never as markup', () => {
+      // Der Name einer Einheit kommt aus der Datenbank; ECharts fuegt den Tooltip als HTML ein.
+      const boese: Einheit = { ...mockConsumer, name: '<img src=x onerror=alert(1)>' };
+      const optionen = privat().optionenMesspunkt([
+        { einheit: boese, daten: messwerte },
+        { einheit: mockProducer, daten: messwerte }
+      ], [], true);
+      const serien = optionen['series'] as { name: string; data: number[][] }[];
+      const formatter = (optionen['tooltip'] as { formatter: (p: unknown[]) => string }).formatter;
+
+      const text = formatter([
+        { seriesName: serien[0].name, value: serien[0].data[0] },
+        // Auch in einer Luecke und beim gedeckten Verbrauch steht der Name.
+        { seriesName: serien[0].name, value: [serien[0].data[0][0], 0, 2] },
+        { seriesName: serien[2].name, value: serien[2].data[0] }
+      ]);
+
+      expect(text).not.toContain('<img');
+      expect(text).toContain('&lt;img src=x onerror=alert(1)&gt; (Σ 3.750 KWH): 1.500 KWH');
+      // Die eigenen Zeilenumbrueche bleiben HTML.
+      expect(text.split('<br>')).toHaveLength(4);
+    });
+
     it('should format the tariff in the tooltip as a price with five decimals', () => {
       const optionen = privat().optionen(messwerte, preise);
       const formatter = (optionen['tooltip'] as {

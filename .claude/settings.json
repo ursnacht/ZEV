@@ -19,7 +19,6 @@
       "PowerShell(docker-compose build *)"
     ]
   },
-  "enableAllProjectMcpServers": true,
   "enabledMcpjsonServers": [
     "zev-db"
   ],

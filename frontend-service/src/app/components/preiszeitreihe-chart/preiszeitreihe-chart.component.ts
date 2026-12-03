@@ -8,6 +8,7 @@ import { TranslatePipe } from '../../pipes/translate.pipe';
 import { IconComponent } from '../icon/icon.component';
 import { WithMessage } from '../../utils/with-message';
 import { formatSwissNumber } from '../../utils/number-utils';
+import { escapeHtml } from '../../utils/html-utils';
 import { formatSwissDateTime, toIsoDate, blaettereZeitraum, monatsende, plusTage } from '../../utils/date-utils';
 import { chartFarben } from '../../utils/chart-farben';
 import { ladeECharts } from '../../utils/echarts-loader';
@@ -238,7 +239,8 @@ export class PreiszeitreiheChartComponent extends WithMessage
         formatter: (params: { value: [number, number] }[]) => {
           const [zeit, preis] = params[0].value;
           return `${this.formatiereZeit(new Date(zeit))}<br>`
-            + `${this.translationService.translate('PREIS_CHF_KWH')}: `
+            // Der Tooltip ist HTML; Uebersetzungen sind in der Anwendung editierbar.
+            + `${escapeHtml(this.translationService.translate('PREIS_CHF_KWH'))}: `
             + `${formatPreis(preis)}`;
         }
       },

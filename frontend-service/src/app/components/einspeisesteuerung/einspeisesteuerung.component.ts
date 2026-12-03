@@ -21,6 +21,7 @@ import { chartFarben } from '../../utils/chart-farben';
 import { ladeECharts } from '../../utils/echarts-loader';
 import { formatSwissDateTime, toIsoDate } from '../../utils/date-utils';
 import { formatSwissNumber } from '../../utils/number-utils';
+import { escapeHtml } from '../../utils/html-utils';
 import { formatPreis, preisPunkte } from '../../utils/chart-preis';
 
 type EChartsCore = Awaited<ReturnType<typeof ladeECharts>>;
@@ -1103,7 +1104,8 @@ export class EinspeisesteuerungComponent extends WithMessage
 
   /** Tooltip mit allen Eingangsgrössen — das *Warum* des Entscheids. */
   private tooltip(zeitpunkt: number): string {
-    const t = (key: string) => this.translationService.translate(key);
+    // Der Tooltip ist HTML; Uebersetzungen sind in der Anwendung editierbar - deshalb maskiert.
+    const t = (key: string) => escapeHtml(this.translationService.translate(key));
     const e = this.entscheideJeZeit().get(zeitpunkt);
     if (!e) {
       // Ein Intervall des Resttages oder eines kuenftigen Tages: Es gibt noch keinen Entscheid,

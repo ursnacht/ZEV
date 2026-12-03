@@ -90,9 +90,10 @@ und der Befehl zum Reproduzieren. Der erste Fehler stoppt den Lauf. Exit-Code 1 
   nur Text.
 * Eine `ask`-Regel geht einer `allow`-Regel vor: Der Eintrag `Bash(git commit:*)` in
   `.claude/settings.local.json` erspart die Rückfrage nicht mehr.
-* **MCP:** `enableAllProjectMcpServers` und `enabledMcpjsonServers: ["zev-db"]` — übernommen aus
-  der bisher eingecheckten `settings.local.json`, damit die Server aus `.mcp.json` nach einem
-  frischen Clone weiter freigegeben sind.
+* **MCP:** `enabledMcpjsonServers: ["zev-db"]` — nur dieser eine Server aus `.mcp.json` ist
+  freigegeben. Bewusst **ohne** `enableAllProjectMcpServers`: Sonst startete jeder Server, der
+  künftig in `.mcp.json` landet, ohne Rückfrage. `.mcp.json` nennt das Paket mit fester Version
+  (`@modelcontextprotocol/server-postgres@0.6.2`), damit `npx -y` keine neue Fassung unbesehen lädt.
 * `.claude/settings.local.json` ist **nicht mehr eingecheckt** (`.gitignore`) und nur noch für
   persönliche Einstellungen gedacht. Die lokale Datei bleibt beim Entfernen aus dem Repository
   erhalten.
@@ -139,6 +140,10 @@ und der Befehl zum Reproduzieren. Der erste Fehler stoppt den Lauf. Exit-Code 1 
   daraus `<Präfix>: <Meldung>`. Beim Einführen der Regel zeigten zehn Stellen in sechs Komponenten
   `error.message`; sie sind auf den Baustein umgestellt.
 * Kein `eslint-disable` für neue Verstösse — den Baustein verwenden.
+* **Nicht durch eine Regel gedeckt — HTML in Diagramm-Tooltips:** ECharts fügt das Ergebnis eines
+  Tooltip-`formatter` als HTML ein. Jeder Text, der nicht aus dem eigenen Code stammt (Namen aus
+  der Datenbank, Übersetzungen), geht dort durch `escapeHtml()` aus `utils/html-utils.ts`. Belegt
+  am 01.12.2026: Der Name einer Einheit lief im Tooltip der Messwerte-Grafik als Skript.
 * **Dauerhafte Ausnahme:** `navigation.component.ts` abonniert die Router-Events mit einem
   Callback — dort gibt es keinen Fehlerfall.
 * **Grenze:** Die Regel zu `error.message` erkennt nur eine Variable namens `error`; ein Parameter
