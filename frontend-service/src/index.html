@@ -6,18 +6,9 @@
   <base href="/">
   <meta name="viewport" content="width=device-width, initial-scale=1">
 
-  <!-- Theme: set before first paint to prevent flash of unstyled content -->
-  <script>
-    (function() {
-      try {
-        var theme = localStorage.getItem('zev-theme');
-        if (!theme) {
-          theme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-        }
-        document.documentElement.setAttribute('data-theme', theme);
-      } catch(e) {}
-    })();
-  </script>
+  <!-- Theme: set before first paint to prevent flash of unstyled content.
+       Als Datei statt inline: Die Content-Security-Policy erlaubt keine Inline-Skripte. -->
+  <script src="assets/theme-init.js"></script>
 
   <!-- Favicons -->
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
