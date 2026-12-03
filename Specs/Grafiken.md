@@ -133,6 +133,23 @@ Rechts von „Vergleich" steht die Checkbox **„Einspeisetarif"** (`GRAFIK_EINS
 6. **Tooltip:** Der Preis steht mit **fünf** Nachkommastellen wie in der Preiszeitreihe und ohne angehängtes `kWh`.
 7. **Der Preis ist Beiwerk:** Scheitert sein Abruf, erscheinen die Diagramme trotzdem — ohne Preisreihe und mit einer Fehlermeldung: dem übersetzten Key des Backends (`{ error }`) oder dessen Klartext (z. B. bei einer Spanne über 366 Tage), sonst `PREISE_ABRUF_FEHLGESCHLAGEN`. Liefert der Abruf **keine** Preise, erscheint die Warnung `KEINE_PREISE_VORHANDEN`. In beiden Fällen ersetzt die Meldung die Erfolgsmeldung mit der Zahl der Datenpunkte.
 
+### FR-11: Hinweis zum ZEV-Anteil im Bilanzmodell
+
+Unter dem Diagramm eines **Konsumenten** und eines **Produzenten** steht ein Hinweis, wie der ZEV-Anteil zustande kommt — nur bei Mandanten, die nach dem **Bilanzmodell** verteilen (`Specs/Bilanzmodell.md`; in den Einstellungen und im Hinweistext heisst der Verteilmodus „Bilanzmessung").
+
+1. **Text beim Konsumenten** (`GRAFIK_ZEV_HINWEIS_KONSUMENT`): Vom Verbrauch **aller** Konsumenten wird je Viertelstunde der Bezug vom Netz abgezogen; der Rest ist Eigenverbrauch und wird auf die Konsumenten verteilt. Die Summe kann vom ZEV-Anteil der Produzenten abweichen, weil jener aus einer anderen Messung stammt.
+2. **Text beim Produzenten** (`GRAFIK_ZEV_HINWEIS_PRODUZENT`): Produktion − Rücklieferung ins Netz, je Viertelstunde, bei mehreren Produzenten anteilig. Er kann vom ZEV-Anteil der Konsumenten abweichen — in beide Richtungen —, weil Verbraucher ohne eigene Einheit, ein Speicher, der Wechselrichter und Messtoleranzen auf die beiden Messungen unterschiedlich wirken. Für die Abrechnung zählt der ZEV-Anteil der Konsumenten.
+
+   Die Texte fassen die Rechnung aus `Specs/Bilanzmodell.md` (FR-2) zusammen; massgebend bleibt jene Spec.
+
+   > Die beiden ZEV-Anteile werden aus verschiedenen Messpaaren gerechnet und sind deshalb nicht dieselbe Zahl. Ohne den Hinweis sieht die Differenz wie ein Fehler aus.
+3. **Wo er steht:** im Panel des Diagramms, unter der Zeichenfläche, als **Info-Box zum Aufklappen** (`app-info-box`, `Specs/generell.md`, Design System): Zuerst steht nur ein kleines Info-Symbol; ein Klick darauf zeigt den Text als Info-Meldung daneben, ein weiterer blendet ihn wieder aus. Das Symbol trägt die Beschriftung `HINWEIS_ANZEIGEN` bzw. `HINWEIS_AUSBLENDEN`. Es steht, sobald das Diagramm steht — unabhängig davon, ob die Summen im gewählten Zeitraum tatsächlich abweichen. Jedes Diagramm hat seine eigene Box. Der Zustand wird nicht gespeichert: Nach dem Neuladen der Seite ist jede Box wieder zu.
+
+   > Die Erklärung muss nicht jeder jedes Mal lesen. Dauerhaft ausgeschrieben nähme sie unter jedem Diagramm drei Zeilen weg.
+4. **Wo er nicht steht:** bei allen anderen Typen (ihr `zev` ist 0), im Messpunkt-Diagramm, im Vergleich und bei Mandanten mit dem Verteilmodus `PRODUCER_MESSUNG`.
+5. **Woher der Verteilmodus kommt:** `GET /api/messwerte/verteilmodus` liefert `{ "verteilmodus": "BILANZ" | "PRODUCER_MESSUNG" }` für den Mandanten des Benutzers, mit der Permission `messwerte:read`. Die Seite ruft ihn einmal beim Öffnen ab. Die übrigen Einstellungen bleiben `einstellungen:write` vorbehalten.
+6. **Der Hinweis ist Beiwerk:** Scheitert der Abruf, erscheint kein Hinweis und keine Fehlermeldung; die Diagramme sind davon nicht betroffen.
+
 ## 3. Akzeptanzkriterien - Wann ist die Anforderung erfüllt? (testbar)
 
 **Auswahl und Diagramme**
@@ -173,6 +190,12 @@ Rechts von „Vergleich" steht die Checkbox **„Einspeisetarif"** (`GRAFIK_EINS
 * [x] Im Tooltip steht der Preis mit fünf Nachkommastellen und ohne `kWh`. (Test: messwerte-chart.component.spec.ts › MesswerteChartComponent › Einspeisetarif › should format the tariff in the tooltip as a price with five decimals)
 * [x] Scheitert der Preisabruf, erscheinen die Diagramme trotzdem, mit dem Key oder Klartext des Backends als Fehlermeldung bzw. `PREISE_ABRUF_FEHLGESCHLAGEN`; liefert er keine Preise, erscheint die Warnung `KEINE_PREISE_VORHANDEN`. (Test: messwerte-chart.component.spec.ts › MesswerteChartComponent › Einspeisetarif › should still show the measurements and report the cause when the prices fail; Test: messwerte-chart.component.spec.ts › MesswerteChartComponent › Einspeisetarif › should show the key of the backend when the failure carries one; Test: messwerte-chart.component.spec.ts › MesswerteChartComponent › Einspeisetarif › should fall back to PREISE_ABRUF_FEHLGESCHLAGEN when the failure carries no text; Test: messwerte-chart.component.spec.ts › MesswerteChartComponent › Einspeisetarif › should warn when the period has no prices; Test: messwerte-chart.component.spec.ts › MesswerteChartComponent › Einspeisetarif › should still show the comparison when the prices fail)
 
+**Hinweis zum ZEV-Anteil (FR-11)**
+* [x] Im Bilanzmodell steht unter dem Diagramm eines Konsumenten der Hinweis `GRAFIK_ZEV_HINWEIS_KONSUMENT` und unter dem eines Produzenten `GRAFIK_ZEV_HINWEIS_PRODUZENT` — im Panel des Diagramms nach der Zeichenfläche, als Info-Box: zuerst nur das Info-Symbol, nach einem Klick der übersetzte Text als statische Info-Meldung, nach einem weiteren wieder nur das Symbol. (Nachweis: V194__Add_Grafik_ZEV_Hinweis_Translations.sql:4-9; Test: messwerte-chart.component.spec.ts › MesswerteChartComponent › Hinweis zum ZEV-Anteil › should explain the ZEV share under the chart of a consumer and of a producer in the balance model; Test: messwerte-chart.component.spec.ts › MesswerteChartComponent › Hinweis zum ZEV-Anteil › should render the hint as a collapsed info box below the chart content and show the translated text on click; Test: info-box.component.spec.ts › InfoBoxComponent › initialization › should show only the info icon at first, not the message; Test: info-box.component.spec.ts › InfoBoxComponent › toggle › should show the projected message as a static info message on click; Test: info-box.component.spec.ts › InfoBoxComponent › toggle › should hide the message again on a second click)
+* [x] Das Info-Symbol ist eine Schaltfläche mit übersetzter Beschriftung (`HINWEIS_ANZEIGEN` / `HINWEIS_AUSBLENDEN`, als `aria-label` und Tooltip) und meldet seinen Zustand (`aria-expanded`); mehrere Boxen auf einer Seite sind voneinander unabhängig. (Nachweis: V195__Add_Info_Box_Translations.sql:4-5; Test: info-box.component.spec.ts › InfoBoxComponent › initialization › should label the icon button with a translated text and mark it as collapsed; Test: info-box.component.spec.ts › InfoBoxComponent › initialization › should relabel the button and report the expanded state once the message is shown; Test: info-box.component.spec.ts › InfoBoxComponent › toggle › should keep several boxes independent, each with its own id)
+* [x] Kein Hinweis bei anderen Typen, im Messpunkt-Diagramm, im Vergleich und ausserhalb des Bilanzmodells. (Test: messwerte-chart.component.spec.ts › MesswerteChartComponent › Hinweis zum ZEV-Anteil › should show no hint for other types, messpunkt charts and the comparison; Test: messwerte-chart.component.spec.ts › MesswerteChartComponent › Hinweis zum ZEV-Anteil › should show no hint outside the balance model)
+* [x] Der Verteilmodus kommt aus `GET /api/messwerte/verteilmodus` (nur dieser Wert, mit `messwerte:read`, ohne `einstellungen:write`); scheitert der Abruf, erscheint kein Hinweis und keine Fehlermeldung. (Test: messwerte.service.spec.ts › MesswerteService › getVerteilmodus › should call GET and unwrap the verteilmodus; Test: MesswerteControllerTest › getVerteilmodus_ReturnsModusOfCurrentOrg; Test: ControllerAuthorizationTest › getVerteilmodus_withMesswerteRead_ok; Test: ControllerAuthorizationTest › getVerteilmodus_withoutPermission_forbidden; Test: ControllerAuthorizationTest › getVerteilmodus_unauthenticated_unauthorized; Test: messwerte-chart.component.spec.ts › MesswerteChartComponent › Hinweis zum ZEV-Anteil › should show no hint and no error when the verteilmodus cannot be loaded)
+
 **Darstellung**
 * [x] Mausrad/Touch zoomt innerhalb des geladenen Zeitraums, der Slider verschiebt den Ausschnitt — **ohne** neuen HTTP-Aufruf. (Test: messwerte-chart.component.spec.ts › MesswerteChartComponent › optionen › should offer zoom inside and as a slider; E2E: messwerte-grafik.spec.ts › Messwerte-Grafik - Diagramm › should zoom with the mouse wheel without asking the server)
 * [x] Jede Reihe ist eine **Stufenlinie**; eine Fläche bis zur Nulllinie trägt sie nur, wo sie verlangt ist. (Test: messwerte-chart.component.spec.ts › MesswerteChartComponent › reihe › should build a step line with sampling and without symbols; Test: messwerte-chart.component.spec.ts › MesswerteChartComponent › reihe › should fill the area down to zero only when an opacity is given)
@@ -212,12 +235,12 @@ Rechts von „Vergleich" steht die Checkbox **„Einspeisetarif"** (`GRAFIK_EINS
 
 ### NFR-2: Sicherheit
 * Route `/chart` verlangt die Permission `messwerte:read` (`AuthGuard`, `app.routes.ts`) — Fachrollen `zev_user`, `org_admin`, `zev_admin`. Die Daten kommen über `GET /api/messwerte/by-einheit` mit `hasAuthority('messwerte:read')`.
-* Keine eigenen Endpunkte und keine eigenen Berechtigungen. Der Einspeisetarif (FR-10) nutzt den Endpunkt `GET /api/preiszeitreihe` mit dessen Absicherung: Permission `tarife:manage` und Feature-Flag `PREISZEITREIHE`. Die Checkbox erscheint nur, wenn beides erfüllt ist; massgeblich bleibt die Prüfung im Backend. `zev_user` sieht die Grafik damit ohne Einspeisetarif.
+* **Ein eigener Endpunkt, keine eigene Berechtigung:** `GET /api/messwerte/verteilmodus` (FR-11.5) mit derselben Permission `messwerte:read`. Er gibt nur den Verteilmodus des eigenen Mandanten zurück — einen Wert, den Lese-Benutzer schon in der Statistik sehen —, keine weiteren Einstellungen. Der Einspeisetarif (FR-10) nutzt den Endpunkt `GET /api/preiszeitreihe` mit dessen Absicherung: Permission `tarife:manage` und Feature-Flag `PREISZEITREIHE`. Die Checkbox erscheint nur, wenn beides erfüllt ist; massgeblich bleibt die Prüfung im Backend. `zev_user` sieht die Grafik damit ohne Einspeisetarif.
 * Der dynamische Import lädt ausschliesslich lokal gebündelte Chunks — **kein** CDN, keine externe Quelle.
 
 ### NFR-3: Kompatibilität
-* **Kein eigenes Schema.** Zwei Migrationen mit Übersetzungs-Keys: `V191` (`GRAFIK_VERGLEICH`, FR-9) und `V192` (`GRAFIK_EINSPEISETARIF`, `GRAFIK_EINSPEISETARIF_CHF_KWH`, FR-10); alle übrigen Keys stammen aus anderen Features.
-* Reines Frontend-Feature: kein eigener Backend-Code ausser diesen zwei Migrationen, keine eigene API, keine eigenen DTOs.
+* **Kein eigenes Schema.** Drei Migrationen mit Übersetzungs-Keys: `V191` (`GRAFIK_VERGLEICH`, FR-9), `V192` (`GRAFIK_EINSPEISETARIF`, `GRAFIK_EINSPEISETARIF_CHF_KWH`, FR-10) und `V194` (`GRAFIK_ZEV_HINWEIS_KONSUMENT`, `GRAFIK_ZEV_HINWEIS_PRODUZENT`, FR-11); alle übrigen Keys stammen aus anderen Features. Die Beschriftung der Info-Box (`HINWEIS_ANZEIGEN`, `HINWEIS_AUSBLENDEN`, `V195`) gehört zum gemeinsamen Baustein `app-info-box`, nicht zu dieser Seite.
+* Fast reines Frontend-Feature: Eigener Backend-Code sind nur diese drei Migrationen und der Lese-Endpunkt für den Verteilmodus (FR-11.5); keine eigenen DTOs.
 
 ## 5. Edge Cases & Fehlerbehandlung
 
@@ -248,6 +271,8 @@ Rechts von „Vergleich" steht die Checkbox **„Einspeisetarif"** (`GRAFIK_EINS
 | Vergleich eines Konsumenten mit einem Produzenten, Produktion nie über dem Verbrauch | Kein Band und kein Legendeneintrag `Überschuss` |
 | Vergleich mit mehr als fünf Einheiten, die keine Produzenten sind, Konsument ab der sechsten mit ZEV-Anteil | Seine Fläche bekommt wie seine Linie eine Farbe aus der Palette von ECharts — nicht zwingend dieselbe |
 | Zwei Einheiten mit demselben Namen im Vergleich | Beide Reihen tragen denselben Namen in der Legende; unterscheidbar sind sie an der Farbe (zwei gleichnamige Produzenten am Gelbton) und an der Summe, die im Legendentext steht. Bei gleicher Summe oder zweimal `(Σ –)` bleibt nur die Farbe |
+| Bilanzmodell, aber die ZEV-Anteile von Konsument und Produzent stimmen im Zeitraum überein | Der Hinweis steht trotzdem — er erklärt die Rechnung, nicht eine festgestellte Differenz (FR-11.3) |
+| Abruf des Verteilmodus scheitert | Kein Hinweis, keine Fehlermeldung; die Diagramme erscheinen wie gewohnt (FR-11.6) |
 | Einspeisetarif verlangt, Zeitraum ohne Preise | Diagramme ohne Preisreihe, Warnung `KEINE_PREISE_VORHANDEN` (FR-10.7) |
 | Einspeisetarif verlangt, Zeitraum länger als 366 Tage | Die Preiszeitreihe lehnt ab; Diagramme ohne Preisreihe, Fehlermeldung mit dem Text des Backends |
 | Einspeisetarif verlangt, Preise decken nur einen Teil des Zeitraums | Die Preislinie steht nur dort, wo es Preise gibt |
@@ -263,6 +288,7 @@ Rechts von „Vergleich" steht die Checkbox **„Einspeisetarif"** (`GRAFIK_EINS
 **Voraussetzungen**
 * `echarts` 6.1.0.
 * Messwerte je Einheit: `MesswerteService` (`GET /api/messwerte/by-einheit`).
+* Verteilmodus des Mandanten: `MesswerteService` (`GET /api/messwerte/verteilmodus`, FR-11.5).
 * Design-Tokens (`design-system/src/tokens/tokens.css`), `formatSwissNumber`, `TranslationService`.
 * Für den Einspeisetarif (FR-10): `PreiszeitreiheService` (`GET /api/preiszeitreihe`, `Specs/Preiszeitreihe.md`), Feature-Flag `PREISZEITREIHE` (`FeatureFlagService`, `*appFeature`), Permission `tarife:manage` aus dem Keycloak-Token (`Specs/Berechtigungen.md`, Fussnote ¹⁰).
 
@@ -271,17 +297,20 @@ Rechts von „Vergleich" steht die Checkbox **„Einspeisetarif"** (`GRAFIK_EINS
 | Datei | Aufgabe |
 |---|---|
 | `components/messwerte-chart/` | Maske und Diagramme: Auswahl, Zeitraum, Laden, ECharts-Optionen, `ResizeObserver` |
+| `components/info-box/` (`<app-info-box>`), `design-system/…/message/message.css` (`.zev-info-box`) | gemeinsamer Baustein: Info-Box zum Aufklappen (FR-11.3) |
 | `components/einheit-selector/` | Auswahl der Einheiten, mit Zusatzeinträgen je Messpunkt (`mitMesspunktGruppen`); in den Rechnungen ohne sie |
 | `utils/echarts-loader.ts`, `utils/chart-farben.ts`, `utils/chart-preis.ts`, `utils/date-utils.ts` | gemeinsame Bausteine (FR-5) |
 | `utils/messpunkt-gruppen.ts`, `pipes/messpunkt-gruppe.pipe.ts`, `models/einheit.model.ts` (`MesspunktGruppe`) | Gruppen je Messpunkt bilden und bezeichnen (FR-8) |
 | `components/preiszeitreihe-chart/`, `components/einspeisesteuerung/` | nutzen dieselben Bausteine |
-| `V191`, `V192` (Migrationen) | Übersetzungs-Keys für Vergleich und Einspeisetarif |
+| `V191`, `V192`, `V194`, `V195` (Migrationen) | Übersetzungs-Keys für Vergleich, Einspeisetarif, den Hinweis zum ZEV-Anteil und die Beschriftung der Info-Box |
+| `GET /api/messwerte/verteilmodus` (`MesswerteController`, `EinstellungenService.getVerteilmodus`) | Verteilmodus des Mandanten für den Hinweis zum ZEV-Anteil (FR-11) |
 
 **Datenmigration**
-* Keine. Die Migrationen `V191` und `V192` legen nur Übersetzungs-Keys an (NFR-3), sie verändern keine Fachdaten.
+* Keine. Die Migrationen `V191`, `V192`, `V194` und `V195` legen nur Übersetzungs-Keys an (NFR-3), sie verändern keine Fachdaten.
 
 **Tests**
 * Frontend-Unit: `messwerte-chart.component.spec.ts`, `einheit-selector.component.spec.ts` und die Specs der gemeinsamen Bausteine. jsdom hat kein Canvas: Das Zeichnen ist gestubbt, geprüft werden die Optionen.
+* Backend: `MesswerteControllerTest` und `ControllerAuthorizationTest` für den Endpunkt des Verteilmodus (FR-11.5); Frontend-Unit dazu `messwerte.service.spec.ts`; die Info-Box (FR-11.3) in `info-box.component.spec.ts`.
 * E2E: `tests/messwerte-grafik.spec.ts`, darunter ein Pixel-Vergleich zwischen einem Zeitraum mit und einem ohne Messwerte.
   * **Randbedingung:** Die Tests zählen `.zev-panel--chart canvas`. Das setzt voraus, dass ECharts **genau ein** `<canvas>` je Instanz erzeugt. Legt eine neue Version mehrere Render-Layer an, ist der Test anzupassen und die Anpassung zu begründen.
 
@@ -294,7 +323,7 @@ Rechts von „Vergleich" steht die Checkbox **„Einspeisetarif"** (`GRAFIK_EINS
 * **Kein Mischbetrieb.** Vergleich und einzelne Diagramme stehen nie gleichzeitig auf der Seite.
 * **Nur der dynamische Einspeisepreis** (FR-10). Die festen Tarife der Tarifverwaltung (ZEV, VNB) zeigt die Grafik nicht, ebenso keinen Ertrag in Franken (Energie × Preis).
 * **Kein Abruf bei der Preisquelle.** Die Grafik liest die gespeicherte Preiszeitreihe; aktualisiert wird sie in der Tarifverwaltung bzw. durch den Job.
-* **Kein eigenes Backend:** keine eigenen Endpunkte, DTOs oder Tabellen.
+* **Kaum eigenes Backend:** keine eigenen DTOs oder Tabellen; einziger eigener Endpunkt ist der für den Verteilmodus (FR-11.5).
 * **Keine Obergrenze für den Zeitraum.** Anders als die Preiszeitreihe (366 Tage) kennt diese Seite keine Grenze. Wer „Alle auswählen" über mehrere Jahre wählt, erzeugt eine grosse Antwort — die Lesbarkeit übernimmt `dataZoom`, die Ausdünnung `sampling`.
 * **Keine Bildvergleichstests** (Screenshot-Diffs) — der Pixelvergleich der E2E-Tests genügt.
 

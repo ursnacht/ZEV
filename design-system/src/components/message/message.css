@@ -39,10 +39,19 @@
   border-color: #ffc107;
 }
 
+/* Die Info-Farben stehen einmal hier und gelten fuer die Meldung wie fuer die Info-Box unten -
+   so koennen die beiden nicht auseinanderlaufen. */
+.zev-message--info,
+.zev-info-box {
+  --zev-info-bg: #d1ecf1;
+  --zev-info-text: #0c5460;
+  --zev-info-border: #17a2b8;
+}
+
 .zev-message--info {
-  background-color: #d1ecf1;
-  color: #0c5460;
-  border-color: #17a2b8;
+  background-color: var(--zev-info-bg);
+  color: var(--zev-info-text);
+  border-color: var(--zev-info-border);
 }
 
 /* Dark Mode */
@@ -52,10 +61,11 @@
   border-color: #e67700;
 }
 
-[data-theme="dark"] .zev-message--info {
-  background-color: #0d2d3a;
-  color: #74c0fc;
-  border-color: #1971c2;
+[data-theme="dark"] .zev-message--info,
+[data-theme="dark"] .zev-info-box {
+  --zev-info-bg: #0d2d3a;
+  --zev-info-text: #74c0fc;
+  --zev-info-border: #1971c2;
 }
 
 /* Statische Meldung: bleibt im Textfluss statt als Overlay. Fuer dauerhafte Hinweise, die eine
@@ -93,4 +103,50 @@
 
 .zev-message__dismiss:hover {
   opacity: 1;
+}
+
+/* Info-Box zum Aufklappen: zuerst nur ein kleines Info-Symbol, ein Klick zeigt die Meldung
+   daneben (Angular: <app-info-box>). Fuer Erklaerungen, die nicht jeder jedes Mal lesen muss.
+   Die Meldung selbst ist eine .zev-message--info.zev-message--statisch. */
+.zev-info-box {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--spacing-xs);
+}
+
+/* Symbol im Textton der Info-Meldung, nicht in ihrer Rahmenfarbe: Jene hat auf Weiss nur knapp
+   3:1 Kontrast. Der Innenabstand ergibt mit dem Symbol (20px) eine Klickflaeche von 30px. */
+.zev-info-box__toggle {
+  flex: none;
+  display: inline-flex;
+  padding: var(--spacing-xxs);
+  border: none;
+  border-radius: var(--radius-full);
+  background-color: transparent;
+  color: var(--zev-info-text);
+  font-size: var(--font-size-md);
+  line-height: 1;
+  cursor: pointer;
+}
+
+.zev-info-box__toggle:hover,
+.zev-info-box--offen .zev-info-box__toggle {
+  background-color: var(--zev-info-bg);
+}
+
+.zev-info-box__toggle:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+/* Fuellt den Platz neben dem Symbol; der Abstand nach unten gehoert der umgebenden Seite. */
+.zev-info-box__inhalt {
+  flex: 1;
+  margin-bottom: 0;
+}
+
+/* Zugeklappt bleibt die Meldung im DOM (hidden). Ausdruecklich, damit keine display-Regel einer
+   Meldung das Attribut ueberstimmt. */
+.zev-info-box__inhalt[hidden] {
+  display: none;
 }

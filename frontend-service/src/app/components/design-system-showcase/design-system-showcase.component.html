@@ -673,6 +673,12 @@
   </div>
 
   <div class="subsection">
+    <h3>Info-Box zum Aufklappen</h3>
+    <p class="section-description">Zuerst steht nur das Info-Symbol; ein Klick zeigt die Meldung, ein weiterer blendet sie aus.</p>
+    <app-info-box>Erklärung, die erst auf Klick erscheint - für Hinweise, die nicht jeder jedes Mal lesen muss.</app-info-box>
+  </div>
+
+  <div class="subsection">
     <h3>CSS Klassen</h3>
     <ul class="zev-list">
       <li><code>.zev-message</code> - Basis-Klasse (fixiert oben zentriert)</li>
@@ -683,6 +689,7 @@
       <li><code>.zev-message--statisch</code> - Im Textfluss statt fixiert (dauerhafte Hinweise)</li>
       <li><code>.zev-message--dismissible</code> - Klickbar zum Schliessen</li>
       <li><code>.zev-message__dismiss</code> - Schliessen-Symbol (&times;)</li>
+      <li><code>.zev-info-box</code>, <code>.zev-info-box__toggle</code>, <code>.zev-info-box__inhalt</code>, <code>.zev-info-box--offen</code> - Info-Box zum Aufklappen (Angular: <code>&lt;app-info-box&gt;</code>)</li>
     </ul>
   </div>
 </section>

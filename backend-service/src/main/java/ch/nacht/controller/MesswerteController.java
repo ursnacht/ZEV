@@ -6,6 +6,7 @@ import ch.nacht.entity.MeldungLevel;
 import ch.nacht.exception.FeatureDisabledException;
 import ch.nacht.service.CalculationProgressService;
 import ch.nacht.service.EinheitService;
+import ch.nacht.service.EinstellungenService;
 import ch.nacht.service.FeatureFlagService;
 import ch.nacht.service.MesswerteService;
 import ch.nacht.service.MetricsService;
@@ -42,13 +43,15 @@ public class MesswerteController {
     private final OrganizationContextService organizationContextService;
     private final FeatureFlagService featureFlagService;
     private final SystemmeldungService systemmeldungService;
+    private final EinstellungenService einstellungenService;
 
     public MesswerteController(MesswerteService messwerteService, MetricsService metricsService,
                                EinheitService einheitService,
                                CalculationProgressService calculationProgressService,
                                OrganizationContextService organizationContextService,
                                FeatureFlagService featureFlagService,
-                               SystemmeldungService systemmeldungService) {
+                               SystemmeldungService systemmeldungService,
+                               EinstellungenService einstellungenService) {
         this.messwerteService = messwerteService;
         this.metricsService = metricsService;
         this.einheitService = einheitService;
@@ -56,6 +59,7 @@ public class MesswerteController {
         this.organizationContextService = organizationContextService;
         this.featureFlagService = featureFlagService;
         this.systemmeldungService = systemmeldungService;
+        this.einstellungenService = einstellungenService;
         log.info("MesswerteController initialized");
     }
 
@@ -226,6 +230,19 @@ public class MesswerteController {
                     einheitId, e.getMessage(), e);
             return ResponseEntity.badRequest().build();
         }
+    }
+
+    /**
+     * Der Verteilmodus des Mandanten - nur dieser eine Wert, für alle mit Lesezugriff auf die
+     * Messwerte. Die Messwerte-Grafik erklärt damit, wie der ZEV-Anteil zustande kommt
+     * (Specs/Grafiken.md, FR-11). Die übrigen Einstellungen bleiben {@code einstellungen:write}
+     * vorbehalten.
+     */
+    @GetMapping("/verteilmodus")
+    @PreAuthorize("hasAuthority('messwerte:read')")
+    public ResponseEntity<Map<String, String>> getVerteilmodus() {
+        Long orgId = organizationContextService.getCurrentOrgId();
+        return ResponseEntity.ok(Map.of("verteilmodus", einstellungenService.getVerteilmodus(orgId).name()));
     }
 
     @GetMapping("/calculation-progress")

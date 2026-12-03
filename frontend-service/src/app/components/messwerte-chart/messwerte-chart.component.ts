@@ -17,6 +17,7 @@ import { TranslationService } from '../../services/translation.service';
 import { QuarterSelectorComponent } from '../quarter-selector/quarter-selector.component';
 import { IconComponent } from '../icon/icon.component';
 import { EinheitSelectorComponent } from '../einheit-selector/einheit-selector.component';
+import { InfoBoxComponent } from '../info-box/info-box.component';
 import { formatSwissNumber } from '../../utils/number-utils';
 import { escapeHtml } from '../../utils/html-utils';
 import { blaettereZeitraum, formatSwissDateTime, monatsende, toIsoDate, vorquartal } from '../../utils/date-utils';
@@ -83,7 +84,7 @@ interface ChartData {
   selector: 'app-messwerte-chart',
   standalone: true,
   imports: [CommonModule, FormsModule, TranslatePipe, MesspunktGruppePipe, QuarterSelectorComponent, IconComponent,
-    EinheitSelectorComponent, FeatureFlagDirective],
+    EinheitSelectorComponent, FeatureFlagDirective, InfoBoxComponent],
   templateUrl: './messwerte-chart.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./messwerte-chart.component.css']
@@ -139,6 +140,9 @@ export class MesswerteChartComponent extends WithMessage implements OnInit, OnDe
   /** Je Diagramm ein Beobachter - ersetzt die frühere manuelle Canvas-Berechnung. */
   private observers = new Map<string, ResizeObserver>();
 
+  /** Der Mandant verteilt nach dem Bilanzmodell — dann erscheint der Hinweis zum ZEV-Anteil (FR-11). */
+  bilanzmodell = false;
+
   constructor(
     private messwerteService: MesswerteService,
     private preiszeitreiheService: PreiszeitreiheService,
@@ -149,6 +153,37 @@ export class MesswerteChartComponent extends WithMessage implements OnInit, OnDe
 
   ngOnInit(): void {
     this.setDefaultDates();
+    // Der Hinweis zum ZEV-Anteil gilt nur im Bilanzmodell (FR-11). Er ist Beiwerk: Scheitert der
+    // Abruf, erscheint er nicht - ohne Fehlermeldung, die Diagramme sind davon nicht betroffen.
+    this.messwerteService.getVerteilmodus().subscribe({
+      next: (modus) => {
+        this.bilanzmodell = modus === 'BILANZ';
+        this.cdr.markForCheck();
+      },
+      error: () => {
+        this.bilanzmodell = false;
+      }
+    });
+  }
+
+  /**
+   * Translation-Key des Hinweises unter dem Diagramm einer Einheit (Specs/Grafiken.md, FR-11) —
+   * oder `null`, wenn keiner erscheint.
+   *
+   * Nur im Bilanzmodell und nur beim Diagramm **eines** Konsumenten oder Produzenten: Dort stehen
+   * `Total` und `ZEV`, und der ZEV-Anteil der beiden stammt aus verschiedenen Messungen
+   * (Verbrauch − Bezug bzw. Produktion − Rücklieferung). Bei allen anderen Typen ist `zev` 0, im
+   * Messpunkt-Diagramm und im Vergleich gibt es keine ZEV-Reihe dieser Art.
+   */
+  zevHinweis(chartData: ChartData): string | null {
+    if (!this.bilanzmodell || chartData.messpunkt || chartData.vergleich) {
+      return null;
+    }
+    switch (chartData.einheiten[0]?.typ) {
+      case EinheitTyp.CONSUMER: return 'GRAFIK_ZEV_HINWEIS_KONSUMENT';
+      case EinheitTyp.PRODUCER: return 'GRAFIK_ZEV_HINWEIS_PRODUZENT';
+      default: return null;
+    }
   }
 
   ngOnDestroy(): void {

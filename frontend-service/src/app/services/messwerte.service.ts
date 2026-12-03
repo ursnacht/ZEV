@@ -1,7 +1,8 @@
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
-import { Observable } from 'rxjs';
+import { Observable, map } from 'rxjs';
 import { getRuntimeConfig } from '../runtime-config';
+import { Verteilmodus } from '../models/einstellungen.model';
 
 export interface CalculationResponse {
   status: string;
@@ -54,5 +55,11 @@ export class MesswerteService {
       .set('dateTo', dateTo);
 
     return this.http.get<MesswertData[]>(`${this.apiUrl}/by-einheit`, { params });
+  }
+
+  /** Der Verteilmodus des Mandanten — bestimmt, wie der ZEV-Anteil zustande kommt. */
+  getVerteilmodus(): Observable<Verteilmodus> {
+    return this.http.get<{ verteilmodus: Verteilmodus }>(`${this.apiUrl}/verteilmodus`)
+      .pipe(map(antwort => antwort.verteilmodus));
   }
 }

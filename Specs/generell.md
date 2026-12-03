@@ -48,7 +48,8 @@ Die folgende Tabelle ist ein **Überblick, nicht vollständig**. Massgeblich (Qu
 | Buttons | `.zev-button`, `.zev-button--primary`, `.zev-button--secondary`, `.zev-button--danger`, `.zev-button--compact` |
 | Tabellen | `.zev-table`, `.zev-table__header--sortable`, `.zev-table__sort-indicator`, `.zev-table--compact`, `.zev-table--auto` (Inhaltsbreite), `.zev-table__number` (rechtsbündig), `.zev-table-scroll` (Rahmen um breite Tabellen, scrollt seitwärts) |
 | Paginierung | `.zev-pagination` (zentriert), `.zev-pagination--start` (linksbündig), `.zev-pagination--inline` (in einer Aktionszeile, ohne Abstand oben) |
-| Messages | `.zev-message`, `.zev-message--success`, `.zev-message--error`, `.zev-message--dismissible` |
+| Messages | `.zev-message`, `.zev-message--success`, `.zev-message--error`, `.zev-message--warning`, `.zev-message--info`, `.zev-message--statisch` (im Textfluss statt fixiert), `.zev-message--dismissible` |
+| Info-Box zum Aufklappen | `.zev-info-box` — in Angular immer über `<app-info-box>…</app-info-box>`: zuerst nur ein Info-Symbol, ein Klick zeigt die Meldung. Für Erklärungen, die nicht jeder jedes Mal lesen muss; Warnungen und Sperren bleiben sichtbare Messages |
 | Navigation | `.zev-navbar`, `.zev-navbar__link`, `.zev-navbar__link--active`, `.zev-hamburger` |
 | Kebab-Menü | `.zev-kebab-container`, `.zev-kebab-button`, `.zev-kebab-menu`, `.zev-kebab-menu__item`, `.zev-kebab-menu__item--danger` |
 | Spinner / Ladezustand | `.zev-spinner`, `.zev-busy` (Inhalt bleibt stehen, gedimmt + gesperrt – verhindert Layout-Sprünge beim Aktualisieren) |

@@ -73,8 +73,10 @@ describe('MesswerteChartComponent', () => {
   }
 
   beforeEach(async () => {
-    messwerteServiceSpy = createSpyObj<MesswerteService>('MesswerteService', ['getMesswerteByEinheit']);
+    messwerteServiceSpy = createSpyObj<MesswerteService>('MesswerteService',
+      ['getMesswerteByEinheit', 'getVerteilmodus']);
     messwerteServiceSpy.getMesswerteByEinheit.mockReturnValue(of([]));
+    messwerteServiceSpy.getVerteilmodus.mockReturnValue(of('PRODUCER_MESSUNG'));
 
     einheitServiceSpy = createSpyObj<EinheitService>('EinheitService', ['getAllEinheiten']);
     einheitServiceSpy.getAllEinheiten.mockReturnValue(of([mockConsumer, mockProducer]));
@@ -1502,6 +1504,88 @@ describe('MesswerteChartComponent', () => {
       // Fuenf Stellen wie in der Preiszeitreihe, ohne angehaengtes kWh.
       expect(text).toContain('Einspeisetarif (CHF/kWh): 0.12346');
       expect(text).not.toContain('0.12346 KWH');
+    });
+  });
+
+  // Specs/Grafiken.md, FR-11: Hinweis unter dem Diagramm von Konsument und Produzent
+  describe('Hinweis zum ZEV-Anteil', () => {
+    /** Baut die Komponente neu auf, damit `ngOnInit` den vorgegebenen Verteilmodus liest. */
+    function mitVerteilmodus(antwort: ReturnType<MesswerteService['getVerteilmodus']>): void {
+      // Die Komponente aus dem beforeEach hat schon einmal abgerufen - gezaehlt wird ab hier.
+      messwerteServiceSpy.getVerteilmodus.mockClear();
+      messwerteServiceSpy.getVerteilmodus.mockReturnValue(antwort);
+      fixture = TestBed.createComponent(MesswerteChartComponent);
+      component = fixture.componentInstance;
+      vi.spyOn(
+        component as unknown as { createChartsSequentially: (d: Map<number, MesswertData[]>) => Promise<void> },
+        'createChartsSequentially').mockResolvedValue(undefined);
+      fixture.detectChanges();
+    }
+    const diagramm = (einheiten: Einheit[], zusatz: object = {}) =>
+      ({ schluessel: 'x', einheiten, instanz: null, ...zusatz }) as never;
+
+    it('should explain the ZEV share under the chart of a consumer and of a producer in the balance model', () => {
+      mitVerteilmodus(of('BILANZ'));
+
+      expect(component.zevHinweis(diagramm([mockConsumer]))).toBe('GRAFIK_ZEV_HINWEIS_KONSUMENT');
+      expect(component.zevHinweis(diagramm([mockProducer]))).toBe('GRAFIK_ZEV_HINWEIS_PRODUZENT');
+      // Einmal beim Oeffnen der Seite, nicht je Diagramm.
+      expect(messwerteServiceSpy.getVerteilmodus).toHaveBeenCalledTimes(1);
+    });
+
+    it('should show no hint for other types, messpunkt charts and the comparison', () => {
+      mitVerteilmodus(of('BILANZ'));
+
+      expect(component.zevHinweis(diagramm([mockBezug]))).toBeNull();
+      expect(component.zevHinweis(diagramm([mockRuecklieferung]))).toBeNull();
+      expect(component.zevHinweis(diagramm([mockConsumer, mockProducer], { messpunkt: 'MP' }))).toBeNull();
+      expect(component.zevHinweis(diagramm([mockConsumer, mockProducer], { vergleich: true }))).toBeNull();
+    });
+
+    it('should show no hint outside the balance model', () => {
+      // Standard des beforeEach: PRODUCER_MESSUNG.
+      expect(component.zevHinweis(diagramm([mockConsumer]))).toBeNull();
+      expect(component.zevHinweis(diagramm([mockProducer]))).toBeNull();
+    });
+
+    it('should show no hint and no error when the verteilmodus cannot be loaded', () => {
+      mitVerteilmodus(throwError(() => ({ status: 403 })));
+
+      expect(component.zevHinweis(diagramm([mockConsumer]))).toBeNull();
+      expect(component.message).toBe('');
+    });
+
+    it('should render the hint as a collapsed info box below the chart content and show the translated text on click', () => {
+      mitVerteilmodus(of('BILANZ'));
+      // Ein Text, der sich vom Key unterscheidet: sonst bliebe unbemerkt, wenn die Uebersetzung fehlt.
+      translationServiceSpy.translate.mockImplementation((key: string) =>
+        key === 'GRAFIK_ZEV_HINWEIS_KONSUMENT' ? 'Erklärung für Konsumenten' : key);
+      component.charts = [
+        { schluessel: '1', einheiten: [mockConsumer], instanz: null },
+        { schluessel: '3', einheiten: [mockBezug], instanz: null }
+      ] as never;
+      (component as unknown as { cdr: { markForCheck: () => void } }).cdr.markForCheck();
+      fixture.detectChanges();
+
+      const hinweis = fixture.nativeElement.querySelector('#zev-hinweis-1') as HTMLElement;
+      // Zuerst nur das Info-Symbol - der Text erscheint erst auf Klick.
+      const knopf = hinweis.querySelector('.zev-info-box__toggle') as HTMLButtonElement;
+      const meldung = hinweis.querySelector('.zev-info-box__inhalt') as HTMLElement;
+      expect(knopf).not.toBeNull();
+      expect(meldung.hidden).toBe(true);
+
+      knopf.click();
+      fixture.detectChanges();
+
+      expect(meldung.hidden).toBe(false);
+      expect(meldung.textContent?.trim()).toBe('Erklärung für Konsumenten');
+      expect(meldung.classList.contains('zev-message--info')).toBe(true);
+      expect(meldung.classList.contains('zev-message--statisch')).toBe(true);
+      // Nach dem Inhalt (dem Diagramm), im selben Panel.
+      expect(hinweis.previousElementSibling?.classList.contains('zev-panel__content')).toBe(true);
+      expect(hinweis.parentElement?.classList.contains('zev-panel--chart')).toBe(true);
+      // Der Bezug bekommt keinen.
+      expect(fixture.nativeElement.querySelector('#zev-hinweis-3')).toBeNull();
     });
   });
 

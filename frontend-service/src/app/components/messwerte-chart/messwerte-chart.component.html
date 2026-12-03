@@ -91,6 +91,12 @@
                 <p class="messwerte-chart__hinweis">{{ 'DIAGRAMM_NICHT_LADBAR' | translate }}</p>
               }
             </div>
+            <!-- Nach dem Inhalt, nicht darin: `zev-panel__content` hat eine feste, verstellbare
+                 Hoehe, die das Diagramm ganz fuellt. -->
+            @if (zevHinweis(chartData); as hinweis) {
+              <app-info-box class="messwerte-chart__zev-hinweis"
+                [id]="'zev-hinweis-' + chartData.schluessel">{{ hinweis | translate }}</app-info-box>
+            }
           </div>
         }
       </div>

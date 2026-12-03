@@ -6,11 +6,15 @@ import ch.nacht.dto.NkRechnungLaufDTO;
 import ch.nacht.dto.StatistikDTO;
 import ch.nacht.entity.Einheit;
 import ch.nacht.entity.EinheitTyp;
+import ch.nacht.entity.Verteilmodus;
 import ch.nacht.service.EinheitMatchingService;
 import ch.nacht.service.EinheitService;
 import ch.nacht.service.EinstellungenService;
 import ch.nacht.service.FeatureFlagService;
+import ch.nacht.service.CalculationProgressService;
 import ch.nacht.service.MesspunktEmpfangService;
+import ch.nacht.service.MesswerteService;
+import ch.nacht.service.MetricsService;
 import ch.nacht.service.MieterService;
 import ch.nacht.service.NkAbrechnungService;
 import ch.nacht.service.NkRechnungService;
@@ -74,7 +78,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         EinheitController.class, MieterController.class, NkAbrechnungController.class,
         NkRechnungController.class, SystemmeldungController.class, PreiszeitreiheController.class,
         SteuerungController.class, TranslationController.class, StatistikController.class,
-        MesspunktEmpfangController.class, VersionController.class})
+        MesspunktEmpfangController.class, VersionController.class, MesswerteController.class})
 @Import(SecurityConfig.class)
 @TestPropertySource(properties = "app.cors.allowed-origins=http://localhost:4200")
 class ControllerAuthorizationTest {
@@ -132,6 +136,16 @@ class ControllerAuthorizationTest {
 
     @MockitoBean
     private StatistikPdfService statistikPdfService;
+
+    // MesswerteController (für GET /verteilmodus)
+    @MockitoBean
+    private MesswerteService messwerteService;
+
+    @MockitoBean
+    private MetricsService metricsService;
+
+    @MockitoBean
+    private CalculationProgressService calculationProgressService;
 
     @MockitoBean
     private ProduktionsprognoseService produktionsprognoseService;
@@ -229,6 +243,30 @@ class ControllerAuthorizationTest {
         mockMvc.perform(get("/api/tarifpositionen?einheitId=1")
                         .with(jwt().authorities(new SimpleGrantedAuthority("messwerte:read"))))
                 .andExpect(status().isForbidden());
+    }
+
+    // ==================== Verteilmodus: messwerte:read (ohne einstellungen:write) ====================
+
+    @Test
+    void getVerteilmodus_withMesswerteRead_ok() throws Exception {
+        when(einstellungenService.getVerteilmodus(any())).thenReturn(Verteilmodus.BILANZ);
+
+        mockMvc.perform(get("/api/messwerte/verteilmodus")
+                        .with(jwt().authorities(new SimpleGrantedAuthority("messwerte:read"))))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void getVerteilmodus_withoutPermission_forbidden() throws Exception {
+        mockMvc.perform(get("/api/messwerte/verteilmodus")
+                        .with(jwt().authorities(new SimpleGrantedAuthority("mieter:read"))))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void getVerteilmodus_unauthenticated_unauthorized() throws Exception {
+        mockMvc.perform(get("/api/messwerte/verteilmodus"))
+                .andExpect(status().isUnauthorized());
     }
 
     @Test

@@ -20,3 +20,9 @@
   text-align: center;
   color: var(--color-gray-600);
 }
+
+/* Hinweis zum ZEV-Anteil (Specs/Grafiken.md, FR-11): Abstand zur Zeichenflaeche darueber. Die
+   Info-Box selbst kommt aus dem Design System (zev-info-box). */
+.messwerte-chart__zev-hinweis {
+  margin-top: var(--spacing-sm);
+}

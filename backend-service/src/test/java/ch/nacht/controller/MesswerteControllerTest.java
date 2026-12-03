@@ -4,8 +4,10 @@ import ch.nacht.entity.Einheit;
 import ch.nacht.entity.EinheitTyp;
 import ch.nacht.entity.FeatureFlag;
 import ch.nacht.entity.MeldungLevel;
+import ch.nacht.entity.Verteilmodus;
 import ch.nacht.service.CalculationProgressService;
 import ch.nacht.service.EinheitService;
+import ch.nacht.service.EinstellungenService;
 import ch.nacht.service.FeatureFlagService;
 import ch.nacht.service.MesswerteService;
 import ch.nacht.service.MetricsService;
@@ -78,6 +80,9 @@ public class MesswerteControllerTest {
 
     @MockitoBean
     private SystemmeldungService systemmeldungService;
+
+    @MockitoBean
+    private EinstellungenService einstellungenService;
 
     private Einheit testEinheit;
 
@@ -463,6 +468,21 @@ public class MesswerteControllerTest {
             .andExpect(jsonPath("$[0].zeit", is("2024-01-15T00:00")))
             .andExpect(jsonPath("$[0].total", is(5.0)))
             .andExpect(jsonPath("$[0].zev", is(1.8)));
+    }
+
+    @Test
+    void getVerteilmodus_ReturnsModusOfCurrentOrg() throws Exception {
+        when(organizationContextService.getCurrentOrgId()).thenReturn(7L);
+        when(einstellungenService.getVerteilmodus(7L)).thenReturn(Verteilmodus.BILANZ);
+
+        mockMvc.perform(get("/api/messwerte/verteilmodus"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.verteilmodus", is("BILANZ")))
+            // Genau ein Feld: Der Endpunkt gibt keine weiteren Einstellungen preis.
+            .andExpect(jsonPath("$.length()", is(1)));
+
+        // Nur dieser eine Wert, keine weiteren Einstellungen.
+        verify(einstellungenService, never()).getEinstellungen();
     }
 
     @Test

@@ -98,6 +98,19 @@ describe('MesswerteService', () => {
     });
   });
 
+  describe('getVerteilmodus', () => {
+    it('should call GET and unwrap the verteilmodus', () => {
+      let ergebnis: string | undefined;
+      service.getVerteilmodus().subscribe(modus => ergebnis = modus);
+
+      const req = httpMock.expectOne(`${apiUrl}/verteilmodus`);
+      expect(req.request.method).toBe('GET');
+      req.flush({ verteilmodus: 'BILANZ' });
+
+      expect(ergebnis).toBe('BILANZ');
+    });
+  });
+
   describe('getMesswerteByEinheit', () => {
     it('should call GET with correct params', () => {
       service.getMesswerteByEinheit(1, '2024-01-01', '2024-01-31').subscribe(result => {

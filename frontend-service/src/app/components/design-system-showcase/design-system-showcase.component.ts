@@ -1,6 +1,7 @@
 import { Component, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { LoadingIndicatorComponent } from '../loading-indicator/loading-indicator.component';
+import { InfoBoxComponent } from '../info-box/info-box.component';
 import { TranslatePipe } from '../../pipes/translate.pipe';
 import { QuarterSelectorComponent } from '../quarter-selector/quarter-selector.component';
 import { IconComponent } from '../icon/icon.component';
@@ -9,7 +10,8 @@ import { ICONS } from '../icon/icons';
 @Component({
   selector: 'app-design-system-showcase',
   standalone: true,
-  imports: [TranslatePipe, QuarterSelectorComponent, IconComponent, FormsModule, LoadingIndicatorComponent],
+  imports: [TranslatePipe, QuarterSelectorComponent, IconComponent, FormsModule, LoadingIndicatorComponent,
+    InfoBoxComponent],
   templateUrl: './design-system-showcase.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './design-system-showcase.component.css'

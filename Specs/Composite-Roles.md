@@ -19,7 +19,7 @@ Es wird folgender Satz an **Permission-Rollen** (Realm-Rollen) im Keycloak-Realm
 |-------------------------|----------------------------------------------------------------------------------------|
 | `einheit:read`          | `GET /api/einheit` (Liste)                                                             |
 | `einheit:write`         | `GET /api/einheit/{id}`, `POST`, `PUT`, `DELETE`, `POST /api/einheit/match`            |
-| `messwerte:read`        | `GET /api/messwerte/by-einheit`                                                        |
+| `messwerte:read`        | `GET /api/messwerte/by-einheit`, `GET /api/messwerte/verteilmodus`                                                       |
 | `messwerte:write`       | `POST /upload`, `POST /calculate-distribution`, `GET /calculation-progress`           |
 | `statistik:read`        | `GET /api/statistik/**`                                                                |
 | `tarife:manage`         | `TarifController` (alle)                                                               |

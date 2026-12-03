@@ -683,3 +683,46 @@ Messpunkt-Diagramm lag sie im gespeicherten Vorzeichen darunter. Sie wird jetzt 
 * Legende (Summe) und Tooltip zeigen den gespiegelten Wert.
 * Alle übrigen Typen bleiben im gespeicherten Vorzeichen (Rücklieferung unter der Nulllinie).
 * **Nur Darstellung:** Gespeicherte Werte, Backend und Statistik sind unverändert.
+
+---
+
+## Nachtrag 03.12.2026: Hinweis zum ZEV-Anteil im Bilanzmodell (FR-11)
+
+Anlass: Im Bilanzmodell weichen die ZEV-Anteile von Konsument (Verbrauch − Bezug) und Produzent
+(Produktion − Rücklieferung) voneinander ab, am 03.12.2026 um 0.400 kWh. Ein Hinweis unter den
+beiden Diagrammen erklärt die Rechnung.
+
+| Datei | Änderung |
+|---|---|
+| `MesswerteController` (+ Test, `ControllerAuthorizationTest`) | `GET /api/messwerte/verteilmodus` mit `messwerte:read` |
+| `V194__Add_Grafik_ZEV_Hinweis_Translations.sql` | zwei Texte, deutsch und englisch |
+| `services/messwerte.service.ts` (+ Spec) | `getVerteilmodus()` |
+| `messwerte-chart.component.ts/.html` (+ Spec) | Abruf beim Öffnen, `zevHinweis()`, Hinweis im Panel nach der Zeichenfläche |
+| `Specs/Berechtigungen.md` | Endpunkt in der Matrix |
+
+* **Eigener Endpunkt statt `GET /api/einstellungen`:** Die Einstellungen verlangen
+  `einstellungen:write`; Lese-Benutzer (`zev_user`) sähen den Hinweis sonst nie.
+* **Immer sichtbar im Bilanzmodell**, nicht nur bei festgestellter Differenz — dafür müssten beide
+  Einheiten geladen sein.
+* Die Meldung kommt aus dem Design System (`zev-message--info zev-message--statisch`). Eigen ist nur `messwerte-chart__zev-hinweis` für den Abstand zur Zeichenfläche: Ohne ihn klebte der Hinweis am Diagramm (Sichtprüfung).
+
+---
+
+## Nachtrag 03.12.2026: Hinweis zum ZEV-Anteil als Info-Box zum Aufklappen (FR-11.3)
+
+Der Hinweis stand dauerhaft ausgeschrieben unter jedem Diagramm von Konsument und Produzent. Er
+erscheint jetzt erst auf Klick auf ein Info-Symbol.
+
+| Datei | Änderung |
+|---|---|
+| `design-system/src/components/message/message.css` | neu `.zev-info-box`, `__toggle`, `__inhalt`, `--offen` (hell und dunkel) |
+| `components/info-box/info-box.component.ts` (+ Spec) | neuer gemeinsamer Baustein `<app-info-box>` |
+| `V195__Add_Info_Box_Translations.sql` | `HINWEIS_ANZEIGEN`, `HINWEIS_AUSBLENDEN` |
+| `messwerte-chart.component.html/.css/.ts` (+ Spec) | Hinweis über `<app-info-box>` |
+| `design-system-showcase` | Beispiel und Klassenliste |
+| `Specs/generell.md` | Zeile in der Klassentabelle des Design Systems |
+
+* **Als Baustein, nicht in der Grafik:** Andere Seiten haben ähnliche Erklärtexte; die Box ist
+  wiederverwendbar.
+* Das Symbol bleibt nach dem Aufklappen stehen und blendet die Meldung wieder aus.
+* Zustand je Instanz, nicht gespeichert: Nach dem Neuladen ist jede Box wieder zu.
