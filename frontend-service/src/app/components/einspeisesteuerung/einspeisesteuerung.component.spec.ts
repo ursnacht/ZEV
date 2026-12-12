@@ -196,9 +196,13 @@ describe('EinspeisesteuerungComponent', () => {
     it('should keep the page usable when the price request fails', () => {
       preiszeitreiheServiceSpy.getPunkte.mockReturnValue(throwError(() => new Error('kaputt')));
       steuerungServiceSpy.getEntscheide.mockReturnValue(of([entscheid('2026-09-30T08:00:00')]));
+      // Der Fehler geht nur in die Konsole; abgefangen, damit er die Testausgabe nicht füllt.
+      const warnung = vi.spyOn(console, 'warn').mockImplementation(() => {});
 
       component.ladeTag();
 
+      expect(warnung).toHaveBeenCalledTimes(1);
+      warnung.mockRestore();
       expect(component.preise).toEqual([]);
       expect(component.entscheide.length).toBe(1);
       expect(component.message).toBe('');

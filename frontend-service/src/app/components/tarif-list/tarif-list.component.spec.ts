@@ -4,6 +4,7 @@ import { fakeAsync, tick } from '../../../testing/fake-async';
 import { TarifListComponent } from './tarif-list.component';
 import { TarifService } from '../../services/tarif.service';
 import { TranslationService } from '../../services/translation.service';
+import { FeatureFlagService } from '../../services/feature-flag.service';
 import { Mengeneinheit, Tarif, TarifTyp, ValidationResult } from '../../models/tarif.model';
 import { of, throwError } from 'rxjs';
 import { By } from '@angular/platform-browser';
@@ -48,7 +49,10 @@ describe('TarifListComponent', () => {
       imports: [TarifListComponent],
       providers: [
         { provide: TarifService, useValue: tarifServiceSpy },
-        { provide: TranslationService, useValue: translationServiceSpy }
+        { provide: TranslationService, useValue: translationServiceSpy },
+        // Ohne Ersatz lüde der echte Service die Flags per HTTP und schriebe einen
+        // Verbindungsfehler in die Testausgabe. Wie bisher im Test: alle Flags aus.
+        { provide: FeatureFlagService, useValue: { isEnabled: () => false } }
       ]
     }).compileComponents();
 

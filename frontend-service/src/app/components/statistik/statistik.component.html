@@ -159,7 +159,7 @@
     }
 
     <!-- Monthly Statistics -->
-    @for (monat of statistik?.monate; track monat; let i = $index) {
+    @for (monat of statistik?.monate; track monat.von; let i = $index) {
       <div class="zev-panel zev-panel--month">
         <!-- Gleiches Muster wie "Details anzeigen" weiter unten und die Mieter in der
              Nebenkostenabrechnung: Ein Quartal liefert drei Monate, aufgeklappt waere die Seite

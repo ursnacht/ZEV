@@ -7,7 +7,7 @@
 
   <ul class="zev-kebab-menu zev-kebab-menu--fixed" [class.zev-kebab-menu--open]="isOpen"
     [class.zev-kebab-menu--up]="nachOben" [style.top.px]="position.top" [style.left.px]="position.left">
-    @for (item of items; track item) {
+    @for (item of items; track item.action) {
       <li>
         <button class="zev-kebab-menu__item"
           [class.zev-kebab-menu__item--danger]="item.danger"

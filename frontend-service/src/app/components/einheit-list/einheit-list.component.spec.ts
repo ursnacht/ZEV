@@ -5,6 +5,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { EinheitListComponent } from './einheit-list.component';
 import { EinheitService } from '../../services/einheit.service';
 import { TranslationService } from '../../services/translation.service';
+import { FeatureFlagService } from '../../services/feature-flag.service';
 import { Einheit, EinheitTyp, MAX_MESSPUNKT_LAENGE } from '../../models/einheit.model';
 import { of, throwError } from 'rxjs';
 import Keycloak from 'keycloak-js';
@@ -52,7 +53,10 @@ describe('EinheitListComponent', () => {
         { provide: TranslationService, useValue: translationServiceSpy },
         { provide: Router, useValue: routerSpy },
         { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: { get: (key: string) => queryParams[key] ?? null } } } },
-        { provide: Keycloak, useValue: keycloakMock }
+        { provide: Keycloak, useValue: keycloakMock },
+        // Das eingebettete Formular nutzt appFeature: Ohne Ersatz lüde der echte Service die Flags
+        // per HTTP und schriebe einen Verbindungsfehler in die Testausgabe. Wie bisher: alle Flags aus.
+        { provide: FeatureFlagService, useValue: { isEnabled: () => false } }
       ]
     }).compileComponents();
 
