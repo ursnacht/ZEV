@@ -1,6 +1,8 @@
 export interface Mieter {
   id?: number;
   name: string;
+  /** Adresszusatz zwischen Name und Strasse (z.B. «c/o»), optional. Vom Backend `null`, wenn leer. */
+  zusatz?: string | null;
   strasse?: string;
   plz?: string;
   ort?: string;

@@ -397,6 +397,7 @@ public class NkRechnungService {
         if (mieter == null) {
             return;
         }
+        rechnung.setMieterZusatz(mieter.getZusatz());
         rechnung.setMieterStrasse(mieter.getStrasse());
         String plzOrt = ((mieter.getPlz() != null ? mieter.getPlz() : "") + " " +
                 (mieter.getOrt() != null ? mieter.getOrt() : "")).trim();

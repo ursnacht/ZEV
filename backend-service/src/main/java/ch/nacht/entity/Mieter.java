@@ -21,6 +21,9 @@ import java.util.List;
 @Filter(name = "orgFilter", condition = "org_id = :orgId")
 public class Mieter {
 
+    /** Hoechstlaenge von Name, Zusatz, Strasse und Ort: eine Zeile der Anschrift auf der Rechnung. */
+    public static final int ANSCHRIFT_MAX = 45;
+
     // Nur lesbar fuer Jackson: Eine ID aus dem Request-Body machte aus dem save ein merge auf einen
     // beliebigen, auch fremden Datensatz (FremdeIdBeimSpeichernIT). PUT nimmt die ID aus dem Pfad.
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
@@ -34,13 +37,25 @@ public class Mieter {
     @Column(name = "org_id", nullable = false)
     private Long orgId;
 
+    // Name, Zusatz, Strasse und Ort: hoechstens 45 Zeichen - so viel fasst eine Zeile der Anschrift
+    // auf der Rechnung (Specs/Mieterverwaltung.md, FR-4). Die Spalten sind breiter (150 bzw. 100):
+    // Sie wurden nicht verengt, damit die Migration nicht an bestehenden laengeren Werten scheitert.
     @NotBlank(message = "Name is required")
-    @Size(max = 150, message = "Name must not exceed 150 characters")
+    @Size(max = ANSCHRIFT_MAX, message = "Name must not exceed 45 characters")
     @Column(name = "name", length = 150, nullable = false)
     private String name;
 
+    /**
+     * Adresszusatz zwischen Name und Strasse, z.B. «c/o» oder ein Firmenname
+     * (Specs/Mieterverwaltung.md, FR-1). Optional; auf der Rechnung steht er nur, wenn er
+     * nicht leer ist (FR-4).
+     */
+    @Size(max = ANSCHRIFT_MAX, message = "Zusatz must not exceed 45 characters")
+    @Column(name = "zusatz", length = 150)
+    private String zusatz;
+
     @NotBlank(message = "Strasse is required")
-    @Size(max = 150, message = "Strasse must not exceed 150 characters")
+    @Size(max = ANSCHRIFT_MAX, message = "Strasse must not exceed 45 characters")
     @Column(name = "strasse", length = 150, nullable = false)
     private String strasse;
 
@@ -50,7 +65,7 @@ public class Mieter {
     private String plz;
 
     @NotBlank(message = "Ort is required")
-    @Size(max = 100, message = "Ort must not exceed 100 characters")
+    @Size(max = ANSCHRIFT_MAX, message = "Ort must not exceed 45 characters")
     @Column(name = "ort", length = 100, nullable = false)
     private String ort;
 
@@ -115,6 +130,14 @@ public class Mieter {
         this.name = name;
     }
 
+    public String getZusatz() {
+        return zusatz;
+    }
+
+    public void setZusatz(String zusatz) {
+        this.zusatz = zusatz;
+    }
+
     public String getStrasse() {
         return strasse;
     }
@@ -173,7 +196,8 @@ public class Mieter {
 
     @Override
     public String toString() {
-        return "Mieter{id=" + id + ", orgId=" + orgId + ", name='" + name + "', strasse='" + strasse +
+        return "Mieter{id=" + id + ", orgId=" + orgId + ", name='" + name + "', zusatz='" + zusatz +
+               "', strasse='" + strasse +
                "', plz='" + plz + "', ort='" + ort + "', mietbeginn=" + mietbeginn +
                ", mietende=" + mietende + ", akontoProMonat=" + akontoProMonat +
                ", einheitIds=" + einheitIds + "}";

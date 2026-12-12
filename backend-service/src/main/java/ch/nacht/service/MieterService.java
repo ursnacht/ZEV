@@ -105,6 +105,11 @@ public class MieterService {
         hibernateFilterService.enableOrgFilter();
         log.info("Saving tenant: {}", mieter);
 
+        // Zusatz ist optional (Specs/Mieterverwaltung.md, FR-1): leer oder nur Leerzeichen wird
+        // nicht gespeichert, Leerzeichen am Rand fallen weg - auch bei direktem API-Aufruf.
+        String zusatz = mieter.getZusatz();
+        mieter.setZusatz(zusatz == null || zusatz.isBlank() ? null : zusatz.trim());
+
         // Validate: mietende must be after mietbeginn
         if (mieter.getMietende() != null && !mieter.getMietende().isAfter(mieter.getMietbeginn())) {
             throw new IllegalArgumentException("Mietende muss nach Mietbeginn liegen");

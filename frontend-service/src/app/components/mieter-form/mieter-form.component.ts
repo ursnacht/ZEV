@@ -23,6 +23,7 @@ export class MieterFormComponent implements OnInit {
 
   formData: Mieter = {
     name: '',
+    zusatz: '',
     strasse: '',
     plz: '',
     ort: '',
@@ -47,6 +48,8 @@ export class MieterFormComponent implements OnInit {
     if (this.isFormValid()) {
       // Convert empty mietende to undefined
       const mieterToSave = { ...this.formData };
+      // Zusatz ist optional: Leer oder nur Leerzeichen wird nicht gespeichert (FR-1)
+      mieterToSave.zusatz = mieterToSave.zusatz?.trim() || undefined;
       if (!mieterToSave.mietende) {
         mieterToSave.mietende = undefined;
       }

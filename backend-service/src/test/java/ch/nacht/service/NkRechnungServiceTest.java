@@ -426,6 +426,22 @@ class NkRechnungServiceTest {
 
         assertEquals("Musterstrasse 1", rechnung.getMieterStrasse());
         assertEquals("8000 Zuerich", rechnung.getMieterPlzOrt());
+        assertNull(rechnung.getMieterZusatz(), "Der Mieter hat keinen Zusatz");
+    }
+
+    /** Specs/Mieterverwaltung.md, FR-4: Der Zusatz steht in der Anschrift zwischen Name und Strasse. */
+    @Test
+    void baueRechnungen_UebernimmtZusatzDesMieters() {
+        Mieter mitZusatz = mieter(45L, "Musterstrasse 1", "8000", "Zuerich");
+        mitZusatz.setZusatz("c/o Firma AG");
+        when(mieterRepository.findFirstById(45L)).thenReturn(Optional.of(mitZusatz));
+        when(nkAbrechnungService.getAbrechnungDetail(ABRECHNUNG_ID)).thenReturn(Optional.of(detail()));
+
+        NkRechnungDTO rechnung = service.baueRechnungen(ABRECHNUNG_ID).get(0);
+
+        assertEquals("c/o Firma AG", rechnung.getMieterZusatz());
+        assertEquals("c/o Firma AG", rechnung.getMieterAnschriftZeile(1));
+        assertEquals("Musterstrasse 1", rechnung.getMieterAnschriftZeile(2));
     }
 
     /**

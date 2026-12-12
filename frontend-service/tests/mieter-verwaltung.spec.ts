@@ -365,6 +365,7 @@ test.describe('Mieter Management - Create Mieter', () => {
 
         await expect(page.locator('.zev-checkbox-group input[type="checkbox"]').first()).toBeVisible();
         await expect(page.locator('#name')).toBeVisible();
+        await expect(page.locator('#zusatz')).toBeVisible();
         await expect(page.locator('#strasse')).toBeVisible();
         await expect(page.locator('#plz')).toBeVisible();
         await expect(page.locator('#ort')).toBeVisible();

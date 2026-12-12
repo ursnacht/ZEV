@@ -21,7 +21,10 @@ import java.io.InputStream;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -202,6 +205,152 @@ class JasperTemplateCompileTest {
 
         assertEquals("CHF / Tag", textMit(print, "CHF / Tag").getFullText());
         assertEquals("CHF / Monat", textMit(print, "CHF / Monat").getFullText());
+    }
+
+    // ==================== Anschrift (Specs/Mieterverwaltung.md, FR-4) ====================
+
+    @Test
+    void testRechnungTemplate_AnschriftMitZusatz_ZusatzZwischenNameUndStrasse() throws Exception {
+        RechnungDTO rechnung = testRechnung();
+        rechnung.setMieterZusatz("c/o Firma AG");
+
+        List<JRPrintText> anschrift = anschrift(fuelleRechnungPrint(rechnung));
+
+        assertEquals(List.of("Max Muster", "c/o Firma AG", "Musterstrasse 1", "8000 Zuerich"),
+                anschrift.stream().map(JRPrintText::getFullText).toList());
+        assertOhneLuecke(anschrift);
+    }
+
+    @Test
+    void testRechnungTemplate_AnschriftOhneZusatz_StrasseDirektUnterDemNamen() throws Exception {
+        for (String leer : new String[] {null, "", "   "}) {
+            RechnungDTO rechnung = testRechnung();
+            rechnung.setMieterZusatz(leer);
+
+            List<JRPrintText> anschrift = anschrift(fuelleRechnungPrint(rechnung));
+
+            assertEquals(List.of("Max Muster", "Musterstrasse 1", "8000 Zuerich"),
+                    anschrift.stream().map(JRPrintText::getFullText).toList(),
+                    "Zusatz «" + leer + "»");
+            assertOhneLuecke(anschrift);
+        }
+    }
+
+    @Test
+    void testNkRechnungTemplate_AnschriftMitZusatz_ZusatzZwischenNameUndStrasse() throws Exception {
+        NkRechnungDTO rechnung = testNkRechnung(new BigDecimal("812.37"));
+        rechnung.setMieterZusatz("c/o Firma AG");
+
+        List<JRPrintText> anschrift = anschrift(fuelleNkPrint(kompiliereNkTemplate(), rechnung));
+
+        assertEquals(List.of("Max Muster", "c/o Firma AG", "Musterstrasse 1", "8000 Zuerich"),
+                anschrift.stream().map(JRPrintText::getFullText).toList());
+        assertOhneLuecke(anschrift);
+    }
+
+    @Test
+    void testNkRechnungTemplate_AnschriftOhneZusatz_StrasseDirektUnterDemNamen() throws Exception {
+        NkRechnungDTO rechnung = testNkRechnung(new BigDecimal("812.37"));
+
+        List<JRPrintText> anschrift = anschrift(fuelleNkPrint(kompiliereNkTemplate(), rechnung));
+
+        assertEquals(List.of("Max Muster", "Musterstrasse 1", "8000 Zuerich"),
+                anschrift.stream().map(JRPrintText::getFullText).toList());
+        assertOhneLuecke(anschrift);
+    }
+
+    /**
+     * Ein Feld der Anschrift darf 45 Zeichen lang sein — auch aus breiten Buchstaben wird es ganz
+     * gedruckt (notfalls in kleinerer Schrift), nicht abgeschnitten.
+     */
+    @Test
+    void testRechnungTemplates_Anschrift45BreiteZeichen_WirdNichtAbgeschnitten() throws Exception {
+        String breit = "W".repeat(45);
+
+        RechnungDTO rechnung = testRechnung();
+        rechnung.setMieterName(breit);
+        rechnung.setMieterZusatz("M".repeat(45));
+        rechnung.setMieterStrasse(breit);
+        rechnung.setMieterPlzOrt("8000 " + breit);
+        List<JRPrintText> strom = anschrift(fuelleRechnungPrint(rechnung));
+        assertEquals(List.of(breit, "M".repeat(45), breit, "8000 " + breit),
+                strom.stream().map(JRPrintText::getFullText).toList());
+
+        NkRechnungDTO nk = testNkRechnung(new BigDecimal("812.37"));
+        nk.setMieterName(breit);
+        nk.setMieterZusatz("M".repeat(45));
+        nk.setMieterStrasse(breit);
+        nk.setMieterPlzOrt("8000 " + breit);
+        List<JRPrintText> nebenkosten = anschrift(fuelleNkPrint(kompiliereNkTemplate(), nk));
+        assertEquals(List.of(breit, "M".repeat(45), breit, "8000 " + breit),
+                nebenkosten.stream().map(JRPrintText::getFullText).toList());
+    }
+
+    /** Der Zahlteil kennt nur Name, Strasse, PLZ und Ort — der Zusatz steht nur in der Anschrift. */
+    @Test
+    void testRechnungTemplate_ZusatzStehtNurInDerAnschrift() throws Exception {
+        RechnungDTO rechnung = testRechnung();
+        rechnung.setMieterZusatz("c/o Firma AG");
+
+        String text = gedruckterText(fuelleRechnungPrint(rechnung));
+
+        assertEquals(1, text.split("c/o Firma AG", -1).length - 1,
+                "Der Zusatz darf genau einmal gedruckt werden. Gedruckt wurde:\n" + text);
+        // Gegenprobe: Anschrift, Empfangsschein und Zahlteil sind gedruckt - sonst bestuende der
+        // Test auch ohne Zahlteil. Gezaehlt wird die Strasse, nicht der Name: Dessen Felder im
+        // Zahlteil sind knapp bemessen und bleiben mit den Schriften der Testumgebung leer.
+        assertEquals(3, text.split("Musterstrasse 1", -1).length - 1, "Gedruckt wurde:\n" + text);
+    }
+
+    /** Dasselbe fuer die Nebenkostenrechnung; Nachzahlung, damit der Zahlteil gedruckt wird. */
+    @Test
+    void testNkRechnungTemplate_ZusatzStehtNurInDerAnschrift() throws Exception {
+        NkRechnungDTO rechnung = testNkRechnung(new BigDecimal("812.37"));
+        rechnung.setMieterZusatz("c/o Firma AG");
+
+        String text = gedruckterText(fuelleNkPrint(kompiliereNkTemplate(), rechnung));
+
+        assertEquals(1, text.split("c/o Firma AG", -1).length - 1,
+                "Der Zusatz darf genau einmal gedruckt werden. Gedruckt wurde:\n" + text);
+        assertEquals(3, text.split("Musterstrasse 1", -1).length - 1, "Gedruckt wurde:\n" + text);
+    }
+
+    private JasperPrint fuelleRechnungPrint(RechnungDTO rechnung) throws Exception {
+        InputStream stream = getClass().getResourceAsStream("/reports/rechnung.jrxml");
+        assertNotNull(stream, "rechnung.jrxml not found");
+        Map<String, Object> parameters = new HashMap<>();
+        parameters.put("RECHNUNG", rechnung);
+        parameters.put("TRANSLATIONS", Map.of());
+        parameters.put("QR_CODE_IMAGE", null);
+        return JasperFillManager.fillReport(JasperCompileManager.compileReport(stream), parameters,
+                new JRBeanCollectionDataSource(rechnung.getTarifZeilen()));
+    }
+
+    /**
+     * Die gedruckten Zeilen der Anschrift im Kopf der ersten Seite, von oben nach unten.
+     *
+     * <p>Erkannt an ihrer Spalte: x = 325 im Band plus 20 Seitenrand. Dort steht im Kopf sonst
+     * nichts; der Zahlteil am Seitenende liegt bei x = 350. Leere Felder zaehlen nicht — sie
+     * drucken nichts.
+     */
+    private static List<JRPrintText> anschrift(JasperPrint print) {
+        List<JRPrintText> zeilen = new ArrayList<>();
+        for (JRPrintElement element : print.getPages().get(0).getElements()) {
+            if (element instanceof JRPrintText text && text.getX() == 345 && text.getY() < 150
+                    && text.getFullText() != null && !text.getFullText().isEmpty()) {
+                zeilen.add(text);
+            }
+        }
+        zeilen.sort(Comparator.comparingInt(JRPrintText::getY));
+        return zeilen;
+    }
+
+    /** Jede Zeile steht eine Zeilenhoehe (15 pt) unter der vorherigen — keine bleibt frei. */
+    private static void assertOhneLuecke(List<JRPrintText> anschrift) {
+        for (int i = 1; i < anschrift.size(); i++) {
+            assertEquals(anschrift.get(i - 1).getY() + 15, anschrift.get(i).getY(),
+                    "Luecke vor «" + anschrift.get(i).getFullText() + "»");
+        }
     }
 
     /** Erstes Textelement, dessen Text mit {@code anfang} beginnt. */

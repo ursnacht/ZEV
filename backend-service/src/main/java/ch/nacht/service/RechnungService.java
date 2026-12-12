@@ -217,6 +217,7 @@ public class RechnungService {
         if (mieter != null) {
             rechnung.setMieterId(mieter.getId());
             rechnung.setMieterName(mieter.getName());
+            rechnung.setMieterZusatz(mieter.getZusatz());
             rechnung.setMieterStrasse(mieter.getStrasse());
             String plzOrt = ((mieter.getPlz() != null ? mieter.getPlz() : "") + " " +
                     (mieter.getOrt() != null ? mieter.getOrt() : "")).trim();
@@ -413,6 +414,7 @@ public class RechnungService {
         rechnung.setMesspunkt(einheit.getMesspunkt());
         rechnung.setMieterId(mieter.getId());
         rechnung.setMieterName(mieter.getName());
+        rechnung.setMieterZusatz(mieter.getZusatz());
         rechnung.setMieterStrasse(mieter.getStrasse());
         String plzOrt = ((mieter.getPlz() != null ? mieter.getPlz() : "") + " "
                 + (mieter.getOrt() != null ? mieter.getOrt() : "")).trim();

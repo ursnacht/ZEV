@@ -531,3 +531,21 @@ public RechnungDTO berechneRechnung(Einheit einheit, Mieter mieter, LocalDate vo
 4. **Annahme:** Die Einheit-Dropdown zeigt Name + ID zur eindeutigen Identifikation
 5. **Annahme:** Das Feld mietername wird sofort entfernt, ohne Datenmigration
 6. **Annahme:** Bei Mieterwechsel innerhalb eines Quartals werden mehrere Rechnungen für dieselbe Einheit erstellt (eine pro Mieter)
+
+---
+
+## Nachtrag 12.12.2026 – Adresszusatz (FR-1, FR-4)
+
+Neues optionales Feld «Zusatz» zwischen Name und Strasse; auf den Rechnungen nur gedruckt, wenn es nicht leer ist, ohne Leerzeile in der Anschrift.
+
+| Bereich | Änderung |
+|---|---|
+| Datenbank | `V196__Add_Mieter_Zusatz.sql`: Spalte `zev.mieter.zusatz VARCHAR(150)` (nullable), Übersetzungen `ADRESSZUSATZ`, `ADRESSZUSATZ_HINT` |
+| Entity, Service | `Mieter.zusatz` (optional); Name, Zusatz, Strasse und Ort `@Size(max = 45)` (`Mieter.ANSCHRIFT_MAX`) – eine Zeile der Anschrift. Die Spalten bleiben 150 bzw. 100 breit, damit keine Migration an längeren Bestandswerten scheitert; `MieterService.saveMieter` trimmt und speichert leer als `null` |
+| Rechnung | `RechnungDTO`/`NkRechnungDTO`: `mieterZusatz` und `getMieterAnschriftZeile(int)`; `RechnungService` (zwei Stellen) und `NkRechnungService` übernehmen den Zusatz |
+| Anschrift | `ch.nacht.util.Anschrift`: Zeilen ohne die leeren Teile – die Regel «keine Lücke» liegt in Java und ist dort getestet |
+| Templates | `rechnung.jrxml`, `nk-rechnung.jrxml`: vier Anschriftzeilen (y = 50/65/80/95) aus `getMieterAnschriftZeile(0..3)`, 230 pt breit (x = 325 statt 355/200 pt) mit `textAdjust="ScaleFont"`; Zahlteil und Empfangsschein unverändert |
+| Frontend | `mieter.model.ts` (`zusatz`), `mieter-form`: Feld `#zusatz` mit Hinweis; `maxlength="45"` auf Name, Zusatz, Strasse, Ort; beim Speichern getrimmt, leer wird nicht gesendet |
+| Tests | `AnschriftTest`, `JasperTemplateCompileTest` (sechs Anschrift-Tests), `MieterControllerTest` (drei), `MieterServiceTest`, `RechnungServiceTest`, `NkRechnungServiceTest`, `mieter-form.component.spec.ts` (fünf), `tests/mieter-verwaltung.spec.ts` (Feld sichtbar) |
+
+Bewusst nicht geändert: Die Mieterliste hat keine Spalte «Zusatz», und der QR-Zahlteil trägt ihn nicht (strukturierte Adresse der QR-Rechnung: Name, Strasse, PLZ, Ort).

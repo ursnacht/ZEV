@@ -294,6 +294,7 @@ public class RechnungServiceTest {
 
         Mieter mieter = new Mieter("Max Muster", LocalDate.of(2023, 1, 1), 1L);
         mieter.setId(1L);
+        mieter.setZusatz("c/o Firma AG");
         mieter.setStrasse("Musterweg 5");
         mieter.setPlz("3000");
         mieter.setOrt("Bern");
@@ -314,6 +315,7 @@ public class RechnungServiceTest {
 
         assertNotNull(rechnung);
         assertEquals("Max Muster", rechnung.getMieterName());
+        assertEquals("c/o Firma AG", rechnung.getMieterZusatz());
         assertEquals("Musterweg 5", rechnung.getMieterStrasse());
         assertEquals("3000 Bern", rechnung.getMieterPlzOrt());
         assertEquals(1L, rechnung.getMieterId());
@@ -1446,6 +1448,7 @@ public class RechnungServiceTest {
 
         Einheit ladestation = ladestation();
         Mieter nutzer = mieter(50L, "Nutzer ohne Wohnung");
+        nutzer.setZusatz("c/o Firma AG");
         Tarif ladestrom = ladestromTarif("Ladestrom", "0.35000");
 
         when(einheitRepository.findFirstById(900L)).thenReturn(Optional.of(ladestation));
@@ -1464,6 +1467,7 @@ public class RechnungServiceTest {
         assertEquals("RFID-900", rechnung.getMesspunkt());
         assertEquals(50L, rechnung.getMieterId());
         assertEquals("Nutzer ohne Wohnung", rechnung.getMieterName());
+        assertEquals("c/o Firma AG", rechnung.getMieterZusatz());
         assertEquals("Ladeweg 7", rechnung.getMieterStrasse());
         assertEquals("3000 Bern", rechnung.getMieterPlzOrt());
         assertEquals(von, rechnung.getVon());

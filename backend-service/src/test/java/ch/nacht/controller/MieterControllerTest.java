@@ -19,7 +19,9 @@ import org.springframework.test.web.servlet.MockMvc;
 import java.time.LocalDate;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import static org.hamcrest.Matchers.containsString;
@@ -336,6 +338,96 @@ public class MieterControllerTest {
         ArgumentCaptor<Mieter> captor = ArgumentCaptor.forClass(Mieter.class);
         verify(mieterService).saveMieter(captor.capture());
         assertEquals(List.of(1L, 2L, 3L), captor.getValue().getEinheitIds());
+    }
+
+    /** Specs/Mieterverwaltung.md, FR-1: Der Zusatz wird gespeichert und zurueckgegeben. */
+    @Test
+    void createMieter_MitZusatz_ReichtZusatzWeiter() throws Exception {
+        String json = """
+                {
+                    "name": "Max Muster",
+                    "zusatz": "c/o Firma AG",
+                    "strasse": "Strasse 1",
+                    "plz": "3000",
+                    "ort": "Bern",
+                    "mietbeginn": "2026-01-01",
+                    "einheitIds": [1]
+                }
+                """;
+
+        when(mieterService.saveMieter(any(Mieter.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        mockMvc.perform(post("/api/mieter")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.zusatz", is("c/o Firma AG")));
+
+        ArgumentCaptor<Mieter> gespeichert = ArgumentCaptor.forClass(Mieter.class);
+        verify(mieterService).saveMieter(gespeichert.capture());
+        assertEquals("c/o Firma AG", gespeichert.getValue().getZusatz());
+    }
+
+    /** Der Zusatz ist optional: Ohne ihn wird gespeichert, das Feld bleibt leer. */
+    @Test
+    void createMieter_OhneZusatz_ReturnsCreated() throws Exception {
+        String json = """
+                {
+                    "name": "Max Muster",
+                    "strasse": "Strasse 1",
+                    "plz": "3000",
+                    "ort": "Bern",
+                    "mietbeginn": "2026-01-01",
+                    "einheitIds": [1]
+                }
+                """;
+
+        when(mieterService.saveMieter(any(Mieter.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        mockMvc.perform(post("/api/mieter")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.zusatz").doesNotExist());
+    }
+
+    /** Name, Zusatz, Strasse und Ort: hoechstens 45 Zeichen - eine Zeile der Anschrift (FR-4). */
+    @Test
+    void createMieter_AnschriftfeldZuLang_ReturnsBadRequest() throws Exception {
+        for (String feld : List.of("name", "zusatz", "strasse", "ort")) {
+            mockMvc.perform(post("/api/mieter")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(mieterJson(feld, "x".repeat(46))))
+                    .andExpect(status().isBadRequest());
+        }
+
+        verify(mieterService, never()).saveMieter(any(Mieter.class));
+    }
+
+    @Test
+    void createMieter_AnschriftfelderMit45Zeichen_ReturnsCreated() throws Exception {
+        when(mieterService.saveMieter(any(Mieter.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        for (String feld : List.of("name", "zusatz", "strasse", "ort")) {
+            mockMvc.perform(post("/api/mieter")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(mieterJson(feld, "x".repeat(45))))
+                    .andExpect(status().isCreated());
+        }
+    }
+
+    /** Gueltiger Mieter als JSON, ein Feld der Anschrift ersetzt. */
+    private String mieterJson(String feld, String wert) throws Exception {
+        Map<String, Object> mieter = new LinkedHashMap<>();
+        mieter.put("name", "Max Muster");
+        mieter.put("zusatz", "c/o Firma AG");
+        mieter.put("strasse", "Strasse 1");
+        mieter.put("plz", "3000");
+        mieter.put("ort", "Bern");
+        mieter.put("mietbeginn", "2026-01-01");
+        mieter.put("einheitIds", List.of(1));
+        mieter.put(feld, wert);
+        return objectMapper.writeValueAsString(mieter);
     }
 
     @Test

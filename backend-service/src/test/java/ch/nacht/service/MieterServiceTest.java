@@ -166,6 +166,27 @@ public class MieterServiceTest {
         verify(mieterRepository).save(newMieter);
     }
 
+    /** Specs/Mieterverwaltung.md, FR-1: leerer Zusatz wird nicht gespeichert, Raender fallen weg. */
+    @Test
+    void saveMieter_Zusatz_WirdGetrimmtUndLeerZuNull() {
+        when(organizationContextService.getCurrentOrgId()).thenReturn(testOrgId);
+        when(mieterRepository.existsOverlappingMieterBounded(eq(2L), any(), any(), eq(-1L)))
+                .thenReturn(false);
+        when(mieterRepository.save(any(Mieter.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        String[][] faelle = {{"  c/o Firma AG ", "c/o Firma AG"}, {"", null}, {"   ", null}, {null, null}};
+        for (String[] fall : faelle) {
+            Mieter neu = new Mieter("Neue Mieterin", LocalDate.of(2025, 1, 1), 2L);
+            neu.setStrasse("Neue Strasse 1");
+            neu.setPlz("8000");
+            neu.setOrt("Zürich");
+            neu.setMietende(LocalDate.of(2025, 12, 31));
+            neu.setZusatz(fall[0]);
+
+            assertEquals(fall[1], mieterService.saveMieter(neu).getZusatz(), "Zusatz «" + fall[0] + "»");
+        }
+    }
+
     @Test
     void saveMieter_ValidNewMieterOpenEnded_SavesSuccessfully() {
         Mieter newMieter = new Mieter("Aktuelle Mieterin", LocalDate.of(2025, 1, 1), 3L);

@@ -40,10 +40,39 @@ describe('MieterFormComponent', () => {
   describe('initialization', () => {
     it('should initialize with default form data when no mieter input', () => {
       expect(component.formData.name).toBe('');
+      expect(component.formData.zusatz).toBe('');
       expect(component.formData.strasse).toBe('');
       expect(component.formData.plz).toBe('');
       expect(component.formData.ort).toBe('');
       expect(component.formData.einheitIds).toEqual([]);
+    });
+
+    it('should show the zusatz field between name and strasse, with label and hint', () => {
+      const felder = Array.from(fixture.nativeElement.querySelectorAll('input[type="text"]')) as HTMLInputElement[];
+      expect(felder.map(feld => feld.id).slice(0, 3)).toEqual(['name', 'zusatz', 'strasse']);
+
+      const zusatz = fixture.nativeElement.querySelector('#zusatz') as HTMLInputElement;
+      expect(zusatz.required).toBe(false);
+      expect(zusatz.maxLength).toBe(45);
+      const gruppe = zusatz.closest('.zev-form-group') as HTMLElement;
+      expect(gruppe.querySelector('label')?.textContent).toContain('ADRESSZUSATZ');
+      expect(gruppe.querySelector('.zev-form-hint')?.textContent).toContain('ADRESSZUSATZ_HINT');
+    });
+
+    it('should limit name, zusatz, strasse and ort to 45 characters, one line of the invoice address', () => {
+      for (const id of ['name', 'zusatz', 'strasse', 'ort']) {
+        expect((fixture.nativeElement.querySelector('#' + id) as HTMLInputElement).maxLength, id).toBe(45);
+      }
+    });
+
+    it('should populate the zusatz of an existing mieter', () => {
+      component.mieter = {
+        id: 1, name: 'Max Muster', zusatz: 'c/o Firma AG', strasse: 'Musterstr. 1', plz: '8000', ort: 'Zürich',
+        mietbeginn: '2024-01-01', einheitIds: [1]
+      };
+      component.ngOnInit();
+
+      expect(component.formData.zusatz).toBe('c/o Firma AG');
     });
 
     it('should set default mietbeginn to today', () => {
@@ -223,6 +252,16 @@ describe('MieterFormComponent', () => {
       expect(component.isFormValid()).toBe(true);
     });
 
+    it('should return true without a zusatz, it is optional', () => {
+      for (const zusatz of ['', undefined, null]) {
+        component.formData = {
+          name: 'Max Muster', zusatz, strasse: 'Musterstr. 1', plz: '8000', ort: 'Zürich',
+          mietbeginn: '2024-01-01', einheitIds: [1]
+        };
+        expect(component.isFormValid()).toBe(true);
+      }
+    });
+
     it('should return true when mietende is not set', () => {
       component.formData = {
         name: 'Max',
@@ -334,6 +373,33 @@ describe('MieterFormComponent', () => {
       component.onCancel();
 
       expect(cancelSpy).toHaveBeenCalled();
+    });
+
+    it('should emit the trimmed zusatz on submit', () => {
+      const saveSpy = vi.spyOn(component.save, 'emit');
+      component.formData = {
+        name: 'Max', zusatz: '  c/o Firma AG ', strasse: 'Str. 1', plz: '8000', ort: 'Zürich',
+        mietbeginn: '2024-01-01', einheitIds: [1]
+      };
+
+      component.onSubmit();
+
+      expect((saveSpy.mock.calls[0][0] as Mieter).zusatz).toBe('c/o Firma AG');
+    });
+
+    it('should not emit an empty or blank zusatz on submit', () => {
+      for (const zusatz of ['', '   ', null, undefined]) {
+        const saveSpy = vi.spyOn(component.save, 'emit');
+        component.formData = {
+          name: 'Max', zusatz, strasse: 'Str. 1', plz: '8000', ort: 'Zürich',
+          mietbeginn: '2024-01-01', einheitIds: [1]
+        };
+
+        component.onSubmit();
+
+        expect((saveSpy.mock.calls[0][0] as Mieter).zusatz).toBeUndefined();
+        saveSpy.mockRestore();
+      }
     });
 
     it('should convert empty mietende to undefined on submit', () => {

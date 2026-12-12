@@ -1,5 +1,7 @@
 package ch.nacht.dto;
 
+import ch.nacht.util.Anschrift;
+
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -22,6 +24,7 @@ public class RechnungDTO {
     // Mieter-Daten
     private Long mieterId;
     private String mieterName;
+    private String mieterZusatz;
     private String mieterStrasse;
     private String mieterPlzOrt;
 
@@ -74,6 +77,25 @@ public class RechnungDTO {
 
     public void setMieterName(String mieterName) {
         this.mieterName = mieterName;
+    }
+
+    public String getMieterZusatz() {
+        return mieterZusatz;
+    }
+
+    public void setMieterZusatz(String mieterZusatz) {
+        this.mieterZusatz = mieterZusatz;
+    }
+
+    /**
+     * Zeile der Anschrift im Kopf der Rechnung: Name, Zusatz, Strasse, «PLZ Ort» — ohne die
+     * leeren, die folgenden rücken nach (Specs/Mieterverwaltung.md, FR-4).
+     *
+     * @param index Zeile, ab 0
+     * @return der Text oder {@code null}, wenn die Anschrift weniger Zeilen hat
+     */
+    public String getMieterAnschriftZeile(int index) {
+        return Anschrift.zeile(index, mieterName, mieterZusatz, mieterStrasse, mieterPlzOrt);
     }
 
     public String getMieterStrasse() {

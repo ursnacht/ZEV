@@ -28,15 +28,24 @@
 
     <!-- Title Band - Header with addresses -->
     <title height="200">
-        <!-- Right-aligned recipient address -->
-        <element kind="textField" uuid="11111111-1111-1111-1111-111111111111" x="355" y="50" width="200" height="15" blankWhenNull="true" fontSize="9.0" hTextAlign="Left">
-            <expression><![CDATA[$P{RECHNUNG}.getMieterName()]]></expression>
+        <!-- Right-aligned recipient address: Name, Zusatz, Strasse, PLZ Ort. Die Zeilen kommen
+             aus ch.nacht.util.Anschrift - ohne Zusatz rueckt die Strasse direkt unter den Namen,
+             die vierte Zeile bleibt dann leer (Specs/Mieterverwaltung.md, FR-4). Der Zahlteil
+             unten traegt den Zusatz nicht: Die QR-Rechnung kennt nur Name, Strasse, PLZ und Ort.
+             Breite 230 pt (bis an den rechten Rand, links bis vor den Rechnungssteller): Platz fuer
+             die 45 Zeichen, die ein Feld der Anschrift lang sein darf. Reicht er bei breiten
+             Buchstaben nicht, verkleinert ScaleFont die Schrift, statt den Text abzuschneiden. -->
+        <element kind="textField" uuid="11111111-1111-1111-1111-111111111111" x="325" y="50" width="230" height="15" textAdjust="ScaleFont" blankWhenNull="true" fontSize="9.0" hTextAlign="Left">
+            <expression><![CDATA[$P{RECHNUNG}.getMieterAnschriftZeile(0)]]></expression>
         </element>
-        <element kind="textField" uuid="11111111-1111-1111-1111-111111111112" x="355" y="65" width="200" height="15" blankWhenNull="true" fontSize="9.0" hTextAlign="Left">
-            <expression><![CDATA[$P{RECHNUNG}.getMieterStrasse()]]></expression>
+        <element kind="textField" uuid="11111111-1111-1111-1111-111111111112" x="325" y="65" width="230" height="15" textAdjust="ScaleFont" blankWhenNull="true" fontSize="9.0" hTextAlign="Left">
+            <expression><![CDATA[$P{RECHNUNG}.getMieterAnschriftZeile(1)]]></expression>
         </element>
-        <element kind="textField" uuid="11111111-1111-1111-1111-111111111113" x="355" y="80" width="200" height="15" blankWhenNull="true" fontSize="9.0" hTextAlign="Left">
-            <expression><![CDATA[$P{RECHNUNG}.getMieterPlzOrt()]]></expression>
+        <element kind="textField" uuid="11111111-1111-1111-1111-111111111113" x="325" y="80" width="230" height="15" textAdjust="ScaleFont" blankWhenNull="true" fontSize="9.0" hTextAlign="Left">
+            <expression><![CDATA[$P{RECHNUNG}.getMieterAnschriftZeile(2)]]></expression>
+        </element>
+        <element kind="textField" uuid="11111111-1111-1111-1111-1111111111a1" x="325" y="95" width="230" height="15" textAdjust="ScaleFont" blankWhenNull="true" fontSize="9.0" hTextAlign="Left">
+            <expression><![CDATA[$P{RECHNUNG}.getMieterAnschriftZeile(3)]]></expression>
         </element>
 
         <!-- Left-aligned invoice info -->

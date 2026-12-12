@@ -24,7 +24,7 @@
     <div class="zev-form-group">
       <label for="name">{{ 'NAME' | translate }}:</label>
       <input type="text" id="name" class="zev-input" [(ngModel)]="formData.name" name="name"
-        required maxlength="150" [placeholder]="'MIETER_NAME_PLACEHOLDER' | translate" />
+        required maxlength="45" [placeholder]="'MIETER_NAME_PLACEHOLDER' | translate" />
       @if (!formData.name.trim()) {
         <div class="zev-form-error">
           {{ 'NAME_IST_ERFORDERLICH' | translate }}
@@ -33,9 +33,16 @@
     </div>
 
     <div class="zev-form-group">
+      <label for="zusatz">{{ 'ADRESSZUSATZ' | translate }}:</label>
+      <input type="text" id="zusatz" class="zev-input" [(ngModel)]="formData.zusatz" name="zusatz"
+        maxlength="45" />
+      <div class="zev-form-hint">{{ 'ADRESSZUSATZ_HINT' | translate }}</div>
+    </div>
+
+    <div class="zev-form-group">
       <label for="strasse">{{ 'STRASSE' | translate }}:</label>
       <input type="text" id="strasse" class="zev-input" [(ngModel)]="formData.strasse" name="strasse"
-        required maxlength="150" />
+        required maxlength="45" />
       @if (!formData.strasse?.trim()) {
         <div class="zev-form-error">
           {{ 'STRASSE_IST_ERFORDERLICH' | translate }}
@@ -58,7 +65,7 @@
       <div class="zev-form-group">
         <label for="ort">{{ 'ORT' | translate }}:</label>
         <input type="text" id="ort" class="zev-input" [(ngModel)]="formData.ort" name="ort"
-          required maxlength="100" />
+          required maxlength="45" />
         @if (!formData.ort?.trim()) {
           <div class="zev-form-error">
             {{ 'ORT_IST_ERFORDERLICH' | translate }}
