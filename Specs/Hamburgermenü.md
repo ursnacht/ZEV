@@ -16,6 +16,7 @@
    | Untereintrag     | Route                | Permission (aus `app.routes.ts`) | Icon        |
    |------------------|----------------------|----------------------------------|-------------|
    | Einheiten        | `/einheiten`         | `einheit:read`                   | `home`      |
+   | Messpunkt-Empfang | `/messpunkt-empfang` | `einheit:read`                   | `radio`     |
    | Solarverteilung  | `/solar-calculation` | `messwerte:write`                | `zap`       |
    | Systemmeldungen  | `/systemmeldungen`   | `systemmeldungen:read`           | `file-text` |
    | Einstellungen    | `/einstellungen`     | `einstellungen:write`            | `settings`  |
@@ -24,7 +25,7 @@
 
    Diese Einträge stehen nicht mehr in der ersten Ebene. „Admin“ steht nach „Statistik“, vor Dark Mode, Sprachwahl und Logout. (Hintergrund: Anhang A.4)
 2. **Sichtbarkeit:** Ein Untereintrag erscheint nur mit der Permission seiner Route. „Admin“ erscheint nur, wenn **mindestens ein** Untereintrag erlaubt ist.
-   > Die Permissions liest das Menü aus der Routen-Konfiguration, damit Menü und Route nicht unterschiedlich entscheiden. Da `zev_user` alle `*:read`-Permissions hat, sieht jeder angemeldete Benutzer „Admin“ mit mindestens Einheiten, Systemmeldungen und Lizenzen.
+   > Die Permissions liest das Menü aus der Routen-Konfiguration, damit Menü und Route nicht unterschiedlich entscheiden. Da `zev_user` alle `*:read`-Permissions hat, sieht jeder angemeldete Benutzer „Admin“ mit mindestens Einheiten, Messpunkt-Empfang, Systemmeldungen und Lizenzen. Einheiten und Messpunkt-Empfang teilen sich `einheit:read`; die sieben Untereinträge verlangen zusammen sechs Permissions.
 3. **Zugeklappt:** „Admin“ ist zugeklappt – beim Laden, nach jeder Navigation und bei jedem Öffnen des Menüs. Ein Klick auf „Admin“ klappt auf bzw. zu; „Admin“ selbst navigiert nicht. Nach einem Klick auf einen Eintrag ausserhalb von „Admin“ ist es also zugeklappt, wie nach einem Neuladen.
    > Auch ein Klick auf die bereits aktive Seite klappt zu: Er löst keine Navigation aus, deshalb gilt die Regel auch beim Öffnen des Menüs. (Hintergrund: Anhang A.3)
 4. **Ausnahme:** Liegt die aktuelle Seite im Untermenü, ist es aufgeklappt – sonst wäre der aktive Eintrag nicht zu sehen. Ein Klick auf einen Untereintrag lässt „Admin“ deshalb offen.
@@ -58,7 +59,7 @@
 |---------|---------|----------|
 | `ADMIN` | Admin   | Admin    |
 
-Die Untereinträge behalten ihre bestehenden Keys (`EINHEITEN_VERWALTUNG`, `SOLAR_DISTRIBUTION`, `SYSTEMMELDUNGEN`, `EINSTELLUNGEN`, `TRANSLATION_EDITOR`, `LIZENZEN`).
+Die Untereinträge behalten ihre bestehenden Keys (`EINHEITEN_VERWALTUNG`, `MESSPUNKT_EMPFANG`, `SOLAR_DISTRIBUTION`, `SYSTEMMELDUNGEN`, `EINSTELLUNGEN`, `TRANSLATION_EDITOR`, `LIZENZEN`).
 
 ### Layout & Navigation
 * **Menüeintrag:** `frontend-service/src/app/components/navigation/navigation.component.html`
@@ -68,10 +69,10 @@ Die Untereinträge behalten ihre bestehenden Keys (`EINHEITEN_VERWALTUNG`, `SOLA
 ## 3. Akzeptanzkriterien - Wann ist die Anforderung erfüllt? (testbar)
 
 ### Einheitliche Einträge
-* [x] Dark Mode, Sprachwahl und Logout tragen dieselbe Klasse `.zev-navbar__link` wie die übrigen Einträge (Nachweis: navigation.component.html:149, :155, :161)
+* [x] Dark Mode, Sprachwahl und Logout tragen dieselbe Klasse `.zev-navbar__link` wie die übrigen Einträge (Nachweis: navigation.component.html:145, :151, :157)
 
 ### Untermenü „Admin“
-* [x] Mit allen Permissions zeigt „Admin“ die sechs Untereinträge in der Reihenfolge Einheiten, Solarverteilung, Systemmeldungen, Einstellungen, Übersetzungen, Lizenzen; keiner davon steht in der ersten Ebene (Test: navigation.component.spec.ts › Admin-Untermenü › should list the six admin entries in order inside the submenu)
+* [x] Mit allen Permissions zeigt „Admin“ die sieben Untereinträge in der Reihenfolge Einheiten, Messpunkt-Empfang, Solarverteilung, Systemmeldungen, Einstellungen, Übersetzungen, Lizenzen; keiner davon steht in der ersten Ebene (Test: navigation.component.spec.ts › Admin-Untermenü › should list the seven admin entries in order inside the submenu; navigation.component.spec.ts › Admin-Untermenü › should place Messpunkt-Empfang directly after Einheiten with icon radio)
 * [x] Ohne die Permission eines Untereintrags fehlt dieser Untereintrag, die übrigen bleiben (Test: navigation.component.spec.ts › Admin-Untermenü › should show only the entries the user is permitted to open; navigation.component.spec.ts › Admin-Untermenü › should take the permissions of the entries from the routes)
 * [x] Ohne jede der sechs Permissions fehlt „Admin“ ganz (Test: navigation.component.spec.ts › Admin-Untermenü › should hide Admin when no entry is permitted)
 * [x] „Admin“ ist nach dem Laden zugeklappt; ein Klick klappt auf, ein zweiter zu (Test: navigation.component.spec.ts › Admin-Untermenü › should start collapsed and toggle on click)
@@ -137,3 +138,6 @@ Vorher galt: „Admin“ ist standardmässig zugeklappt und klappt auf, wenn die
 
 ### A.4 Einheiten im Untermenü (FR-2.1, 17.10.2026)
 Zuerst lagen nur Solarverteilung, Systemmeldungen, Einstellungen, Übersetzungen und Lizenzen in „Admin“; „Einheiten“ stand in der ersten Ebene, und „Admin“ folgte darauf. Auch die Einheiten werden selten gepflegt. Sie stehen jetzt als Stammdaten zuoberst im Untermenü, und „Admin“ folgt auf „Statistik“.
+
+### A.5 Messpunkt-Empfang im Untermenü (FR-2.1)
+FR-2.1 und das erste Kriterium zum Untermenü nannten sechs Untereinträge. Mit `Specs/Messpunkt-Empfang.md` kam „Messpunkt-Empfang“ (`/messpunkt-empfang`, Icon `radio`) direkt nach „Einheiten“ dazu; die Tabelle und das Kriterium wurden erst am 26.12.2026 nachgeführt. Die Zahl der Permissions blieb bei sechs, weil der neue Eintrag `einheit:read` mit den Einheiten teilt.
