@@ -18,6 +18,7 @@
    genügt --color-primary-dark mit der dort dunklen Schrift (4.8:1). */
 .zev-tile {
   --zev-tile-bg: #2e7d32;
+  --zev-tile-bg-hover: #1b5e20;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -32,10 +33,13 @@
   color: var(--color-white);
   text-decoration: none;
   box-shadow: var(--shadow-card);
-  transition: box-shadow var(--transition-fast), transform var(--transition-fast);
+  transition: background-color var(--transition-fast), box-shadow var(--transition-fast), transform var(--transition-fast);
 }
 
+/* Beim Überfahren wechselt die Farbe in die Richtung, in der der Kontrast zur Schrift steigt:
+   hell dunkler (7.9:1), dunkel heller (--color-primary-hover, 8.2:1). */
 .zev-tile:hover {
+  background-color: var(--zev-tile-bg-hover);
   color: var(--color-white);
   box-shadow: var(--shadow-lg);
   transform: translateY(-2px);
@@ -48,6 +52,7 @@
 
 [data-theme="dark"] .zev-tile {
   --zev-tile-bg: var(--color-primary-dark);
+  --zev-tile-bg-hover: var(--color-primary-hover);
 }
 
 /* Grosses Icon in der Kachel, unabhängig von der Grössenvariante des Icons */

@@ -248,3 +248,9 @@ Abweichungen von `gluebudget`: Die Kachel steht im hellen Thema auf einem eigene
 `--color-primary-dark` 4.1:1), im dunklen auf `--color-primary-dark` (4.8:1) und ist 160 statt 140 px gross, damit «Einspeisesteuerung»
 auf eine Zeile passt; die Trennstellen-Markierung `&shy;` wurde deshalb nicht übernommen. Statt eines
 eigenen Menü-Service schliesst die Navigation das Menü bei jedem Wechsel weg von der Startseite.
+
+## Nachtrag — Hover der Kacheln (26.12.2026)
+
+Wie in `gluebudget` wechselt die Kachel beim Überfahren auch die Hintergrundfarbe (zusätzlich zu
+Schatten und Anheben): im hellen Thema auf `#1b5e20`, im dunklen auf `--color-primary-hover` – jeweils
+in die Richtung, in der der Kontrast zur Schrift steigt. Nur `tile.css`, kein neues Verhalten.

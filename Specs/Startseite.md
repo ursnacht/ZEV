@@ -47,7 +47,7 @@
    > Icon und Beschriftung sind die des Menüeintrags mit gleichem Ziel; eigene Keys für die Kacheln gibt es nicht.
 3. Eine Kachel erscheint nur, wenn der Benutzer die Zielseite aufrufen darf: Er hat eine Permission der Route, und ihr Feature-Flag – falls sie eines verlangt – ist für den Mandanten aktiv. Beides liest die Startseite aus der Routen-Konfiguration (`data.permissions`, `data.featureFlag`), der Quelle von `AuthGuard` und `FeatureFlagGuard`. Wird ein Flag aktiv, erscheint die Kachel ohne Neuladen. Ist keine Kachel sichtbar, entfällt der Bereich samt Überschrift.
    > Eine Kachel ohne Permission oder Flag führte über den Guard zurück auf die Startseite.
-4. Jede Kachel ist ein Link: farbige, quadratische Fläche mit grossem Icon und der Beschriftung darunter. Ein Klick navigiert direkt zur Zielseite. Das Hamburger-Menü steht nur auf der Startseite offen (nach einer Navigation dorthin, nicht beim Laden); beim Wechsel auf eine andere Seite schliesst es, auch über eine Kachel.
+4. Jede Kachel ist ein Link: farbige, quadratische Fläche mit grossem Icon und der Beschriftung darunter; beim Überfahren mit der Maus wechselt sie die Farbe, hebt sich leicht an und wirft einen stärkeren Schatten. Ein Klick navigiert direkt zur Zielseite. Das Hamburger-Menü steht nur auf der Startseite offen (nach einer Navigation dorthin, nicht beim Laden); beim Wechsel auf eine andere Seite schliesst es, auch über eine Kachel.
 5. Die Kacheln brechen um: Auf schmalen Bildschirmen stehen sie in mehreren Zeilen innerhalb der Bildschirmbreite.
 6. Die Kachel ist ein Baustein des Design Systems (`.zev-tile-grid`, `.zev-tile`, `.zev-tile__label` in `design-system/src/components/tile/tile.css`), mit Demo im Design-System-Showcase.
 
