@@ -1,11 +1,28 @@
 <div class="zev-container startseite">
-  <div class="startseite__hero">
-    <img src="assets/vZEV.png" alt="ZEV" class="startseite__image">
-    <h1 class="startseite__title">
-      <app-icon name="sun" size="lg"></app-icon>
-      {{ 'WILLKOMMEN_ZEV' | translate }}
-    </h1>
-    <p class="startseite__subtitle">{{ 'STARTSEITE_BESCHREIBUNG' | translate }}</p>
+  <div class="startseite__inhalt">
+    <div class="startseite__hero">
+      <img src="assets/vZEV.png" alt="ZEV" class="startseite__image">
+      <h1 class="startseite__title">
+        <app-icon name="sun" size="lg"></app-icon>
+        {{ 'WILLKOMMEN_ZEV' | translate }}
+      </h1>
+      <p class="startseite__subtitle">{{ 'STARTSEITE_BESCHREIBUNG' | translate }}</p>
+    </div>
+    <!-- Kachel-Navigation zu den meistgebrauchten Seiten (FR-5); ohne sichtbare Kachel entfaellt der
+         Bereich samt Ueberschrift. -->
+    @if (kacheln.length > 0) {
+      <nav class="startseite__funktionen" aria-labelledby="startseite-funktionen-titel">
+        <h2 id="startseite-funktionen-titel">{{ 'STARTSEITE_FUNKTIONEN' | translate }}</h2>
+        <div class="zev-tile-grid">
+          @for (kachel of kacheln; track kachel.route) {
+            <a class="zev-tile" [routerLink]="kachel.route">
+              <app-icon [name]="kachel.icon"></app-icon>
+              <span class="zev-tile__label">{{ kachel.key | translate }}</span>
+            </a>
+          }
+        </div>
+      </nav>
+    }
   </div>
   <!-- Teile mit " · " getrennt; fehlende Backend-Teile entfallen, Angular steht immer (FR-4.5/4.6).
        Der Trenner haengt am Teil, der Angular zugewandt ist: so bleibt keiner am Rand stehen.

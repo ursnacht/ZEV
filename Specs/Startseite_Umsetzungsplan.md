@@ -226,3 +226,25 @@ Reihenfolge auf `Spring Boot · Angular · Datenbank-Version · Build` umgestell
 Die Trenner hängen jetzt am Angular zugewandten Teil, sonst blieb bei fehlendem Build-Datum oder
 gescheitertem `/api/version` ein ` · ` am Zeilenende. Tests angepasst, einer neu
 (`should not leave a separator at either end when only the build time is missing`).
+
+## Nachtrag — Kachel-Navigation (26.12.2026)
+
+Kacheln nach dem Vorbild von `gluebudget` (FR-5): Einspeisesteuerung (nur mit Feature-Flag),
+Messwerte-Grafik, Statistik.
+
+| Bereich | Änderung |
+|---|---|
+| Design System | neu `components/tile/tile.css` (`.zev-tile-grid`, `.zev-tile`, `.zev-tile__label`), in `components/index.css` eingebunden; Demo «Tiles» im Showcase; Zeile in `Specs/generell.md` |
+| Startseite | `STARTSEITE_KACHELN` (Ziel, Key, Icon); `kacheln` filtert nach `data.permissions` und `data.featureFlag` der Route; Bereich `.startseite__funktionen`, `.startseite__inhalt` zentriert Begrüssung und Kacheln |
+| Navigation | `setzeMenueBeiNavigation` (vorher `oeffneMenueBeiNavigation`): Menü offen genau auf der Startseite, beim Wechsel auf eine andere Seite zu |
+| Datenbank | `V197__Add_Startseite_Funktionen_Translation.sql` (`STARTSEITE_FUNKTIONEN`) |
+| Tests | `startseite.component.spec.ts` (+9), `navigation.component.spec.ts` (+3), E2E `tests/startseite.spec.ts` (2, nur lesend) |
+
+`grantedRolesAus` in `utils/permissions.ts` liefert die Rollen aus dem Token für Direktive und
+Startseite (vorher eine private Methode der `PermissionDirective`).
+
+Abweichungen von `gluebudget`: Die Kachel steht im hellen Thema auf einem eigenen dunkleren Grün
+(`#2e7d32`, Kontrast zur weissen Schrift 5.1:1; auf `--color-primary` wären es 2.8:1, auf
+`--color-primary-dark` 4.1:1), im dunklen auf `--color-primary-dark` (4.8:1) und ist 160 statt 140 px gross, damit «Einspeisesteuerung»
+auf eine Zeile passt; die Trennstellen-Markierung `&shy;` wurde deshalb nicht übernommen. Statt eines
+eigenen Menü-Service schliesst die Navigation das Menü bei jedem Wechsel weg von der Startseite.

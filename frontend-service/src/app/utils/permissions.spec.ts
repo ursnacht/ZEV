@@ -1,4 +1,4 @@
-import { GrantedRoles, hasAnyPermission, hasPermission } from './permissions';
+import { GrantedRoles, grantedRolesAus, hasAnyPermission, hasPermission } from './permissions';
 
 /**
  * Tests der gemeinsamen Permission-Auswertung (`Specs/Nebenkosten/Nebenkosten.md`, FR-3a).
@@ -76,6 +76,20 @@ describe('permissions', () => {
       // Ausweitung der Berechtigung.
       expect(hasPermission(rollen({ realm: ['Nebenkosten:Manage'] }), 'nebenkosten:manage'))
         .toBe(false);
+    });
+  });
+
+  describe('grantedRolesAus', () => {
+    it('should read realm and resource roles from the token', () => {
+      expect(grantedRolesAus({
+        realmAccess: { roles: ['statistik:read'] },
+        resourceAccess: { 'zev-frontend': { roles: ['tarife:manage'] } }
+      })).toEqual({ realmRoles: ['statistik:read'], resourceRoles: { 'zev-frontend': ['tarife:manage'] } });
+    });
+
+    it('should return empty roles for a token without access claims', () => {
+      expect(grantedRolesAus({})).toEqual({ realmRoles: [], resourceRoles: {} });
+      expect(grantedRolesAus({ resourceAccess: { account: {} } }).resourceRoles).toEqual({ account: [] });
     });
   });
 

@@ -1166,6 +1166,27 @@
     in der letzten Tabellenzeile (Tarifverwaltung); die runden Ecken tragen dann Kopf und Inhalt.</p>
 </section>
 
+<!-- Tiles Section -->
+<section class="showcase-section">
+  <h2>Tiles</h2>
+  <p>Kachel-Navigation (<code>.zev-tile-grid</code>, <code>.zev-tile</code>, <code>.zev-tile__label</code>),
+    z.B. auf der Startseite. Die Kacheln brechen auf schmalen Bildschirmen um.</p>
+  <div class="zev-tile-grid">
+    <a class="zev-tile" href="#" (click)="$event.preventDefault()">
+      <app-icon name="zap"></app-icon>
+      <span class="zev-tile__label">Einspeisesteuerung</span>
+    </a>
+    <a class="zev-tile" href="#" (click)="$event.preventDefault()">
+      <app-icon name="bar-chart-2"></app-icon>
+      <span class="zev-tile__label">Messwerte-Grafik</span>
+    </a>
+    <a class="zev-tile" href="#" (click)="$event.preventDefault()">
+      <app-icon name="pie-chart"></app-icon>
+      <span class="zev-tile__label">Statistik</span>
+    </a>
+  </div>
+</section>
+
 <!-- Empty State Section -->
 <section class="showcase-section">
   <h2>Empty State</h2>

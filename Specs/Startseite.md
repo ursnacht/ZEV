@@ -34,6 +34,23 @@
    > Wozu: Nach einem Deploy lässt sich ohne Entwicklertools prüfen, ob der neue Stand läuft – belegt beim Angular-22- und Spring-Boot-4.1.2-Upgrade auf Hene (26.10.2026).
 6. Alle Angaben sind rein informativ: Ist eine davon nicht ermittelbar (`null`), entfällt nur der jeweilige Teil; schlägt der API-Aufruf fehl, entfallen die drei Backend-Teile, die Angular-Version bleibt stehen (keine Fehlermeldung). (Hintergrund: Anhang A.1)
 
+### FR-5: Kachel-Navigation
+1. Unterhalb der Begrüssung steht ein Bereich mit der Überschrift «Funktionen» (`<h2>`, Key `STARTSEITE_FUNKTIONEN`) und einer Kachel-Navigation. Begrüssung und Kacheln stehen zusammen senkrecht zentriert, die Versionszeile (FR-4) bleibt ganz unten.
+2. Kacheln in dieser Reihenfolge:
+
+   | Kachel | Ziel | Icon | Beschriftung (Key) | Permission der Zielroute | Feature-Flag |
+   |---|---|---|---|---|---|
+   | Einspeisesteuerung | `/einspeisesteuerung` | `zap` | `EINSPEISESTEUERUNG` | `tarife:manage` | `EINSPEISESTEUERUNG` |
+   | Messwerte-Grafik | `/chart` | `bar-chart-2` | `MESSWERTE_GRAFIK` | `messwerte:read` | – |
+   | Statistik | `/statistik` | `pie-chart` | `STATISTIK` | `statistik:read` | – |
+
+   > Icon und Beschriftung sind die des Menüeintrags mit gleichem Ziel; eigene Keys für die Kacheln gibt es nicht.
+3. Eine Kachel erscheint nur, wenn der Benutzer die Zielseite aufrufen darf: Er hat eine Permission der Route, und ihr Feature-Flag – falls sie eines verlangt – ist für den Mandanten aktiv. Beides liest die Startseite aus der Routen-Konfiguration (`data.permissions`, `data.featureFlag`), der Quelle von `AuthGuard` und `FeatureFlagGuard`. Wird ein Flag aktiv, erscheint die Kachel ohne Neuladen. Ist keine Kachel sichtbar, entfällt der Bereich samt Überschrift.
+   > Eine Kachel ohne Permission oder Flag führte über den Guard zurück auf die Startseite.
+4. Jede Kachel ist ein Link: farbige, quadratische Fläche mit grossem Icon und der Beschriftung darunter. Ein Klick navigiert direkt zur Zielseite. Das Hamburger-Menü steht nur auf der Startseite offen (nach einer Navigation dorthin, nicht beim Laden); beim Wechsel auf eine andere Seite schliesst es, auch über eine Kachel.
+5. Die Kacheln brechen um: Auf schmalen Bildschirmen stehen sie in mehreren Zeilen innerhalb der Bildschirmbreite.
+6. Die Kachel ist ein Baustein des Design Systems (`.zev-tile-grid`, `.zev-tile`, `.zev-tile__label` in `design-system/src/components/tile/tile.css`), mit Demo im Design-System-Showcase.
+
 ## 3. Akzeptanzkriterien - Wann ist die Anforderung erfüllt? (testbar)
 * [ ] Dem Benutzer wird nach dem Login die neue Startseite angezeigt.
 * [ ] Die Navigation ist bereits aufgeklappt.
@@ -51,6 +68,20 @@
       (Test: startseite.component.spec.ts › StartseiteComponent › should omit missing parts without a stray separator; startseite.component.spec.ts › StartseiteComponent › should not leave a separator at either end when only the build time is missing; startseite.component.spec.ts › StartseiteComponent › should keep only the Angular version when the version call fails, without an error message; VersionControllerTest#getVersion_FehlendeWerte_AlsNull; VersionServiceTest#getSchemaVersion_DatenbankWirft_ReturnsNull; VersionServiceTest#getBuildTime_OhneBuildInfo_ReturnsNull)
 * [ ] Die Labels stammen aus dem `TranslationService` (DE/EN).
 
+### Kachel-Navigation
+* [x] Unterhalb der Begrüssung steht der Bereich «Funktionen» (DE «Funktionen», EN «Functions») mit den Kacheln Einspeisesteuerung, Messwerte-Grafik und Statistik in dieser Reihenfolge.
+      (Test: startseite.component.spec.ts › StartseiteComponent › Kachel-Navigation (FR-5) › should show the tiles Einspeisesteuerung, Messwerte-Grafik and Statistik in this order below the greeting; Nachweis Texte DE/EN: V197__Add_Startseite_Funktionen_Translation.sql)
+* [x] Jede Kachel zeigt Icon und Beschriftung des Menüeintrags und ist ein Link auf dessen Seite; ein Klick navigiert direkt dorthin.
+      (Test: startseite.component.spec.ts › StartseiteComponent › Kachel-Navigation (FR-5) › should show icon and label of the menu entry on every tile, as a link to its page; … › should find a route for every tile (no tile dropped silently); … › should navigate directly to the target page when a tile is clicked; E2E: startseite.spec.ts › Startseite - Kachel-Navigation › should show the tiles Messwerte-Grafik and Statistik and open Statistik via its tile)
+* [x] Die Kachel «Einspeisesteuerung» erscheint nur mit aktivem Feature-Flag `EINSPEISESTEUERUNG` – und ohne Neuladen, sobald es aktiv wird.
+      (Test: startseite.component.spec.ts › StartseiteComponent › Kachel-Navigation (FR-5) › should hide the tile Einspeisesteuerung when its feature flag is off; … › should show the tile Einspeisesteuerung as soon as the flag becomes active)
+* [x] Eine Kachel erscheint nur mit einer Permission ihrer Zielroute; ohne sichtbare Kachel entfällt der Bereich samt Überschrift.
+      (Test: startseite.component.spec.ts › StartseiteComponent › Kachel-Navigation (FR-5) › should hide a tile whose target page the user may not open (permission of the route); … › should hide each tile on its own permission; … › should omit the whole section when no tile is visible)
+* [x] Das Hamburger-Menü schliesst beim Wechsel von der Startseite auf eine andere Seite (z.B. über eine Kachel); auf der Startseite öffnet es weiterhin nach einer Navigation dorthin, nicht beim Laden.
+      (Test: navigation.component.spec.ts › NavigationComponent › Hauptmenü bei Navigation › should close when leaving the start page, e.g. via a tile; … › should open on a later navigation to the start page; … › should stay closed on the first navigation (page load); E2E: startseite.spec.ts › Startseite - Kachel-Navigation › should close the hamburger menu when a tile is used)
+* [x] Auf einem schmalen Bildschirm (390 px) bleiben die Kacheln innerhalb der Bildschirmbreite.
+      (E2E: startseite.spec.ts › Startseite - Kachel-Navigation › should wrap the tiles within the viewport on a narrow screen)
+
 
 ## 4. Nicht-funktionale Anforderungen (NFR)
 
@@ -59,6 +90,7 @@
 
 ### NFR-2: Sicherheit
 * Die Startseite ist mit jeder Rolle sichtbar
+* Die Kachel-Navigation (FR-5) hat keine eigene Berechtigung: Sie blendet nur aus, was der Benutzer ohnehin nicht aufrufen darf. Den Schutz der Zielseiten leisten weiterhin `AuthGuard`, `FeatureFlagGuard` und das Backend.
 * `GET /api/version` erfordert Authentifizierung, aber keine Permission (rollenunabhängig wie die Startseite selbst); es werden keine sensitiven Daten geliefert (nur Schema-Version, Build-Zeitpunkt und Spring-Boot-Version)
 
 ### NFR-3: Kompatibilität
@@ -70,6 +102,8 @@
 |----------|-----------|
 | `flyway_schema_history` leer oder nicht lesbar | `schemaVersion = null` → Versions-Teil entfällt (Log-Warnung im Backend) |
 | Jar ohne `build-info` gebaut (z.B. IDE-Start) | `buildTime = null` → Build-Teil entfällt |
+| Feature-Flags noch nicht geladen oder nicht ladbar | Kachel «Einspeisesteuerung» fehlt (Flags gelten dann als inaktiv); sie erscheint, sobald das Flag geladen und aktiv ist |
+| Benutzer ohne Permission für eine der drei Seiten | Bereich «Funktionen» entfällt |
 | `GET /api/version` schlägt fehl | Backend-Teile entfallen, nur die Angular-Version steht; keine Fehlermeldung (rein informativ) |
 
 ## 6. Abgrenzung / Out of Scope

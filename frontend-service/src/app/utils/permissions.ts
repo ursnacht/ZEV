@@ -16,6 +16,24 @@ export interface GrantedRoles {
     resourceRoles: Record<string, string[]>;
 }
 
+/** Der Teil des Keycloak-Tokens, aus dem die Rollen gelesen werden. */
+export interface TokenRollen {
+    realmAccess?: { roles?: string[] };
+    resourceAccess?: Record<string, { roles?: string[] }>;
+}
+
+/**
+ * Rollen aus dem Keycloak-Token in der Form, die keycloak-angular dem `AuthGuard` übergibt.
+ * Für Stellen ausserhalb des Guards (Direktive, Kacheln der Startseite).
+ */
+export function grantedRolesAus(keycloak: TokenRollen): GrantedRoles {
+    const resourceRoles: Record<string, string[]> = {};
+    for (const [client, access] of Object.entries(keycloak.resourceAccess ?? {})) {
+        resourceRoles[client] = access.roles ?? [];
+    }
+    return { realmRoles: keycloak.realmAccess?.roles ?? [], resourceRoles };
+}
+
 /**
  * Prüft, ob der Benutzer eine bestimmte Permission besitzt (Realm- oder Resource-Rolle).
  */

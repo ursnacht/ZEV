@@ -118,7 +118,7 @@ export class NavigationComponent implements OnInit, OnDestroy {
     this.currentLang = this.translationService.currentLang();
 
     // Beim Laden der Seite NUR den Zustand des Untermenues setzen - das Hauptmenue bleibt zu (siehe
-    // oeffneMenueBeiNavigation).
+    // setzeMenueBeiNavigation).
     this.setzeUntermenueFuer(this.router.url);
 
     // Listen for route changes
@@ -126,7 +126,7 @@ export class NavigationComponent implements OnInit, OnDestroy {
       filter(event => event instanceof NavigationEnd)
     // eslint-disable-next-line no-restricted-syntax -- Router-Events kennen keinen Fehlerfall
     ).subscribe((event: NavigationEnd) => {
-      this.oeffneMenueBeiNavigation(event.urlAfterRedirects || event.url);
+      this.setzeMenueBeiNavigation(event.urlAfterRedirects || event.url);
     });
   }
 
@@ -137,7 +137,8 @@ export class NavigationComponent implements OnInit, OnDestroy {
   }
 
   /**
-   * Klappt auf der Startseite das Menue auf - aber <b>nicht</b> beim Laden der Seite.
+   * Klappt auf der Startseite das Menue auf - aber <b>nicht</b> beim Laden der Seite - und auf
+   * jeder anderen Seite zu.
    *
    * <p>Auf der Startseite soll das Menue offen sein: Sie hat nichts als den Weg weiter
    * (`Specs/Startseite_Umsetzungsplan.md`). Beim <b>Neuladen</b> stoert das jedoch - man will die
@@ -149,16 +150,17 @@ export class NavigationComponent implements OnInit, OnDestroy {
    * Aufruf in `ngOnInit` wegzulassen - das erste `NavigationEnd` haette das Menue trotzdem
    * geoeffnet.
    */
-  private oeffneMenueBeiNavigation(url: string): void {
+  private setzeMenueBeiNavigation(url: string): void {
     this.setzeUntermenueFuer(url);
 
     if (this.ersteNavigationSteht) {
       this.ersteNavigationSteht = false;
       return;
     }
-    if (url === '/' || url === '/startseite') {
-      this.isMenuOpen = true;
-    }
+    // Auf der Startseite auf, auf jeder anderen Seite zu: Sonst bliebe das dort geoeffnete Menue
+    // nach dem Klick auf eine Kachel ueber der Zielseite liegen (Specs/Startseite.md, FR-5.4). Die
+    // Eintraege des Menues schliessen es beim Klick ohnehin selbst.
+    this.isMenuOpen = url === '/' || url === '/startseite';
   }
 
   /**

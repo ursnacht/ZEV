@@ -1,0 +1,69 @@
+/**
+ * Tile Component Styles
+ * Kachel-Navigation (Specs/Startseite.md, FR-5): farbige, quadratische Fläche mit grossem Icon und
+ * der Beschriftung darunter. Das Grid bricht auf schmalen Bildschirmen in mehrere Zeilen um.
+ */
+
+@import '../../tokens/tokens.css';
+
+.zev-tile-grid {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--spacing-md);
+}
+
+/* Eigener, dunklerer Grünton im hellen Thema: Weisse Schrift hat darauf 5.1:1 Kontrast (auf
+   --color-primary 2.8:1, auf --color-primary-dark 4.1:1 - beides unter 4.5:1). Im dunklen Thema
+   genügt --color-primary-dark mit der dort dunklen Schrift (4.8:1). */
+.zev-tile {
+  --zev-tile-bg: #2e7d32;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spacing-sm);
+  box-sizing: border-box;
+  width: 160px;
+  height: 160px;
+  padding: var(--spacing-xs);
+  border-radius: var(--radius-md);
+  background-color: var(--zev-tile-bg);
+  color: var(--color-white);
+  text-decoration: none;
+  box-shadow: var(--shadow-card);
+  transition: box-shadow var(--transition-fast), transform var(--transition-fast);
+}
+
+.zev-tile:hover {
+  color: var(--color-white);
+  box-shadow: var(--shadow-lg);
+  transform: translateY(-2px);
+}
+
+.zev-tile:focus-visible {
+  outline: 3px solid var(--zev-tile-bg);
+  outline-offset: 2px;
+}
+
+[data-theme="dark"] .zev-tile {
+  --zev-tile-bg: var(--color-primary-dark);
+}
+
+/* Grosses Icon in der Kachel, unabhängig von der Grössenvariante des Icons */
+.zev-tile .zev-icon {
+  width: 48px;
+  height: 48px;
+}
+
+/* Ein langes Wort («Einspeisesteuerung») passt bei dieser Schriftgrösse auf eine Zeile; reicht es
+   einmal nicht, trennt der Browser nach den Regeln der Sprache statt mitten im Wort. */
+.zev-tile__label {
+  max-width: 100%;
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-semibold);
+  line-height: 1.2;
+  text-align: center;
+  hyphens: auto;
+  overflow-wrap: anywhere;
+}

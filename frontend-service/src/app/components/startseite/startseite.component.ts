@@ -1,12 +1,37 @@
-import { Component, OnInit, ChangeDetectionStrategy, VERSION } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy, VERSION, inject } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import Keycloak from 'keycloak-js';
 import { TranslatePipe } from '../../pipes/translate.pipe';
 import { IconComponent } from '../icon/icon.component';
 import { VersionService } from '../../services/version.service';
+import { FeatureFlagService } from '../../services/feature-flag.service';
+import { grantedRolesAus, hasAnyPermission } from '../../utils/permissions';
+import { routes } from '../../app.routes';
+
+/** Eine Kachel der Startseite: Ziel, Beschriftung (Translation-Key) und Icon. */
+export interface Kachel {
+  route: string;
+  key: string;
+  icon: string;
+}
+
+/**
+ * Kacheln der Startseite in Anzeigereihenfolge (Specs/Startseite.md, FR-5). Icon und Beschriftung
+ * sind die des Menüeintrags mit gleichem Ziel (`navigation.component.html`).
+ *
+ * <p>Permission und Feature-Flag stehen bewusst **nicht** hier: Sie werden aus der Route gelesen
+ * (`app.routes.ts`), damit Kachel und `AuthGuard`/`FeatureFlagGuard` nie unterschiedlich entscheiden.
+ */
+export const STARTSEITE_KACHELN: Kachel[] = [
+  { route: '/einspeisesteuerung', key: 'EINSPEISESTEUERUNG', icon: 'zap' },
+  { route: '/chart', key: 'MESSWERTE_GRAFIK', icon: 'bar-chart-2' },
+  { route: '/statistik', key: 'STATISTIK', icon: 'pie-chart' }
+];
 
 @Component({
   selector: 'app-startseite',
   standalone: true,
-  imports: [TranslatePipe, IconComponent],
+  imports: [TranslatePipe, IconComponent, RouterLink],
   templateUrl: './startseite.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./startseite.component.css']
@@ -22,7 +47,29 @@ export class StartseiteComponent implements OnInit {
    */
   readonly angularVersion = VERSION.full;
 
+  private readonly keycloak = inject(Keycloak);
+  private readonly featureFlagService = inject(FeatureFlagService);
+
   constructor(private versionService: VersionService) {}
+
+  /**
+   * Die Kacheln, deren Zielseite der Benutzer aufrufen darf (FR-5.3): Permission und Feature-Flag
+   * der Route, dieselbe Prüfung wie Menü und Guards. Ein Getter, kein Feld: Die Flags werden nach
+   * dem Start geladen und lassen sich zur Laufzeit umschalten.
+   */
+  get kacheln(): Kachel[] {
+    const rollen = grantedRolesAus(this.keycloak);
+    return STARTSEITE_KACHELN.filter(kachel => {
+      const route = routes.find(r => r.path === kachel.route.replace(/^\//, ''));
+      if (!route) {
+        return false;
+      }
+      // Ohne Angaben an der Route gilt wie in den Guards: fuer jeden angemeldeten Benutzer offen.
+      const flag = route.data?.['featureFlag'] as string | undefined;
+      return hasAnyPermission(rollen, (route.data?.['permissions'] as string[] | undefined) ?? [])
+        && (!flag || this.featureFlagService.isEnabled(flag));
+    });
+  }
 
   ngOnInit(): void {
     this.versionService.getVersion().subscribe({

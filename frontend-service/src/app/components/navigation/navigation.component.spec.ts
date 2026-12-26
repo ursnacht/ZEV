@@ -187,6 +187,38 @@ describe('NavigationComponent', () => {
     });
   });
 
+  /** Specs/Startseite.md, FR-5.4: Das Menü steht auf der Startseite offen, sonst nirgends. */
+  describe('Hauptmenü bei Navigation', () => {
+    it('should stay closed on the first navigation (page load)', async () => {
+      await baue([]);
+      await TestBed.inject(Router).navigateByUrl('/startseite');
+
+      expect(component.isMenuOpen).toBe(false);
+    });
+
+    it('should open on a later navigation to the start page', async () => {
+      await baue([]);
+      const router = TestBed.inject(Router);
+      await router.navigateByUrl('/statistik');
+
+      await router.navigateByUrl('/startseite');
+
+      expect(component.isMenuOpen).toBe(true);
+    });
+
+    it('should close when leaving the start page, e.g. via a tile', async () => {
+      await baue([]);
+      const router = TestBed.inject(Router);
+      await router.navigateByUrl('/statistik');
+      await router.navigateByUrl('/startseite');
+      expect(component.isMenuOpen).toBe(true);
+
+      await router.navigateByUrl('/chart');
+
+      expect(component.isMenuOpen).toBe(false);
+    });
+  });
+
   /**
    * Angular-22-Upgrade (keycloak-js 26): `loadUserProfile()` fragte die Account-API ab, die mit 401
    * antwortet - keycloak-js 26 wirft dann, und `ngOnInit` brach nach dem `await` ab. Der Name kommt

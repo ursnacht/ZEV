@@ -1,6 +1,6 @@
 import { Directive, TemplateRef, ViewContainerRef, inject, input } from '@angular/core';
 import Keycloak from 'keycloak-js';
-import { GrantedRoles, hasAnyPermission } from '../utils/permissions';
+import { grantedRolesAus, hasAnyPermission } from '../utils/permissions';
 
 /**
  * Struktur-Direktive: rendert den Inhalt nur, wenn der angemeldete Benutzer die angegebene
@@ -34,20 +34,8 @@ export class PermissionDirective {
     const geforderte = this.appPermission();
     const permissions = Array.isArray(geforderte) ? geforderte : [geforderte];
 
-    if (hasAnyPermission(this.grantedRoles(), permissions)) {
+    if (hasAnyPermission(grantedRolesAus(this.keycloak), permissions)) {
       this.viewContainer.createEmbeddedView(this.templateRef);
     }
-  }
-
-  /** Rollen aus dem Token in die vom Guard genutzte Form bringen. */
-  private grantedRoles(): GrantedRoles {
-    const resourceRoles: Record<string, string[]> = {};
-    for (const [client, access] of Object.entries(this.keycloak.resourceAccess ?? {})) {
-      resourceRoles[client] = access.roles ?? [];
-    }
-    return {
-      realmRoles: this.keycloak.realmAccess?.roles ?? [],
-      resourceRoles
-    };
   }
 }
