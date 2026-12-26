@@ -193,7 +193,10 @@ async function oeffneUntermenue(page: Page, href: string): Promise<void> {
 export async function navigateViaMenu(page: Page, href: string): Promise<void> {
     await navigateToHome(page);
     await openHamburgerMenu(page);
-    const menuLink = page.locator(`a[href="${href}"]`);
+    // Auf das Menü beschränkt: Dasselbe Ziel haben auch die Kacheln der Startseite (/chart,
+    // /statistik, /einspeisesteuerung) und der Titel der Kopfzeile (/startseite) - ohne die
+    // Einschränkung träfe der Locator zwei Elemente und scheiterte im Strict Mode.
+    const menuLink = page.locator(`.zev-navbar__menu a[href="${href}"]`);
     // Erst aufklappen: Ein zugeklapptes Untermenue ist unsichtbar (visibility: hidden), das
     // Warten auf den sichtbaren Link liefe sonst in den Timeout.
     await menuLink.waitFor({ state: 'attached', timeout: 5000 });
