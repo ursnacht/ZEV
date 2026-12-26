@@ -47,6 +47,27 @@
   font-weight: var(--font-weight-bold);
 }
 
+/* Der Titel ist ein Link auf die Startseite, sieht aber aus wie der Titel: Farbe und Schrift erbt
+   er, unterstrichen wird er nicht. */
+.zev-navbar__title-link {
+  color: inherit;
+  text-decoration: none;
+}
+
+.zev-navbar__title-link:hover {
+  color: inherit;
+  text-decoration: none;
+}
+
+/* Der Fokusrahmen hat die Farbe des Titels. Auf dem Grün der Kopfzeile ist das im hellen Thema
+   derselbe Kontrast wie beim Titeltext (2.8:1) - eine dunklere Farbe höbe sich vom Grün noch
+   weniger ab. */
+.zev-navbar__title-link:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: var(--spacing-xxxs);
+  border-radius: var(--radius-sm);
+}
+
 /* Hamburger Button */
 .zev-hamburger {
   display: block;

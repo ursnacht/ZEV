@@ -1,8 +1,11 @@
 <nav class="zev-navbar" [class.zev-navbar--compact]="isCompact">
   <div class="zev-navbar__container">
+    <!-- Titel samt Icon fuehrt auf die Startseite (Specs/Hamburgermenü.md, FR-4) -->
     <h1 class="zev-navbar__title">
-      <app-icon name="sun" size="lg"></app-icon>
-      {{ 'ZEV_MANAGEMENT' | translate }}@if (organizationName) { - {{ organizationName }}}
+      <a routerLink="/startseite" class="zev-navbar__title-link">
+        <app-icon name="sun" size="lg"></app-icon>
+        {{ 'ZEV_MANAGEMENT' | translate }}@if (organizationName) { - {{ organizationName }}}
+      </a>
     </h1>
 
     <div class="zev-navbar__right">
@@ -15,14 +18,14 @@
       <button class="zev-hamburger" (click)="toggleDarkMode()" [attr.aria-label]="isDarkMode() ? ('LIGHT_MODE' | translate) : ('DARK_MODE' | translate)">
         <app-icon [name]="isDarkMode() ? 'sun' : 'moon'"></app-icon>
       </button>
-      <button class="zev-hamburger" (click)="toggleMenu()" [class.active]="isMenuOpen" aria-label="Menu">
+      <button #menueKnopf class="zev-hamburger" (click)="toggleMenu()" [class.active]="isMenuOpen" aria-label="Menu">
         <span class="bar"></span>
         <span class="bar"></span>
         <span class="bar"></span>
       </button>
     </div>
 
-    <ul class="zev-navbar__menu" [class.zev-navbar__menu--open]="isMenuOpen">
+    <ul #menue class="zev-navbar__menu" [class.zev-navbar__menu--open]="isMenuOpen">
       <li>
         <a routerLink="/startseite" routerLinkActive="zev-navbar__link--active" class="zev-navbar__link"
           (click)="closeMenu()">

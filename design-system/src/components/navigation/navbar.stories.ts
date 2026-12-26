@@ -13,7 +13,7 @@ export const Default: Story = {
     template: `
       <nav class="zev-navbar">
         <div class="zev-navbar__container">
-          <h1 class="zev-navbar__title">ZEV Management</h1>
+          <h1 class="zev-navbar__title"><a href="#" class="zev-navbar__title-link">ZEV Management</a></h1>
           <ul class="zev-navbar__menu">
             <li><a href="#" class="zev-navbar__link zev-navbar__link--active">Upload</a></li>
             <li><a href="#" class="zev-navbar__link">Einheiten</a></li>
@@ -31,7 +31,7 @@ export const WithHover: Story = {
     template: `
       <nav class="zev-navbar">
         <div class="zev-navbar__container">
-          <h1 class="zev-navbar__title">ZEV Management</h1>
+          <h1 class="zev-navbar__title"><a href="#" class="zev-navbar__title-link">ZEV Management</a></h1>
           <ul class="zev-navbar__menu">
             <li><a href="#" class="zev-navbar__link">Upload</a></li>
             <li><a href="#" class="zev-navbar__link">Einheiten</a></li>

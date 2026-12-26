@@ -68,6 +68,11 @@ Das Hamburger-Menü enthält nur die generischen Einträge:
 | Sprachwahl DE/EN | `globe` | alle |
 | Logout | `log-out` | alle |
 
+Verhalten der Kopfzeile, das zum Grundgerüst gehört und in `Specs/Hamburgermenü.md` beschrieben ist:
+
+* Ein Klick neben dem geöffneten Menü schliesst es (`Specs/Hamburgermenü.md`, FR-3).
+* Der Titel samt Icon führt auf die Startseite (`Specs/Hamburgermenü.md`, FR-4).
+
 ### FR-5: Mitgelieferte Specs und Skills
 
 Das Grundgerüst-Repository enthält analog zu ZEV:

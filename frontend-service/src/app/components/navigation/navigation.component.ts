@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, OnDestroy, HostListener, HostBinding, ChangeDetectionStrategy } from '@angular/core';
+import { Component, OnInit, inject, OnDestroy, HostListener, ChangeDetectionStrategy, ElementRef, NgZone, ViewChild } from '@angular/core';
 import { Router, RouterModule, NavigationEnd } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { filter } from 'rxjs/operators';
@@ -60,6 +60,7 @@ export class NavigationComponent implements OnInit, OnDestroy {
   private readonly router = inject(Router);
   private routerSubscription: Subscription | null = null;
 
+  private readonly ngZone = inject(NgZone);
   private readonly authService = inject(AuthService);
   private readonly themeService = inject(ThemeService);
 
@@ -101,10 +102,43 @@ export class NavigationComponent implements OnInit, OnDestroy {
    */
   isAdminOpen = false;
 
+  @ViewChild('menue') private menue?: ElementRef<HTMLElement>;
+  @ViewChild('menueKnopf') private menueKnopf?: ElementRef<HTMLElement>;
+
   @HostListener('window:scroll')
   onWindowScroll(): void {
     this.isCompact = window.scrollY > 50;
   }
+
+  /**
+   * Ein Klick neben dem geoeffneten Menue schliesst es (Specs/Hamburgermenü.md, FR-3).
+   *
+   * <p>Ausgenommen sind das Menue selbst - seine Eintraege schliessen beim Klick selbst, "Admin"
+   * klappt nur auf - und der Hamburger-Knopf, der in `toggleMenu` umschaltet.
+   *
+   * <p><b>Wie im Kebab-Menue in der Capture-Phase und ausserhalb der Zone</b>, nicht als
+   * `@HostListener('document:click')`:
+   * <ul>
+   *   <li>Der Weg des Klicks (`composedPath`) steht beim Ausloesen fest. `contains(event.target)`
+   *       waere falsch, sobald das getroffene Element bis zum Dokument aus dem DOM verschwunden
+   *       ist - ein Icon zeichnet seine Linien bei jeder Aenderungserkennung neu, ein Klick genau
+   *       auf eine Linie von "Admin" haette das Menue geschlossen.</li>
+   *   <li>Ein `stopPropagation` unterwegs (Spaltengriff der Tabellen) haelt den Klick nicht auf.</li>
+   *   <li>Ausserhalb der Zone loest nicht jeder Klick in der Anwendung eine Aenderungserkennung
+   *       aus - nur der, der das Menue wirklich schliesst.</li>
+   * </ul>
+   */
+  private readonly beiDokumentKlick = (event: MouseEvent): void => {
+    if (!this.isMenuOpen) {
+      return;
+    }
+    const weg = event.composedPath();
+    if ((this.menue && weg.includes(this.menue.nativeElement))
+        || (this.menueKnopf && weg.includes(this.menueKnopf.nativeElement))) {
+      return;
+    }
+    this.ngZone.run(() => this.closeMenu());
+  };
 
   constructor(
     public translationService: TranslationService
@@ -121,6 +155,8 @@ export class NavigationComponent implements OnInit, OnDestroy {
     // setzeMenueBeiNavigation).
     this.setzeUntermenueFuer(this.router.url);
 
+    this.ngZone.runOutsideAngular(() => document.addEventListener('click', this.beiDokumentKlick, true));
+
     // Listen for route changes
     this.routerSubscription = this.router.events.pipe(
       filter(event => event instanceof NavigationEnd)
@@ -131,6 +167,7 @@ export class NavigationComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy() {
+    document.removeEventListener('click', this.beiDokumentKlick, true);
     if (this.routerSubscription) {
       this.routerSubscription.unsubscribe();
     }

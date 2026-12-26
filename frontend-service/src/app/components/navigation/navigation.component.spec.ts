@@ -1,5 +1,6 @@
 import { Component, signal, ChangeDetectionStrategy } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { Location } from '@angular/common';
 import { provideRouter, Router } from '@angular/router';
 import Keycloak from 'keycloak-js';
 import { of } from 'rxjs';
@@ -216,6 +217,181 @@ describe('NavigationComponent', () => {
       await router.navigateByUrl('/chart');
 
       expect(component.isMenuOpen).toBe(false);
+    });
+  });
+
+  /** Specs/Hamburgermenü.md, FR-3: Ein Klick neben dem geöffneten Menü schliesst es. */
+  describe('Klick neben dem Menü', () => {
+    const hamburger = (): HTMLButtonElement => el().querySelector('.zev-hamburger[aria-label="Menu"]')!;
+
+    it('should close the open menu on a click outside of it', async () => {
+      await baue(ALLE_ADMIN_PERMISSIONS);
+      hamburger().click();
+      expect(component.isMenuOpen).toBe(true);
+
+      // Irgendwo auf der Seite, ausserhalb der Navigation
+      document.body.click();
+      fixture.detectChanges();
+
+      expect(component.isMenuOpen).toBe(false);
+      expect(el().querySelector('.zev-navbar__menu--open')).toBeNull();
+    });
+
+    it('should close the open menu on a click in the navbar next to the menu', async () => {
+      await baue([]);
+      hamburger().click();
+      expect(component.isMenuOpen).toBe(true);
+
+      (el().querySelector('.zev-navbar__container') as HTMLElement).click();
+
+      expect(component.isMenuOpen).toBe(false);
+    });
+
+    it('should open the menu with the hamburger button, not close it right away', async () => {
+      await baue([]);
+
+      hamburger().click();
+      expect(component.isMenuOpen).toBe(true);
+
+      // Auch ein Klick auf einen Strich des Knopfs zählt zum Knopf
+      (hamburger().querySelector('.bar') as HTMLElement).click();
+      expect(component.isMenuOpen).toBe(false);
+    });
+
+    it('should keep the menu open on a click inside of it that does not navigate', async () => {
+      await baue(ALLE_ADMIN_PERMISSIONS);
+      hamburger().click();
+      fixture.detectChanges();
+
+      adminToggle()!.click();
+      (el().querySelector('.zev-navbar__menu') as HTMLElement).click();
+
+      expect(component.isMenuOpen).toBe(true);
+      expect(component.isAdminOpen).toBe(true);
+    });
+
+    it('should keep the menu open when the clicked element inside of it is replaced during the click', async () => {
+      // Wie ein Icon, das seine Linien bei der Änderungserkennung neu zeichnet: Das getroffene
+      // Element hängt nicht mehr im DOM, wenn der Klick beim Dokument ankommt.
+      await baue(ALLE_ADMIN_PERMISSIONS);
+      hamburger().click();
+      const linie = document.createElement('span');
+      adminToggle()!.appendChild(linie);
+      linie.addEventListener('click', () => linie.remove());
+
+      linie.click();
+
+      expect(linie.isConnected).toBe(false);
+      expect(component.isMenuOpen).toBe(true);
+    });
+
+    it('should close the menu even if the click is stopped on its way up', async () => {
+      // z.B. der Spaltengriff der Tabellen (column-resize.directive.ts) ruft stopPropagation
+      await baue([]);
+      hamburger().click();
+      const griff = document.createElement('span');
+      document.body.appendChild(griff);
+      griff.addEventListener('click', event => event.stopPropagation());
+
+      griff.click();
+      griff.remove();
+
+      expect(component.isMenuOpen).toBe(false);
+    });
+
+    it('should stop listening after destroy', async () => {
+      await baue([]);
+      hamburger().click();
+
+      fixture.destroy();
+      document.body.click();
+
+      expect(component.isMenuOpen).toBe(true);
+    });
+
+    it('should ignore clicks while the menu is closed', async () => {
+      await baue([]);
+
+      document.body.click();
+
+      expect(component.isMenuOpen).toBe(false);
+    });
+  });
+
+  /** Specs/Hamburgermenü.md, FR-4: Der Titel samt Icon führt auf die Startseite. */
+  describe('Titel', () => {
+    const hamburger = (): HTMLButtonElement => el().querySelector('.zev-hamburger[aria-label="Menu"]')!;
+    const titelLink = (): HTMLAnchorElement => el().querySelector('.zev-navbar__title a')!;
+
+    it('should wrap title text and icon in one link to the start page', async () => {
+      await baue([]);
+
+      expect(titelLink().getAttribute('href')).toBe('/startseite');
+      expect(titelLink().querySelector('app-icon')).not.toBeNull();
+      expect(titelLink().textContent).toContain('ZEV_MANAGEMENT');
+      // Der ganze Titel ist der Link: Neben ihm steht im h1 nichts
+      expect(el().querySelector('.zev-navbar__title')!.textContent!.trim()).toBe(titelLink().textContent!.trim());
+    });
+
+    it('should include the organization name in the link', async () => {
+      const keycloak = {
+        authenticated: true, realmAccess: { roles: [] }, resourceAccess: {},
+        tokenParsed: { organization: { nafam: { displayName: ['Mutachstrasse 13, Bern'] } } }
+      } as unknown as Keycloak;
+      await baue([], '/', keycloak);
+
+      expect(titelLink().textContent).toContain('Mutachstrasse 13, Bern');
+    });
+
+    it('should navigate to the start page on a click on the title', async () => {
+      await baue([]);
+      const router = TestBed.inject(Router);
+      await router.navigateByUrl('/statistik');
+
+      titelLink().click();
+      await fixture.whenStable();
+
+      // `router.url` ist in `baue` vorgegeben - die tatsächliche Adresse kennt `Location`.
+      expect(TestBed.inject(Location).path()).toBe('/startseite');
+    });
+
+    it('should leave the menu open after a click on the title from another page', async () => {
+      await baue([]);
+      await TestBed.inject(Router).navigateByUrl('/statistik');
+      hamburger().click();
+
+      titelLink().click();
+      await fixture.whenStable();
+
+      // Der Klick daneben schliesst (FR-3), die Navigation auf die Startseite öffnet wieder
+      expect(TestBed.inject(Location).path()).toBe('/startseite');
+      expect(component.isMenuOpen).toBe(true);
+    });
+
+    it('should just close the open menu on a click on the title on the start page itself', async () => {
+      await baue([]);
+      const router = TestBed.inject(Router);
+      await router.navigateByUrl('/statistik');
+      await router.navigateByUrl('/startseite');
+      expect(component.isMenuOpen).toBe(true);
+
+      titelLink().click();
+      await fixture.whenStable();
+
+      // Gleiche Adresse, keine Navigation: Es bleibt beim Schliessen
+      expect(component.isMenuOpen).toBe(false);
+    });
+
+    it('should navigate to the start page on a click on the icon', async () => {
+      await baue([]);
+      const router = TestBed.inject(Router);
+      await router.navigateByUrl('/statistik');
+
+      (titelLink().querySelector('app-icon') as HTMLElement).click();
+      await fixture.whenStable();
+
+      // `router.url` ist in `baue` vorgegeben - die tatsächliche Adresse kennt `Location`.
+      expect(TestBed.inject(Location).path()).toBe('/startseite');
     });
   });
 

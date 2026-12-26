@@ -248,3 +248,19 @@ Gleiche MCP-Server-Implementierung wie `zev-db`, nur mit DB `app` statt `zev`.
 8. **`design-system` Maven-Modul:** Enthält kein Java – der Parent-POM-Eintrag bleibt wie in ZEV (Design System wird via npm gebaut, nicht via Maven).
 9. **Spring Boot Admin `4.0.0-M1`:** Wird unverändert übernommen (keine neuere stabile Version verfügbar).
 10. **`frontend-service/src/assets/frontend-licenses.json`** wird in `.gitignore` eingetragen (generierte Datei).
+
+---
+
+## Nachtrag 26.12.2026 – Menü schliesst bei Klick daneben, Titel führt auf die Startseite
+
+Anforderungen und Akzeptanzkriterien stehen in `Specs/Hamburgermenü.md` (FR-3, FR-4), `Specs/Grundgerüst.md`
+verweist in FR-4 darauf – dort liegt die übrige Beschreibung des Menüs.
+
+| Bereich | Änderung |
+|---|---|
+| Navigation | `beiDokumentKlick`: Klick-Listener am Dokument in der Capture-Phase und ausserhalb der Zone (wie im Kebab-Menü), schliesst das offene Menü, ausser der Weg des Klicks (`composedPath`) führt durch Menü oder Hamburger-Knopf (`#menue`, `#menueKnopf`). Eine erste Fassung mit `@HostListener('document:click')` und `contains` schloss das Menü bei einem Klick genau auf eine Icon-Linie von „Admin“ (Vorlagen-Check) |
+| Titel | `<h1>` enthält einen Link `routerLink="/startseite"` um Icon, Titel und Organisation |
+| Design System | `.zev-navbar__title-link` in `navbar.css` (erbt Farbe und Schrift, Fokusrahmen); Showcase und Story zeigen den Titel als Link |
+| Tests | `navigation.component.spec.ts` (+14), E2E `tests/navigation.spec.ts` (2, nur lesend) |
+
+Keine Migration, keine neuen Texte.

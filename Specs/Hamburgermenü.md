@@ -30,6 +30,17 @@
 4. **Ausnahme:** Liegt die aktuelle Seite im Untermenü, ist es aufgeklappt – sonst wäre der aktive Eintrag nicht zu sehen. Ein Klick auf einen Untereintrag lässt „Admin“ deshalb offen.
 5. **Zugeklappte Einträge sind nicht erreichbar:** weder sichtbar noch per Tastatur fokussierbar.
 
+### FR-3: Schliessen durch Klick daneben
+1. Ist das Menü geöffnet, schliesst es ein Klick irgendwo ausserhalb des Menüs – auf den Seiteninhalt wie auf die übrige Kopfzeile, auch wenn das getroffene Element den Klick selbst abfängt (z.B. der Spaltengriff einer Tabelle).
+2. Ein Klick im Menü schliesst es dadurch nicht – gleich, ob er Text, Fläche oder ein Icon trifft: Die Einträge schliessen es beim Navigieren selbst, „Admin“ klappt nur auf bzw. zu (FR-2.3).
+3. Der Hamburger-Knopf schaltet wie bisher um – ein Klick öffnet das geschlossene und schliesst das offene Menü.
+4. Der Klick daneben wirkt zusätzlich wie gewohnt: Trifft er einen Link oder eine Schaltfläche, wird diese ausgelöst.
+
+### FR-4: Titel führt auf die Startseite
+1. Der Titel in der Kopfzeile – Icon, Name der Anwendung und, falls vorhanden, Name der Organisation – ist als Ganzes ein Link auf die Startseite (`/startseite`).
+2. Er sieht aus wie bisher (Farbe und Schrift des Titels, nicht unterstrichen) und ist per Tastatur erreichbar.
+3. Führt der Klick von einer anderen Seite auf die Startseite, steht das Menü danach offen – wie nach jeder Navigation dorthin (`Specs/Startseite.md`, FR-5.4). Auf der Startseite selbst navigiert der Klick nicht; ein offenes Menü schliesst er (FR-3).
+
 ### Datenmodell & Persistierung
 * n/a – reine Darstellung, der Aufklapp-Zustand wird nicht gespeichert.
 * **Multi-Tenancy (`org_id`):** n/a – keine Daten.
@@ -51,6 +62,7 @@ Die Untereinträge behalten ihre bestehenden Keys (`EINHEITEN_VERWALTUNG`, `SOLA
 
 ### Layout & Navigation
 * **Menüeintrag:** `frontend-service/src/app/components/navigation/navigation.component.html`
+* **Titel:** `.zev-navbar__title-link` (`navbar.css`) – Link im Aussehen des Titels.
 * **Design-System-Klassen:** Untermenü aus `design-system/src/components/navigation/navbar.css`: `.zev-navbar__submenu-toggle` (+ `--open`), `.zev-navbar__submenu-label`, `.zev-navbar__submenu-icon`, `.zev-navbar__submenu` (+ `--open`). Kein Komponenten-CSS.
 
 ## 3. Akzeptanzkriterien - Wann ist die Anforderung erfüllt? (testbar)
@@ -69,6 +81,17 @@ Die Untereinträge behalten ihre bestehenden Keys (`EINHEITEN_VERWALTUNG`, `SOLA
 * [x] Die Untereinträge navigieren über das Menü (E2E: systemmeldungen.spec.ts › Systemmeldungen - Seite und Filter › should be reachable from the menu and render the filter row; einstellungen.spec.ts › Einstellungen - Navigation and Display › should navigate to Einstellungen page and display form)
 * [x] Ein zugeklapptes Untermenü ist unsichtbar (`visibility: hidden`), seine Einträge also nicht fokussierbar (Nachweis: design-system/src/components/navigation/navbar.css:186-203, `.zev-navbar__submenu`)
 
+### Schliessen durch Klick daneben
+* [x] Ein Klick ausserhalb des geöffneten Menüs schliesst es – auf der Seite wie in der Kopfzeile neben dem Menü. (Test: navigation.component.spec.ts › NavigationComponent › Klick neben dem Menü › should close the open menu on a click outside of it; … › should close the open menu on a click in the navbar next to the menu; E2E: navigation.spec.ts › Navigation - Menü und Titel › should close the open menu on a click next to it)
+* [x] Ein Klick im Menü, der nicht navigiert (z.B. auf „Admin“), lässt es offen – auch wenn das getroffene Element während des Klicks ersetzt wird (Icon). (Test: navigation.component.spec.ts › NavigationComponent › Klick neben dem Menü › should keep the menu open on a click inside of it that does not navigate; … › should keep the menu open when the clicked element inside of it is replaced during the click)
+* [x] Der Klick daneben schliesst auch dann, wenn das getroffene Element ihn abfängt (`stopPropagation`). (Test: navigation.component.spec.ts › NavigationComponent › Klick neben dem Menü › should close the menu even if the click is stopped on its way up)
+* [x] Der Hamburger-Knopf öffnet das Menü weiterhin und schliesst es beim zweiten Klick; bei geschlossenem Menü bewirkt ein Klick daneben nichts. (Test: navigation.component.spec.ts › NavigationComponent › Klick neben dem Menü › should open the menu with the hamburger button, not close it right away; … › should ignore clicks while the menu is closed)
+
+### Titel
+* [x] Icon, Titel und Name der Organisation stehen zusammen in einem Link auf `/startseite`. (Test: navigation.component.spec.ts › NavigationComponent › Titel › should wrap title text and icon in one link to the start page; … › should include the organization name in the link)
+* [x] Ein Klick auf den Titel oder auf sein Icon führt von einer anderen Seite auf die Startseite. (Test: navigation.component.spec.ts › NavigationComponent › Titel › should navigate to the start page on a click on the title; … › should navigate to the start page on a click on the icon; E2E: navigation.spec.ts › Navigation - Menü und Titel › should lead to the start page via the title and via its icon)
+* [x] Nach dem Klick auf den Titel von einer anderen Seite steht das Menü offen; auf der Startseite selbst schliesst der Klick ein offenes Menü nur. (Test: navigation.component.spec.ts › NavigationComponent › Titel › should leave the menu open after a click on the title from another page; … › should just close the open menu on a click on the title on the start page itself)
+
 ## 4. Nicht-funktionale Anforderungen (NFR)
 
 ### NFR-1: Performance
@@ -85,11 +108,12 @@ Die Untereinträge behalten ihre bestehenden Keys (`EINHEITEN_VERWALTUNG`, `SOLA
 * Benutzer ohne jede der sechs Permissions → kein „Admin“ (theoretisch; `zev_user` hat `einheit:read` und `lizenzen:read`).
 * Aufruf einer Admin-Seite per URL oder Neuladen → Untermenü beim Öffnen des Menüs aufgeklappt (FR-2.4).
 * Klick auf die bereits aktive Seite ausserhalb von „Admin“ → keine Navigation; „Admin“ ist beim nächsten Öffnen des Menüs zugeklappt (FR-2.3).
+* Klick auf den Titel auf der Startseite → keine Navigation; ein offenes Menü schliesst (FR-4.3).
 * Rollen ändern sich in der Sitzung → wirkt erst nach erneutem Anmelden (Rollen stehen im Token, `PermissionDirective`).
 
 ## 6. Abhängigkeiten & betroffene Funktionalität
 * **Voraussetzungen:** Untermenü-Variante im Design System (`navbar.css`), `PermissionDirective`, Permissions der Routen in `app.routes.ts`.
-* **Betroffener Code:** `navigation.component.html/.ts`, `icons.ts` (Icon `tool`), `navbar.css`, E2E-Helfer `oeffneUntermenue`/`navigateViaMenu` in `tests/helpers.ts`.
+* **Betroffener Code:** `navigation.component.html/.ts` (Untermenü; `beiDokumentKlick` für FR-3; Titel-Link für FR-4), `icons.ts` (Icon `tool`), `navbar.css` (Untermenü, `.zev-navbar__title-link`), E2E-Helfer `oeffneUntermenue`/`navigateViaMenu` in `tests/helpers.ts`, E2E `tests/navigation.spec.ts`.
 * **Datenmigration:** keine.
 
 ## 7. Abgrenzung / Out of Scope
