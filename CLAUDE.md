@@ -28,12 +28,12 @@ Beschreibung und Grenzen: `docs/Harness.md`.
   und nennt die nächste freie Nummer. Die Prüfung über den `zev-db`-MCP-Server bleibt nötig — eine
   noch nicht committete Migration kann lokal schon ausgeführt sein.
 - **Stop** (`stop-verify.mjs`): baut am Ende jedes Zugs die Module mit uncommitteten Änderungen
-  (`node scripts/verify.mjs`, ohne Unit-Tests): Kompilieren, ArchUnit im Backend, ESLint im Frontend. Rot heisst: beheben oder dem User erklären.
+  (`node scripts/verify.mjs`, ohne Unit-Tests): Kompilieren, ArchUnit im Backend, ESLint im Frontend, Nachweise geänderter Umsetzungspläne (`scripts/plan-check.mjs`). Rot heisst: beheben oder dem User erklären.
 
 Dazu fragt Claude Code vor `git commit`, `git push` und `docker compose up/down/build` nach
 (`permissions.ask` in `.claude/settings.json`).
 
-Von Hand: `node scripts/verify.mjs [changed|backend|admin|frontend|ds|all] [--tests]`.
+Von Hand: `node scripts/verify.mjs [changed|backend|admin|frontend|ds|plans|all] [--tests]`.
 
 ## Project Overview
 

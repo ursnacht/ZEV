@@ -18,6 +18,7 @@ durchsetzen**, statt sie nur als Text zu beschreiben. Übernommen aus dem Projek
 | Komponente | Datei | Wirkung |
 |------------|-------|---------|
 | Verifikation | `scripts/verify.mjs` | Baut und prüft geänderte Module; eine Prüfung für Mensch, Agent und Hooks |
+| Plan-Prüfung | `scripts/plan-check.mjs` | Prüft, ob als erledigt markierte Phasen eines Umsetzungsplans im Code stehen (Spalte „Nachweis“) |
 | Hooks | `.claude/hooks/*.mjs` | Git-Stand zum Sitzungsbeginn, Migrations-Guard, Build-Prüfung am Ende jedes Zugs |
 | Backend-Regeln | `backend-service/src/test/java/ch/nacht/architecture/ProjektKonventionen.java` | ArchUnit-Regeln für Services (Transaktion, Mandantenfilter) |
 | Frontend-Regeln | `frontend-service/eslint.config.mjs` | ESLint-Regeln für Templates, `subscribe` und Fehleranzeige |
@@ -43,9 +44,28 @@ node scripts/verify.mjs all --tests      # alles
 | `backend` | `backend-service/**`, Root-`pom.xml` | `mvn compile`; ArchUnit (`ArchitectureTest*`, `ProjektKonventionenTest`, siehe `docs/archunit-tests.md`); mit `--tests` alle Unit-Tests |
 | `admin` | `admin-service/**`, Root-`pom.xml` | `mvn compile` |
 | `frontend` | `frontend-service/src/**`, `package.json`, `angular.json`, `tsconfig*`, `eslint.config*` | `npm run lint`; `ng build --configuration=development`; mit `--tests` Vitest |
+| `plans` | `Specs/*_Umsetzungsplan.md` | `scripts/plan-check.mjs`: Jede als `[x]` markierte Phase mit Nachweis muss im Code stehen. Bei `changed` nur die geänderten Pläne, bei `all`/`plans` alle |
 
-Änderungen ausserhalb dieser Pfade (Specs, Doku, `frontend-service/tests/`, Compose-Dateien) lösen
-keine Prüfung aus.
+Änderungen ausserhalb dieser Pfade (übrige Specs, Doku, `frontend-service/tests/`, Compose-Dateien)
+lösen keine Prüfung aus.
+
+### `scripts/plan-check.mjs` – Nachweise im Umsetzungsplan
+
+```
+node scripts/plan-check.mjs Startseite     # ein Plan (Feature-Name oder Pfad)
+node scripts/plan-check.mjs --all          # alle Pläne
+```
+
+Phasen-Tabellen mit der Spalte „Nachweis“ (`| Status | Phase | Beschreibung | Nachweis |`) tragen je
+Phase prüfbare Einträge: `datei:<pfad>`, `grep:<pfad>:<regex>`, `fehlt:<pfad>:<regex>`,
+`test:<pfad>:<testname>`, `manuell:<text>` (Format und Beispiele: `.claude/commands/1_umsetzungsplan.md`).
+Ein `[x]`, dessen Nachweis nicht erfüllt ist, ist ein `FEHLER` (Exit 1) – der Plan behauptet etwas, das
+nicht im Code steht.
+
+**Nur für Neues:** Die Spalte gilt für neue Pläne und neue Nachträge (seit 27.12.2026). Die bestehenden
+Pläne haben sie nicht und werden nicht nachgerüstet; `plan-check` meldet sie als „nicht prüfbar“
+(`WARNUNG`), nie als Fehler. Der Schutz wächst also mit den Änderungen, statt einmalig rund fünfzig
+Pläne umzuschreiben.
 
 **Ausgabe:** eine Zeile pro Schritt (`OK`/`FAIL` mit Dauer). Bei `FAIL` nur die relevanten Zeilen
 (Maven `[ERROR]`, TypeScript `TSxxxx` mit Dateiposition, ArchUnit-Verletzungen, ESLint mit Datei:Zeile,
@@ -155,9 +175,8 @@ und der Befehl zum Reproduzieren. Der erste Fehler stoppt den Lauf. Exit-Code 1 
 
 | Dort | Hier |
 |------|------|
-| `verify.mjs` mit Modul `plans` (`scripts/plan-check.mjs`, Spalte „Nachweis“ im Umsetzungsplan) | entfällt — die Umsetzungspläne tragen keine Nachweis-Spalte |
+| Spalte „Nachweis“ in jedem Umsetzungsplan (`plan-check`) | nur in neuen Plänen und Nachträgen (seit 27.12.2026); ältere Pläne gelten als nicht prüfbar |
 | Regeln „`@PreAuthorize` auf Klassen-Ebene" und „kein `@PreAuthorize` auf Methoden" | nicht übernommen — ZEV autorisiert permission-basiert, oft je Methode; `ArchitectureTest` prüft bereits „Klasse **oder** jede Mapping-Methode" |
 | `enableOrgFilter()` als **allererster** Aufruf der Methode | **vor dem ersten Repository-Zugriff** — in ZEV stehen davor oft die Feature-Flag-Prüfung oder `getCurrentOrgId()` |
 | `settings.json` mit `permissions.ask` auch für `git stash`, `git reset --hard` und `kcadm`, dazu `allow` für `verify.mjs` | `ask` nur für Commit, Push und Docker; persönliche Freigaben bleiben in `.claude/settings.local.json` |
-| `/7` ruft `plan-check` auf | `/7` ruft `verify.mjs` auf (kein Plan-Check in ZEV) |
 | Doku unter `etc/Harness.md` | `docs/Harness.md` |

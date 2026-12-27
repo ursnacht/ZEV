@@ -23,7 +23,7 @@ if (branch === 'HEAD') {
 } else if (branch !== defaultBranch && !/^(feature|fix|bugfix|chore)\//.test(branch)) {
   lines.push(`WARNUNG: \`${branch}\` ist weder der Default-Branch \`${defaultBranch}\` noch ein Feature-Branch. Vor Änderungen beim User nachfragen.`);
 }
-lines.push('Verifikation: `node scripts/verify.mjs [changed|backend|admin|frontend|ds|all] [--tests]`.');
+lines.push('Verifikation: `node scripts/verify.mjs [changed|backend|admin|frontend|ds|plans|all] [--tests]`.');
 
 process.stdout.write(JSON.stringify({
   hookSpecificOutput: { hookEventName: 'SessionStart', additionalContext: lines.join('\n') },

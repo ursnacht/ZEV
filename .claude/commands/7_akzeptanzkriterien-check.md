@@ -39,6 +39,10 @@ Leitplanken: nicht committen/stagen/pushen, Umgebung nicht veraendern (Docker/Ke
 ## Vorgehen
 
 ### Phase 1: Akzeptanzkriterien extrahieren
+0. Führe `node scripts/plan-check.mjs [Feature-Name]` aus (falls es einen Umsetzungsplan gibt). Jede
+   `FEHLER`-Phase (abgehakt, aber nicht im Code) gehört als **Zusätzlicher Befund** in den Bericht;
+   Kriterien, die von dieser Phase abhängen, können nicht `[x]` werden. `WARNUNG` (Phasen ohne
+   Nachweis, ältere Pläne) ist kein Befund.
 1. Lies die Anforderungen `Specs/[Feature-Name].md`
 2. Extrahiere alle Akzeptanzkriterien (Zeilen mit `[ ]` oder `[x]` im Abschnitt "Akzeptanzkriterien")
 3. Extrahiere zusätzlich prüfbare Anforderungen aus:

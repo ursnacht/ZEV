@@ -36,7 +36,10 @@ der aktuelle Stand war nur noch mit der ganzen Geschichte zu lesen. Aufräumen v
   oder Unternummer (`FR-5b`).
 * **Kein Umsetzungsstand im Fliesstext** – kein „umgesetzt", „Stand …", „fehlt noch". Die Spec
   beschreibt das Soll; den Stand zeigen die Checkboxen und der Umsetzungsplan.
-* Der **Umsetzungsplan** bleibt ein Protokoll: Dort ist ein datierter Nachtrag richtig.
+* Der **Umsetzungsplan** bleibt ein Protokoll: Dort ist ein datierter Nachtrag richtig. Der Nachtrag
+  listet die Änderungen als Phasen-Tabelle mit der Spalte „Nachweis“ (`| Status | Phase | Beschreibung | Nachweis |`,
+  Format: `/1_umsetzungsplan`), damit `node scripts/plan-check.mjs [Feature-Name]` ihn prüfen kann – es
+  läuft im Stop-Hook mit. Beim kurzen Weg genügt eine Zeile.
 5. **Setze die neuen Anforderungen um** gemäss den Vorgaben in `Specs/generell.md`.
     - **Design System zuerst prüfen** (siehe Block unten) – kein UI-CSS ohne diese Prüfung.
 6. **Kompiliere und teste** – Frontend-Build und betroffene Unit-Tests müssen grün sein (Befehle: `.claude/commands/2_umsetzung.md`, Abschnitt „Validierung").

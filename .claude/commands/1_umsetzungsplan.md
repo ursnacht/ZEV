@@ -26,25 +26,45 @@ Erstelle einen detaillierten Umsetzungsplan für eine Spezifikation.
 * Der Umsetzungsplan enthält folgende Kapitel:
     - **Zusammenfassung:** 2-3 Sätze: Was wird implementiert und warum
     - **Betroffene Komponenten:** Liste aller zu ändernden/erstellenden Dateien
-    - **Phasen-Tabelle:** Mit Spalten für Status, Phase, Beschreibung
+    - **Phasen-Tabelle:** Mit Spalten für Status, Phase, Beschreibung, Nachweis
     - **Validierungen:** Validierungsregeln (FE/BE) — aus der Spec-Tabelle «Validierungen» übernommen
     - **Offene Punkte / Annahmen:** inkl. der in Abschnitt 8 der Spec beantworteten Fragen (` --> `)
 
 ### Phasen-Tabelle Format
 
 ```markdown
-| Status | Phase                   | Beschreibung                                                                                   |
-|--------|-------------------------|------------------------------------------------------------------------------------------------|
-|  [ ]   | 1. DB-Migration         | Flyway-Migration für neue Tabelle                                                              |
-|  [ ]   | 2. Backend-Entity       | Entity und Repository erstellen                                                                |
-|  [ ]   | 3. Backend-Service      | Service-Logik implementieren                                                                   |
-|  [ ]   | 4. Backend-Controller   | REST-Endpunkte erstellen                                                                       |
-|  [ ]   | 5. Frontend-Service     | Angular-Service für API-Calls                                                                  |
-|  [ ]   | 6. Frontend Komponenten | Model, Service und Komponenten erstellen                                                       |
-|  [ ]   | 7. Routing              | Änderung in: `frontend-service/src/app/app.routes.ts`                                          |
-|  [ ]   | 8. Navigation           | Änderung in: `frontend-service/src/app/components/navigation/navigation.component.html`        |
-|  [ ]   | 9. Übersetzungen        | Datei: `backend-service/src/main/resources/db/migration/V[XX]__Add_[Feature]_Translations.sql` |
+| Status | Phase                   | Beschreibung                                                                                   | Nachweis |
+|--------|-------------------------|------------------------------------------------------------------------------------------------|----------|
+|  [ ]   | 1. DB-Migration         | Flyway-Migration für neue Tabelle                                                              | `datei:backend-service/src/main/resources/db/migration/V*__Create_Raum_Table.sql` |
+|  [ ]   | 2. Backend-Entity       | Entity und Repository erstellen                                                                | `datei:backend-service/src/main/java/ch/nacht/entity/Raum.java` `grep:backend-service/src/main/java/ch/nacht/entity/Raum.java:@Filter\(name = "orgFilter"` |
+|  [ ]   | 3. Backend-Service      | Service-Logik implementieren                                                                   | `datei:backend-service/src/main/java/ch/nacht/service/RaumService.java` |
+|  [ ]   | 4. Backend-Controller   | REST-Endpunkte erstellen                                                                       | `grep:backend-service/src/main/java/ch/nacht/controller/RaumController.java:@RequestMapping\("/api/raeume"\)` |
+|  [ ]   | 5. Frontend-Service     | Angular-Service für API-Calls                                                                  | `datei:frontend-service/src/app/services/raum.service.ts` |
+|  [ ]   | 6. Frontend Komponenten | Model, Service und Komponenten erstellen                                                       | `datei:frontend-service/src/app/components/raum-list/raum-list.component.ts` |
+|  [ ]   | 7. Routing              | Änderung in: `frontend-service/src/app/app.routes.ts`                                          | `grep:frontend-service/src/app/app.routes.ts:path: 'raeume'` |
+|  [ ]   | 8. Navigation           | Änderung in: `frontend-service/src/app/components/navigation/navigation.component.html`        | `grep:frontend-service/src/app/components/navigation/navigation.component.html:routerLink="/raeume"` |
+|  [ ]   | 9. Übersetzungen        | Datei: `backend-service/src/main/resources/db/migration/V[XX]__Add_[Feature]_Translations.sql` | `grep:backend-service/src/main/resources/db/migration/V*__Add_Raum_Translations.sql:'RAEUME'` |
 ```
+
+#### Spalte „Nachweis“ (Pflicht für neue Pläne und neue Nachträge)
+Jede Phase bekommt mindestens einen maschinell prüfbaren Nachweis, damit ein `[x]` nachprüfbar ist
+(`node scripts/plan-check.mjs [Feature-Name]`; läuft auch in `scripts/verify.mjs` und im Stop-Hook).
+Einträge in Backticks, mehrere durch Leerzeichen getrennt:
+
+| Nachweis | Erfüllt, wenn |
+|----------|---------------|
+| `datei:<pfad>` | Datei oder Verzeichnis existiert |
+| `grep:<pfad>:<regex>` | Regex (JavaScript) steht in der Datei |
+| `fehlt:<pfad>:<regex>` | Regex steht **nicht** in der Datei (z.B. entfernter Workaround) |
+| `test:<pfad>:<testname>` | Testname steht in der Testdatei (gefüllt von `/3`–`/5`) |
+| `manuell:<text>` | nicht maschinell prüfbar (z.B. Abnahme durch den User) – sparsam verwenden |
+
+* Pfade relativ zum Repository, `*`/`**` erlaubt; `|` in Regex als `\|` schreiben.
+* Nachweise prüfen das **Ergebnis** der Phase (Datei, Annotation, Route, Key) – nicht die Tätigkeit.
+* Flyway-Nummern erst bei der Umsetzung festlegen; im Plan `V*__…` als Glob verwenden, wenn die Nummer noch offen ist.
+* **Bestehende Pläne** (vor dem 27.12.2026) haben die Spalte nicht und werden nicht nachgerüstet:
+  `plan-check` meldet sie als „nicht prüfbar“, nie als Fehler. Ein neuer Nachtrag in einem solchen Plan
+  bekommt eine eigene Phasen-Tabelle mit der Spalte.
 
 #### Hinweise
 * Phasen so granular gestalten, dass sie einzeln umsetzbar sind

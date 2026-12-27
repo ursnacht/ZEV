@@ -16,7 +16,7 @@ import { pathToFileURL } from 'node:url';
 
 const root = process.env.CLAUDE_PROJECT_DIR || process.cwd();
 const input = JSON.parse(readFileSync(0, 'utf8') || '{}');
-const { changedFiles, modulesFor, verify, format } = await import(pathToFileURL(join(root, 'scripts', 'verify.mjs')).href);
+const { changedFiles, modulesFor, planFilesOf, verify, format } = await import(pathToFileURL(join(root, 'scripts', 'verify.mjs')).href);
 
 const files = changedFiles();
 const modules = modulesFor(files);
@@ -36,7 +36,7 @@ try { cache = JSON.parse(readFileSync(cacheFile, 'utf8')); } catch { /* kein Cac
 
 if (cache.fingerprint === fingerprint && cache.ok) process.exit(0);
 
-const results = await verify(modules, false);
+const results = await verify(modules, false, { planFiles: planFilesOf(files) });
 const ok = results.every(r => r.ok);
 try { writeFileSync(cacheFile, JSON.stringify({ fingerprint, ok, modules, at: new Date().toISOString() })); } catch { /* egal */ }
 if (ok) process.exit(0);

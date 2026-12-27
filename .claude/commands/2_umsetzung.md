@@ -9,10 +9,15 @@ Setze einen Umsetzungsplan schrittweise um.
 
 ## Vorgehen
 1. **Lies den Umsetzungsplan** `Specs/[Feature-Name]_Umsetzungsplan.md` – verstehe alle Phasen und deren Status
-2. **Identifiziere nächste Phase** - Finde die erste Phase mit `[ ]` (nicht erledigt)
+   und führe `node scripts/plan-check.mjs [Feature-Name]` aus. **Einem `[x]` nur trauen, wenn plan-check es bestätigt:**
+   `FEHLER` heisst „abgehakt, aber nicht im Code“ → Phase als offen behandeln und dem User melden;
+   `WARNUNG` (ohne Nachweis, z.B. ältere Pläne) → Code stichprobenartig prüfen, bevor du darauf aufbaust.
+2. **Identifiziere nächste Phase** - Finde die erste Phase mit `[ ]` (oder mit `FEHLER` aus Schritt 1)
 3. **Implementiere die Phase** - Setze die beschriebenen Änderungen um (Patterns unten beachten!)
 4. **Kompiliere und prüfe** - Stelle sicher, dass der Code kompiliert (siehe Validierung)
-5. **Aktualisiere den Status** - Markiere die Phase mit `[x]` als erledigt
+5. **Aktualisiere den Status** - Markiere die Phase mit `[x]` als erledigt. Hat die Tabelle die Spalte
+   „Nachweis“ und fehlt der Eintrag, ergänze ihn (Format siehe `/1_umsetzungsplan`). Danach muss
+   `node scripts/plan-check.mjs [Feature-Name]` die Phase als `OK` melden – sonst ist sie nicht erledigt.
 6. **Wiederhole** - Fahre mit der nächsten Phase fort
 7. **Abschluss** - Im Schlussbericht die nächsten Schritte nennen: Tests mit `/3`–`/5` (tragen die
    Test-Verweise in die Spec ein), danach **vor dem Commit** `/7_akzeptanzkriterien-check` (erst

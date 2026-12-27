@@ -8,7 +8,7 @@
  *   node scripts/verify.mjs backend frontend --tests
  *   node scripts/verify.mjs all --tests
  *
- * Module: backend, admin, frontend, ds (design-system), all, changed
+ * Module: backend, admin, frontend, ds (design-system), plans (Umsetzungspläne), all, changed
  * Ausgabe: eine Zeile pro Schritt; bei Fehlern nur die relevanten Zeilen. Exit-Code 1 bei Fehler.
  */
 import { spawnSync } from 'node:child_process';
@@ -21,7 +21,7 @@ const MAX_ERROR_LINES = 40;
 const args = process.argv.slice(2);
 const withTests = args.includes('--tests');
 const requested = args.filter(a => !a.startsWith('--'));
-const ALL = ['ds', 'backend', 'admin', 'frontend'];
+const ALL = ['ds', 'backend', 'admin', 'frontend', 'plans'];
 
 function run(cmd, cwd) {
   const res = spawnSync(cmd, {
@@ -48,8 +48,14 @@ export function modulesFor(files) {
     else if (f.startsWith('admin-service/')) mods.add('admin');
     else if (f.startsWith('design-system/src/') || f === 'design-system/package.json') { mods.add('ds'); mods.add('frontend'); }
     else if (f.startsWith('frontend-service/src/') || /^frontend-service\/(package\.json|angular\.json|tsconfig|eslint\.config)/.test(f)) mods.add('frontend');
+    else if (/^Specs\/.+_Umsetzungsplan\.md$/.test(f)) mods.add('plans');
   }
   return ALL.filter(m => mods.has(m));
+}
+
+/** Geänderte Umsetzungspläne (für den Schritt „plans“ bei `changed`). */
+export function planFilesOf(files) {
+  return files.filter(f => /^Specs\/.+_Umsetzungsplan\.md$/.test(f));
 }
 
 const STEPS = {
@@ -70,7 +76,19 @@ const STEPS = {
     { name: 'frontend build', cwd: 'frontend-service', cmd: 'npx ng build --configuration=development' },
     { name: 'frontend unit-tests', cwd: 'frontend-service', cmd: 'npm test -- --watch=false', tests: true },
   ],
+  // Umsetzungspläne: [x] nur mit erfülltem Nachweis (scripts/plan-check.mjs), läuft im Prozess. Phasen ohne
+  // Nachweis (ältere Pläne) sind nicht prüfbar und bleiben grün.
+  plans: [{ name: 'umsetzungspläne (plan-check)', cwd: '.', cmd: 'node scripts/plan-check.mjs', plancheck: true }],
 };
+
+async function runPlanCheck(files) {
+  const { checkPlan, format: formatPlan } = await import('./plan-check.mjs');
+  const { readdirSync } = await import('node:fs');
+  const liste = files ?? readdirSync(join(ROOT, 'Specs')).filter(f => f.endsWith('_Umsetzungsplan.md')).map(f => `Specs/${f}`);
+  const berichte = liste.map(f => checkPlan(join(ROOT, f)));
+  const fehler = berichte.flatMap(b => b.phasen.filter(p => p.stufe === 'FEHLER').length ? [formatPlan(b)] : []);
+  return { ok: fehler.length === 0, out: fehler.join('\n'), files: liste };
+}
 
 /** Filtert die Ausgabe auf Fehlerzeilen (Maven, TypeScript/Angular, Vitest). */
 function errorLines(out) {
@@ -97,13 +115,21 @@ function errorLines(out) {
   return (relevant.length ? relevant : lines.filter(Boolean).slice(-MAX_ERROR_LINES)).slice(0, MAX_ERROR_LINES);
 }
 
-export async function verify(modules, tests) {
+export async function verify(modules, tests, { planFiles = null } = {}) {
   const results = [];
   for (const m of modules) {
     for (const step of STEPS[m]) {
       if (step.tests && !tests) continue;
       if (step.withoutTestsOnly && tests) continue;
       const start = Date.now();
+      if (step.plancheck) {
+        const r = await runPlanCheck(planFiles);
+        const secs = Math.round((Date.now() - start) / 1000);
+        const cmd = `node scripts/plan-check.mjs ${r.files.length > 5 ? '--all' : r.files.map(f => `"${f}"`).join(' ')}`;
+        results.push({ name: step.name, ok: r.ok, secs, errors: r.out ? r.out.split('\n') : [], cmd, cwd: '.' });
+        if (!r.ok) return results;
+        continue;
+      }
       const { ok, out } = run(step.cmd, step.cwd);
       const secs = Math.round((Date.now() - start) / 1000);
       results.push({ name: step.name, ok, secs, errors: ok ? [] : errorLines(out), cmd: step.cmd, cwd: step.cwd });
@@ -122,8 +148,11 @@ export function format(results) {
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   let modules;
+  let planFiles = null; // null = alle Pläne
   if (requested.length === 0 || requested.includes('changed')) {
-    modules = modulesFor(changedFiles());
+    const files = changedFiles();
+    modules = modulesFor(files);
+    planFiles = planFilesOf(files);
   } else if (requested.includes('all')) modules = ALL;
   else modules = ALL.filter(m => requested.includes(m));
 
@@ -132,7 +161,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
     process.exit(0);
   }
   console.log(`verify: ${modules.join(', ')}${withTests ? ' (inkl. Unit-Tests)' : ''}`);
-  const results = await verify(modules, withTests);
+  const results = await verify(modules, withTests, { planFiles });
   console.log(format(results));
   process.exit(results.every(r => r.ok) ? 0 : 1);
 }
