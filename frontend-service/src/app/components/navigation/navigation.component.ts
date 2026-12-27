@@ -177,8 +177,8 @@ export class NavigationComponent implements OnInit, OnDestroy {
    * Klappt auf der Startseite das Menue auf - aber <b>nicht</b> beim Laden der Seite - und auf
    * jeder anderen Seite zu.
    *
-   * <p>Auf der Startseite soll das Menue offen sein: Sie hat nichts als den Weg weiter
-   * (`Specs/Startseite_Umsetzungsplan.md`). Beim <b>Neuladen</b> stoert das jedoch - man will die
+   * <p>Auf der Startseite soll das Menue offen sein: Es gibt dort den Ueberblick ueber die
+   * verfuegbaren Funktionen (`Specs/Startseite.md`, FR-1.3 und FR-5.4). Beim <b>Neuladen</b> stoert das jedoch - man will die
    * Seite sehen, nicht ein Menue wegklicken, und vor allem verschwindet es beim Reload nicht,
    * sondern kommt zurueck.
    *

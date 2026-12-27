@@ -1,12 +1,11 @@
 import { Component, OnInit, ChangeDetectionStrategy, VERSION, inject } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import Keycloak from 'keycloak-js';
 import { TranslatePipe } from '../../pipes/translate.pipe';
 import { IconComponent } from '../icon/icon.component';
 import { VersionService } from '../../services/version.service';
 import { FeatureFlagService } from '../../services/feature-flag.service';
 import { grantedRolesAus, hasAnyPermission } from '../../utils/permissions';
-import { routes } from '../../app.routes';
 
 /** Eine Kachel der Startseite: Ziel, Beschriftung (Translation-Key) und Icon. */
 export interface Kachel {
@@ -20,7 +19,8 @@ export interface Kachel {
  * sind die des Menüeintrags mit gleichem Ziel (`navigation.component.html`).
  *
  * <p>Permission und Feature-Flag stehen bewusst **nicht** hier: Sie werden aus der Route gelesen
- * (`app.routes.ts`), damit Kachel und `AuthGuard`/`FeatureFlagGuard` nie unterschiedlich entscheiden.
+ * (Konfiguration des Routers), damit Kachel und `AuthGuard`/`FeatureFlagGuard` nie unterschiedlich
+ * entscheiden.
  */
 export const STARTSEITE_KACHELN: Kachel[] = [
   { route: '/einspeisesteuerung', key: 'EINSPEISESTEUERUNG', icon: 'zap' },
@@ -49,6 +49,12 @@ export class StartseiteComponent implements OnInit {
 
   private readonly keycloak = inject(Keycloak);
   private readonly featureFlagService = inject(FeatureFlagService);
+  /**
+   * Die Routen kommen vom Router, nicht per Import aus `app.routes.ts`: Jene Datei importiert diese
+   * Komponente - ein Import zurück wäre ein Kreis, und je nach Ladereihenfolge stünde in der Route
+   * `component: undefined`.
+   */
+  private readonly router = inject(Router);
 
   constructor(private versionService: VersionService) {}
 
@@ -60,7 +66,7 @@ export class StartseiteComponent implements OnInit {
   get kacheln(): Kachel[] {
     const rollen = grantedRolesAus(this.keycloak);
     return STARTSEITE_KACHELN.filter(kachel => {
-      const route = routes.find(r => r.path === kachel.route.replace(/^\//, ''));
+      const route = this.router.config.find(r => r.path === kachel.route.replace(/^\//, ''));
       if (!route) {
         return false;
       }

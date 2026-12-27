@@ -3,20 +3,23 @@
 ## 1. Ziel & Kontext - Warum wird das Feature benötigt?
 * **Was soll erreicht werden:** Es soll eine neue Startseite erstellt werden. Nach dem Login wird dem Benutzer diese Seite angezeigt. 
 * **Warum machen wir das:** Professionalität und User Experience wird erhöht.
-* **Aktueller Stand:** Aktuell wird die Seite /chart angezeigt
+* **Ausgangslage:** Vor der Startseite zeigte das System nach dem Login die Messwerte-Grafik (`/chart`).
 
 ## 2. Funktionale Anforderungen (FR) - Was soll das System tun?
 ### FR-1: Ablauf / Flow
 1. User loggt sich ein.
-2. Das System zeigt die neue Startseite mit geöffneter Navigation an.
+2. Das System zeigt die Startseite: Die Root-URL `/` leitet auf `/startseite`.
+3. Das Hamburger-Menü ist dabei zu. Es steht offen, wenn der Benutzer später aus der Anwendung auf die Startseite navigiert (FR-5.4).
+   > Beim Laden bleibt es zu, damit ein Reload die Seite zeigt und nicht ein Menü, das man jedes Mal wegklicken muss.
 
 ### FR-2: Persistierung
 * -
 
 ### FR-3: Layout
 * Das Bild `assets/vZEV.png` wird auf der Startseite angezeigt.
+* Darunter steht die Begrüssung: Titel (`<h1>`) mit Sonnen-Icon und dem Text `WILLKOMMEN_ZEV` («Willkommen bei ZEV Management» / «Welcome to ZEV Management»), darunter die Beschreibung `STARTSEITE_BESCHREIBUNG` («Verwalten Sie Ihre Solarstrom-Gemeinschaft effizient und fair.» / «Manage your solar energy community efficiently and fairly.»).
 
-### FR-4: Versions- und Build-Anzeige (Erweiterung)
+### FR-4: Versions- und Build-Anzeige
 1. **Datenbank-Version:** Unten auf der Startseite wird die höchste erfolgreich ausgeführte Flyway-Schema-Version angezeigt (z.B. „Datenbank-Version: V83").
    * Quelle: `zev.flyway_schema_history` (höchste Version mit `success = true`, ermittelt über `installed_rank`).
    * Backend: `GET /api/version` (`VersionController`, `@PreAuthorize("isAuthenticated()")` – Startseite ist rollenunabhängig sichtbar); `VersionService` liest die Tabelle read-only via `JdbcTemplate` (bewusste Abweichung vom Repository-Pattern: Flyway-interne Tabelle, keine JPA-Entity; kein `orgFilter` – die Version gilt installationsweit).
@@ -54,10 +57,16 @@
 6. Die Kachel ist ein Baustein des Design Systems (`.zev-tile-grid`, `.zev-tile`, `.zev-tile__label` in `design-system/src/components/tile/tile.css`), mit Demo im Design-System-Showcase.
 
 ## 3. Akzeptanzkriterien - Wann ist die Anforderung erfüllt? (testbar)
-* [ ] Dem Benutzer wird nach dem Login die neue Startseite angezeigt.
-* [ ] Die Navigation ist bereits aufgeklappt.
-* [ ] Unten auf der Startseite wird die höchste Flyway-Schema-Version angezeigt (Format `V<nn>`).
-* [ ] Neben der Version wird das Build-Datum des Backends angezeigt (`dd.MM.yyyy HH:mm`), sofern das Jar über das Spring-Boot-Plugin gebaut wurde.
+* [x] Nach dem Login zeigt das System die Startseite: `/` leitet auf `/startseite`, und die Seite verlangt keine Permission.
+      (Test: startseite.component.spec.ts › StartseiteComponent › should be the target of the root URL and open to every role; E2E: startseite.spec.ts › Startseite - Kachel-Navigation › should show the tiles Messwerte-Grafik and Statistik and open Statistik via its tile)
+* [x] Beim Laden der Startseite ist das Hamburger-Menü zu; nach einer späteren Navigation auf die Startseite steht es offen.
+      (Test: navigation.component.spec.ts › NavigationComponent › Hauptmenü bei Navigation › should stay closed on the first navigation (page load); … › should open on a later navigation to the start page)
+* [x] Die Startseite zeigt das Bild `assets/vZEV.png` und die Begrüssung mit Sonnen-Icon, Titel und Beschreibung.
+      (Test: startseite.component.spec.ts › StartseiteComponent › should show the image and the greeting with sun icon, title and description; Nachweis Texte DE/EN: V43__Add_Startseite_Translations.sql)
+* [x] Unten auf der Startseite wird die höchste Flyway-Schema-Version angezeigt (Format `V<nn>`).
+      (Test: VersionServiceTest#getSchemaVersion_HoechsteVersion_ReturnsVersion; VersionServiceTest#getSchemaVersion_FragtDieZuletztErfolgreichInstallierteVersionAb; startseite.component.spec.ts › StartseiteComponent › should show all four parts in order, separated by a middle dot; startseite.component.spec.ts › StartseiteComponent › Kachel-Navigation (FR-5) › should show the tiles Einspeisesteuerung, Messwerte-Grafik and Statistik in this order below the greeting)
+* [x] Neben der Version wird das Build-Datum des Backends angezeigt (`dd.MM.yyyy HH:mm`), sofern das Jar über das Spring-Boot-Plugin gebaut wurde.
+      (Test: VersionServiceTest#getBuildTime_MitBuildInfo_SchweizerFormatInOrtszeit; VersionServiceTest#getBuildTime_OhneBuildInfo_ReturnsNull; startseite.component.spec.ts › StartseiteComponent › should show all four parts in order, separated by a middle dot)
 * [x] Die Zeile zeigt zusätzlich die Spring-Boot-Version des Backends (`Spring Boot <x.y.z>`, aus `SpringBootVersion.getVersion()`).
       (Test: VersionServiceTest#getSpringBootVersion_ReturnsLaufendeVersion; startseite.component.spec.ts › StartseiteComponent › should show the Spring Boot version delivered by the backend)
 * [x] Die Zeile zeigt zusätzlich die Angular-Version des ausgelieferten Frontends (`Angular <x.y.z>`, aus `VERSION.full`).
@@ -68,7 +77,8 @@
       (Test: ControllerAuthorizationTest#getVersion_authenticatedWithoutPermission_ok; ControllerAuthorizationTest#getVersion_withoutAuthentication_unauthorized; VersionControllerTest#getVersion_AlleWerte_ReturnsSchemaBuildUndSpringBoot)
 * [x] Schlägt der Versions-Aufruf fehl oder fehlen Werte, zeigt die Startseite keine Fehlermeldung – nur die fehlenden Teile entfallen; die Angular-Version steht immer da.
       (Test: startseite.component.spec.ts › StartseiteComponent › should omit missing parts without a stray separator; startseite.component.spec.ts › StartseiteComponent › should not leave a separator at either end when only the build time is missing; startseite.component.spec.ts › StartseiteComponent › should keep only the Angular version when the version call fails, without an error message; VersionControllerTest#getVersion_FehlendeWerte_AlsNull; VersionServiceTest#getSchemaVersion_DatenbankWirft_ReturnsNull; VersionServiceTest#getBuildTime_OhneBuildInfo_ReturnsNull)
-* [ ] Die Labels stammen aus dem `TranslationService` (DE/EN).
+* [x] Die Labels der Versionszeile stammen aus dem `TranslationService` (DE «Datenbank-Version», «Build»; EN «Database version», «Build»).
+      (Test: startseite.component.spec.ts › StartseiteComponent › should show all four parts in order, separated by a middle dot; Nachweis Texte DE/EN: V82__Add_SchemaVersion_Translation.sql, V83__Add_BuildDatum_Translation.sql)
 
 ### Kachel-Navigation
 * [x] Unterhalb der Begrüssung steht der Bereich «Funktionen» (DE «Funktionen», EN «Functions») mit den Kacheln Einspeisesteuerung, Messwerte-Grafik und Statistik in dieser Reihenfolge.
@@ -105,11 +115,18 @@
 | `flyway_schema_history` leer oder nicht lesbar | `schemaVersion = null` → Versions-Teil entfällt (Log-Warnung im Backend) |
 | Jar ohne `build-info` gebaut (z.B. IDE-Start) | `buildTime = null` → Build-Teil entfällt |
 | Feature-Flags noch nicht geladen oder nicht ladbar | Kachel «Einspeisesteuerung» fehlt (Flags gelten dann als inaktiv); sie erscheint, sobald das Flag geladen und aktiv ist |
-| Benutzer ohne Permission für eine der drei Seiten | Bereich «Funktionen» entfällt |
+| Benutzer ohne Permission für alle drei Seiten | Bereich «Funktionen» entfällt; mit der Permission für mindestens eine Seite steht er mit den erlaubten Kacheln |
 | `GET /api/version` schlägt fehl | Backend-Teile entfallen, nur die Angular-Version steht; keine Fehlermeldung (rein informativ) |
 
-## 6. Abgrenzung / Out of Scope
+## 6. Abhängigkeiten & betroffene Funktionalität
+* **Voraussetzungen:** Routen-Konfiguration mit `data.permissions` und `data.featureFlag` (`app.routes.ts`), `FeatureFlagService`, Rollen aus dem Token (`utils/permissions.ts`), `build-info` des `spring-boot-maven-plugin`.
+* **Betroffener Code:** `components/startseite/` (Komponente, Template, CSS, Spec), `services/version.service.ts`, `components/navigation/navigation.component.ts` (`setzeMenueBeiNavigation`) und `.html` (Eintrag «Startseite»), `utils/permissions.ts` (`grantedRolesAus`), `design-system/src/components/tile/tile.css`, `VersionController`, `VersionService`, E2E `tests/startseite.spec.ts`.
+* **Übersetzungen:** `V43` (`STARTSEITE`, `WILLKOMMEN_ZEV`, `STARTSEITE_BESCHREIBUNG`), `V82` (`DB_SCHEMA_VERSION`), `V83` (`BUILD_DATUM`), `V197` (`STARTSEITE_FUNKTIONEN`).
+* **Verwandte Specs:** `Specs/Hamburgermenü.md` (Menü, Klick daneben, Titel-Link), `Specs/Einspeisesteuerung.md` (Feature-Flag der ersten Kachel).
+* **Datenmigration:** keine.
+
+## 7. Abgrenzung / Out of Scope
 * -
 
-## 7. Offene Fragen
+## 8. Offene Fragen
 * -

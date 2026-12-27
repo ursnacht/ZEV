@@ -1,7 +1,7 @@
 import { createSpyObj, SpyObj } from '../../../testing/spy';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Component, ChangeDetectionStrategy, VERSION } from '@angular/core';
-import { provideRouter, Router } from '@angular/router';
+import { provideRouter, Router, Routes } from '@angular/router';
 import Keycloak from 'keycloak-js';
 import { of, throwError } from 'rxjs';
 import { StartseiteComponent, STARTSEITE_KACHELN } from './startseite.component';
@@ -20,6 +20,16 @@ describe('StartseiteComponent', () => {
   let fixture: ComponentFixture<StartseiteComponent>;
   let versionServiceSpy: SpyObj<VersionService>;
 
+  /**
+   * Die echten Routen der Kachel-Ziele (Permissions und Feature-Flag aus `app.routes.ts`), aber mit
+   * leerer Seite und ohne Guards - die Komponente liest sie aus der Konfiguration des Routers.
+   */
+  const testRouten: Routes = [
+    ...routes.filter(r => STARTSEITE_KACHELN.some(k => k.route === '/' + r.path))
+      .map(r => ({ path: r.path, data: r.data, component: LeereSeite })),
+    { path: '**', component: LeereSeite }
+  ];
+
   /** Permissions der drei Zielseiten, wie sie `zev_admin` im Token trägt. */
   const ALLE = ['tarife:manage', 'messwerte:read', 'statistik:read'];
   /** Rollen im Token und aktive Feature-Flags; je Test überschreibbar. */
@@ -34,7 +44,7 @@ describe('StartseiteComponent', () => {
     await TestBed.configureTestingModule({
       imports: [StartseiteComponent],
       providers: [
-        provideRouter([{ path: '**', component: LeereSeite }]),
+        provideRouter(testRouten),
         { provide: VersionService, useValue: versionServiceSpy },
         { provide: TranslationService, useValue: { translate: (k: string) => k } },
         // Kein createSpyObj: Die Komponente liest Felder (realmAccess), keine Methoden.
@@ -63,6 +73,32 @@ describe('StartseiteComponent', () => {
 
     expect(zeile()).toBe(
       `Spring Boot 4.1.2 · Angular ${VERSION.full} · DB_SCHEMA_VERSION: V188 · BUILD_DATUM: 26.10.2026 10:09`);
+  });
+
+  it('should be the target of the root URL and open to every role', () => {
+    // FR-1.2: `/` leitet auf die Startseite; sie verlangt keine Permission (NFR-2).
+    expect(routes.find(r => r.path === '')?.redirectTo).toBe('/startseite');
+    const startseite = routes.find(r => r.path === 'startseite');
+    expect(startseite?.component).toBe(StartseiteComponent);
+    expect(startseite?.data?.['permissions']).toBeUndefined();
+    expect(startseite?.data?.['featureFlag']).toBeUndefined();
+  });
+
+  it('should show the image and the greeting with sun icon, title and description', async () => {
+    await erzeuge();
+    const hero = fixture.nativeElement.querySelector('.startseite__hero') as HTMLElement;
+
+    expect(hero.querySelector('img')?.getAttribute('src')).toBe('assets/vZEV.png');
+    const titel = hero.querySelector('h1') as HTMLElement;
+    expect(titel.textContent?.trim()).toBe('WILLKOMMEN_ZEV');
+    const sonne = TestBed.createComponent(IconComponent);
+    sonne.componentInstance.name = 'sun';
+    sonne.detectChanges();
+    expect(titel.querySelector('app-icon svg')?.innerHTML).toBe(sonne.nativeElement.querySelector('svg').innerHTML);
+    expect(hero.querySelector('.startseite__subtitle')?.textContent?.trim()).toBe('STARTSEITE_BESCHREIBUNG');
+    // Bild vor Titel vor Beschreibung
+    const folge = Array.from(hero.children).map(e => e.tagName);
+    expect(folge).toEqual(['IMG', 'H1', 'P']);
   });
 
   it('should show the Spring Boot version delivered by the backend', async () => {

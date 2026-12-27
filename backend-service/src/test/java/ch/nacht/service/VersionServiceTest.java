@@ -3,6 +3,7 @@ package ch.nacht.service;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.beans.factory.ObjectProvider;
@@ -43,6 +44,32 @@ public class VersionServiceTest {
         when(jdbcTemplate.queryForList(anyString(), eq(String.class))).thenReturn(List.of("188"));
 
         assertEquals("188", versionService.getSchemaVersion());
+    }
+
+    /**
+     * «Höchste erfolgreich ausgeführte Version» steckt in der Abfrage, nicht im Java-Code: nur
+     * erfolgreiche Migrationen mit Versionsnummer (ohne Repeatables), die zuletzt installierte zuerst.
+     * Ohne diese Zusicherung bliebe der Test oben auch mit aufsteigender Sortierung grün.
+     */
+    @Test
+    void getSchemaVersion_FragtDieZuletztErfolgreichInstallierteVersionAb() {
+        when(jdbcTemplate.queryForList(anyString(), eq(String.class))).thenReturn(List.of("188"));
+
+        versionService.getSchemaVersion();
+
+        ArgumentCaptor<String> sql = ArgumentCaptor.forClass(String.class);
+        verify(jdbcTemplate).queryForList(sql.capture(), eq(String.class));
+        String abfrage = sql.getValue().replaceAll("\\s+", " ");
+        assertTrue(abfrage.contains("FROM zev.flyway_schema_history"), abfrage);
+        assertTrue(abfrage.contains("WHERE success AND version IS NOT NULL"), abfrage);
+        assertTrue(abfrage.endsWith("ORDER BY installed_rank DESC LIMIT 1"), abfrage);
+    }
+
+    @Test
+    void getSchemaVersion_OhneZeile_ReturnsNull() {
+        when(jdbcTemplate.queryForList(anyString(), eq(String.class))).thenReturn(List.of());
+
+        assertNull(versionService.getSchemaVersion());
     }
 
     @Test

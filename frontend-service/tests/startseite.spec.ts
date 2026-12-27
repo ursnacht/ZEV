@@ -16,6 +16,8 @@ test.describe('Startseite - Kachel-Navigation', () => {
     test('should show the tiles Messwerte-Grafik and Statistik and open Statistik via its tile', async ({ page }) => {
         await navigateToHome(page);
 
+        // Nach dem Login steht die Startseite (Specs/Startseite.md, FR-1.2)
+        await expect(page).toHaveURL(/\/startseite$/);
         await expect(kachel(page, '/chart')).toBeVisible();
         await expect(kachel(page, '/chart').locator('.zev-tile__label')).not.toBeEmpty();
         await expect(kachel(page, '/statistik')).toBeVisible();

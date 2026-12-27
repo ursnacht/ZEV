@@ -10,6 +10,8 @@ Konsolidiert am 27.12.2026: Die Nachträge sind unter «Phasen» zusammengeführ
 
 ## Betroffene Komponenten
 
+Ausführlicher als Abschnitt 6 der Spec, mit vollen Pfaden.
+
 | Typ | Datei |
 |-----|-------|
 | Angular Component | `frontend-service/src/app/components/startseite/startseite.component.ts`, `.html`, `.css`, `.spec.ts` |
@@ -55,7 +57,15 @@ Abweichend von Phase 1 zeigt die Startseite heute `assets/vZEV.png` (Spec FR-3);
 | Startseite | `STARTSEITE_KACHELN` (Ziel, Key, Icon); `kacheln` filtert nach `data.permissions` und `data.featureFlag` der Route; Bereich `.startseite__funktionen`, `.startseite__inhalt` zentriert Begrüssung und Kacheln |
 | Navigation | `setzeMenueBeiNavigation` (vorher `oeffneMenueBeiNavigation`): Menü offen genau auf der Startseite, beim Wechsel auf eine andere Seite zu |
 | Datenbank | `V197__Add_Startseite_Funktionen_Translation.sql` (`STARTSEITE_FUNKTIONEN`) |
-| Tests | `startseite.component.spec.ts` (+9), `navigation.component.spec.ts` (+3), E2E `tests/startseite.spec.ts` (2, nur lesend) |
+| Tests | `startseite.component.spec.ts` (+9), `navigation.component.spec.ts` (+3), E2E `tests/startseite.spec.ts` (3, nur lesend) |
+
+### Bereinigung der Spec (27.12.2026)
+
+| Status | Phase | Beschreibung | Nachweis |
+|--------|-------|--------------|----------|
+| [x] | 1. Spec auf den Stand des Codes | FR-1 (Menü beim Laden zu), FR-3 (Begrüssung), Abschnitt 6 ergänzt; Kriterien mit Test-Verweisen; «E2E (3)» in der Kachel-Tabelle | `grep:Specs/Startseite.md:## 6\. Abhängigkeiten & betroffene Funktionalität` `grep:Specs/Startseite.md:Das Hamburger-Menü ist dabei zu` |
+| [x] | 2. Tests zu Root-URL und Begrüssung | Zwei Tests in `startseite.component.spec.ts`; E2E prüft die Adresse nach dem Login | `test:frontend-service/src/app/components/startseite/startseite.component.spec.ts:should be the target of the root URL and open to every role` `test:frontend-service/src/app/components/startseite/startseite.component.spec.ts:should show the image and the greeting with sun icon, title and description` `grep:frontend-service/tests/startseite.spec.ts:toHaveURL\(/\\/startseite\$/\)` |
+| [x] | 3. Kommentar der Navigation | Grund für das offene Menü ohne die überholte Aussage «nichts als den Weg weiter» | `fehlt:frontend-service/src/app/components/navigation/navigation.component.ts:nichts als den Weg weiter` |
 
 ---
 
