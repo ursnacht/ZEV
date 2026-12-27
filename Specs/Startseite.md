@@ -29,10 +29,12 @@
    * Quelle: `VERSION.full` aus `@angular/core`, direkt im Browser – kein Backend-Aufruf. So steht dort genau die Version, die tatsächlich ausgeliefert wurde.
 5. Anzeige-Format: dezente Zeile am unteren Seitenrand, Teile mit ` · ` getrennt:
    `Spring Boot <x.y.z> · Angular <x.y.z> · Datenbank-Version: V<nn> · Build: <Datum>`.
-   Fehlt ein Teil, entfällt er samt seinem Trenner; am Anfang oder Ende der Zeile steht nie ein ` · `. (Hintergrund: Anhang A.2)
+   Fehlt ein Teil, entfällt er samt seinem Trenner; am Anfang oder Ende der Zeile steht nie ein ` · `.
    Labels über Translation-Keys `DB_SCHEMA_VERSION` (V82) und `BUILD_DATUM` (V83); „Spring Boot“ und „Angular“ sind Eigennamen und werden nicht übersetzt.
+   > Die Software-Versionen stehen bewusst vorne. Der Trenner hängt jeweils an dem Teil, der Angular zugewandt ist (vor Angular am Spring-Boot-Teil, danach vorne an Datenbank-Version und Build): Hinge er hinter Angular oder hinter der Datenbank-Version, bliebe bei fehlendem Build-Datum oder gescheitertem API-Aufruf ein ` · ` am Zeilenende stehen (`Angular 22.2.3 ·`).
+   >
    > Wozu: Nach einem Deploy lässt sich ohne Entwicklertools prüfen, ob der neue Stand läuft – belegt beim Angular-22- und Spring-Boot-4.1.2-Upgrade auf Hene (26.10.2026).
-6. Alle Angaben sind rein informativ: Ist eine davon nicht ermittelbar (`null`), entfällt nur der jeweilige Teil; schlägt der API-Aufruf fehl, entfallen die drei Backend-Teile, die Angular-Version bleibt stehen (keine Fehlermeldung). (Hintergrund: Anhang A.1)
+6. Alle Angaben sind rein informativ: Ist eine davon nicht ermittelbar (`null`), entfällt nur der jeweilige Teil; schlägt der API-Aufruf fehl, entfallen die drei Backend-Teile, die Angular-Version bleibt stehen (keine Fehlermeldung) – die Angular-Version steht im Browser fest, die Zeile entfällt deshalb nie ganz.
 
 ### FR-5: Kachel-Navigation
 1. Unterhalb der Begrüssung steht ein Bereich mit der Überschrift «Funktionen» (`<h2>`, Key `STARTSEITE_FUNKTIONEN`) und einer Kachel-Navigation. Begrüssung und Kacheln stehen zusammen senkrecht zentriert, die Versionszeile (FR-4) bleibt ganz unten.
@@ -111,21 +113,3 @@
 
 ## 7. Offene Fragen
 * -
-
-## Anhang A – Entscheidungen und Verlauf
-
-### A.1 Spring-Boot- und Angular-Version (FR-4, 26.10.2026)
-FR-4.3 lautete: „Anzeige-Format: dezente Zeile am unteren Seitenrand, `Datenbank-Version: V<nn> ·
-Build: <Datum>`“, FR-4.4: „Beide Angaben sind rein informativ: Ist eine davon nicht ermittelbar
-(`null`), entfällt nur der jeweilige Teil; schlägt der API-Aufruf fehl, wird nichts angezeigt“. Das
-Kriterium nannte als Antwort `{ schemaVersion, buildTime }` und „die Zeile entfällt (ganz oder
-teilweise)“. Auf Wunsch des Users zeigt die Zeile zusätzlich die Spring-Boot- und die
-Angular-Version. Weil die Angular-Version im Browser feststeht, entfällt die Zeile nicht mehr ganz.
-
-### A.2 Reihenfolge der Versionszeile (FR-4.5, 26.10.2026)
-Bis 26.10.2026 lautete die Reihenfolge `Datenbank-Version · Build · Spring Boot · Angular`; das
-Kriterium dazu verlangte genau diese Folge. Der User hat die Zeile umgestellt, damit die
-Software-Versionen vorne stehen. Die Trenner hingen zunächst hinter Angular und der
-Datenbank-Version; fehlte das Build-Datum oder scheiterte der API-Aufruf, blieb ein ` · ` am
-Zeilenende stehen (`Angular 22.2.3 ·`). Seither hängt der Trenner am Teil, der Angular zugewandt
-ist.
