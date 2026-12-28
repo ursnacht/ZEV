@@ -217,7 +217,7 @@ gPlugs ──LAN──> Pi (Mosquitto, Bridge) ┘
 ```
 
 Das ZEV-Backend (Spring Boot) abonniert die Werte per MQTT-Client
-(`spring-integration-mqtt` / Eclipse Paho) — das ist der Implementierungsteil aus
+(`spring-integration-mqtt-client` / HiveMQ-Client, MQTT 3.1.1) — das ist der Implementierungsteil aus
 der Spec `MQTT-Integration.md`.
 
 **Verfügbarkeit / Verlusttoleranz**: Pi-Gateway und gPlugs übertragen

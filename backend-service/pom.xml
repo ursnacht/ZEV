@@ -96,20 +96,16 @@
       <groupId>com.github.ben-manes.caffeine</groupId>
       <artifactId>caffeine</artifactId>
     </dependency>
-    <!-- MQTT-Integration (Subscriber): Spring Integration + Eclipse Paho (Versionen via BOM) -->
+    <!-- MQTT-Integration (Subscriber): Spring Integration + HiveMQ-Client (Versionen via BOM) -->
     <dependency>
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-integration</artifactId>
     </dependency>
+    <!-- MQTT ueber den HiveMQ-Client (kommt transitiv mit). Loest seit Spring Integration 7.2 das
+         Modul spring-integration-mqtt (Eclipse Paho) ab, das zum Entfernen markiert ist. -->
     <dependency>
       <groupId>org.springframework.integration</groupId>
-      <artifactId>spring-integration-mqtt</artifactId>
-    </dependency>
-    <!-- Paho ist in spring-integration-mqtt 'optional' -> explizit einbinden (nicht BOM-verwaltet) -->
-    <dependency>
-      <groupId>org.eclipse.paho</groupId>
-      <artifactId>org.eclipse.paho.client.mqttv3</artifactId>
-      <version>1.2.5</version>
+      <artifactId>spring-integration-mqtt-client</artifactId>
     </dependency>
     <!-- JasperReports for PDF generation (7.x = Jakarta EE compatible) -->
     <dependency>

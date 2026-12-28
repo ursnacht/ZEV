@@ -7,7 +7,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.boot.health.contributor.Health;
 import org.springframework.boot.health.contributor.Status;
-import org.springframework.integration.mqtt.inbound.MqttPahoMessageDrivenChannelAdapter;
+import org.springframework.integration.mqtt.client.inbound.Mqtt3MessageDrivenChannelAdapter;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
@@ -20,10 +20,7 @@ import static org.mockito.Mockito.*;
 public class MqttHealthIndicatorTest {
 
     @Mock
-    private MqttPahoMessageDrivenChannelAdapter mqttInbound;
-
-    @Mock
-    private BeobachteteMqttClientFactory clientFactory;
+    private Mqtt3MessageDrivenChannelAdapter mqttInbound;
 
     @InjectMocks
     private MqttHealthIndicator healthIndicator;
@@ -32,7 +29,7 @@ public class MqttHealthIndicatorTest {
     void health_AdapterLaeuftUndVerbunden_Up() {
         // Arrange
         when(mqttInbound.isRunning()).thenReturn(true);
-        when(clientFactory.istVerbunden()).thenReturn(true);
+        when(mqttInbound.isConnected()).thenReturn(true);
 
         // Act
         Health health = healthIndicator.health();
@@ -43,12 +40,12 @@ public class MqttHealthIndicatorTest {
         assertEquals(true, health.getDetails().get("verbunden"));
     }
 
-    /** Der eigentliche Fall von FR-8.2: Broker weg, Paho verbindet neu, der Adapter läuft weiter. */
+    /** Der eigentliche Fall von FR-8.2: Broker weg, der Client verbindet neu, der Adapter läuft weiter. */
     @Test
     void health_AdapterLaeuftAberBrokerGetrennt_Down() {
         // Arrange
         when(mqttInbound.isRunning()).thenReturn(true);
-        when(clientFactory.istVerbunden()).thenReturn(false);
+        when(mqttInbound.isConnected()).thenReturn(false);
 
         // Act
         Health health = healthIndicator.health();
@@ -63,7 +60,7 @@ public class MqttHealthIndicatorTest {
     void health_AdapterGestoppt_Down() {
         // Arrange
         when(mqttInbound.isRunning()).thenReturn(false);
-        when(clientFactory.istVerbunden()).thenReturn(false);
+        when(mqttInbound.isConnected()).thenReturn(false);
 
         // Act
         Health health = healthIndicator.health();
