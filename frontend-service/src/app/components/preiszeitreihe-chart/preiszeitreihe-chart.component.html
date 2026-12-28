@@ -29,13 +29,15 @@
       </button>
     </div>
 
-    <div class="preiszeitreihe__gruppe">
-      <button type="button" class="zev-toggle-button"
+    <!-- Blaettern als sekundaere Schaltflaechen wie in Messwerte-Grafik und Statistik
+         (Specs/Grafiken.md, FR-1a): Es sind Aktionen, keine Auswahl wie Tag/Woche/Monat. -->
+    <div class="zev-button-group">
+      <button type="button" id="preisZurueck" class="zev-button zev-button--secondary"
         [attr.aria-label]="'ZURUECK' | translate" [title]="'ZURUECK' | translate"
         (click)="blaettere(-1)">
         <app-icon name="chevron-left" size="xl"></app-icon>
       </button>
-      <button type="button" class="zev-toggle-button"
+      <button type="button" id="preisVor" class="zev-button zev-button--secondary"
         [attr.aria-label]="'VOR' | translate" [title]="'VOR' | translate"
         (click)="blaettere(1)">
         <app-icon name="chevron-right" size="xl"></app-icon>
@@ -55,17 +57,12 @@
     </div>
 
     <!-- Darstellungsart: aendert nur die Sicht auf dieselben Daten, deshalb kein Nachladen. -->
-    <div class="preiszeitreihe__gruppe">
-      <button type="button" class="zev-toggle-button"
-        [class.zev-toggle-button--active]="darstellung === 'LINIE'"
-        (click)="setzeDarstellung('LINIE')">
-        {{ 'DARSTELLUNG_LINIE' | translate }}
-      </button>
-      <button type="button" class="zev-toggle-button"
-        [class.zev-toggle-button--active]="darstellung === 'BALKEN'"
-        (click)="setzeDarstellung('BALKEN')">
-        {{ 'DARSTELLUNG_BALKEN' | translate }}
-      </button>
+    <!-- Checkbox wie in der Messwerte-Grafik (Specs/Grafiken.md, FR-12): ohne Haekchen die Linie. -->
+    <div class="zev-checkbox-item">
+      <input type="checkbox" id="preisBalken" name="preisBalken"
+        [checked]="darstellung === 'BALKEN'"
+        (change)="setzeDarstellung(darstellung === 'BALKEN' ? 'LINIE' : 'BALKEN')">
+      <label for="preisBalken">{{ 'DARSTELLUNG_BALKEN' | translate }}</label>
     </div>
 
     <div class="zev-button-group">

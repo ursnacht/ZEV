@@ -348,6 +348,47 @@ describe('PreiszeitreiheChartComponent', () => {
     });
   });
 
+  describe('Blättern', () => {
+    it('should offer paging as secondary buttons like the chart page, not as toggle buttons', () => {
+      const zurueck: HTMLButtonElement = fixture.nativeElement.querySelector('#preisZurueck');
+      const vor: HTMLButtonElement = fixture.nativeElement.querySelector('#preisVor');
+
+      for (const knopf of [zurueck, vor]) {
+        expect(knopf.classList).toContain('zev-button--secondary');
+        expect(knopf.classList).not.toContain('zev-toggle-button');
+      }
+      expect(zurueck.getAttribute('aria-label')).toBe('ZURUECK');
+      // Als Toggle-Buttons bleiben nur Tag / Woche / Monat.
+      expect(fixture.nativeElement.querySelectorAll('.zev-toggle-button').length).toBe(3);
+    });
+  });
+
+  describe('Checkbox Balken', () => {
+    const checkbox = (): HTMLInputElement => fixture.nativeElement.querySelector('#preisBalken');
+
+    it('should offer a checkbox instead of the two view buttons, unchecked for the line view', () => {
+      expect(checkbox().checked).toBe(false);
+      expect(fixture.nativeElement.querySelector('label[for="preisBalken"]').textContent)
+        .toContain('DARSTELLUNG_BALKEN');
+      expect(fixture.nativeElement.textContent).not.toContain('DARSTELLUNG_LINIE');
+    });
+
+    it('should switch to bars and back to the line without reloading', () => {
+      preiszeitreiheServiceSpy.getPunkte.mockClear();
+
+      checkbox().click();
+      fixture.detectChanges();
+      expect(component.darstellung).toBe('BALKEN');
+      expect(checkbox().checked).toBe(true);
+
+      checkbox().click();
+      fixture.detectChanges();
+      expect(component.darstellung).toBe('LINIE');
+      expect(checkbox().checked).toBe(false);
+      expect(preiszeitreiheServiceSpy.getPunkte).not.toHaveBeenCalled();
+    });
+  });
+
   describe('setzeDarstellung', () => {
     it('should switch to bars without reloading', () => {
       preiszeitreiheServiceSpy.getPunkte.mockClear();

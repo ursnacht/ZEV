@@ -178,7 +178,7 @@ test.describe('Preiszeitreihe - Aufbau', () => {
         await oeffneTarife(page);
 
         const bis = await page.locator('#preisBis').boundingBox();
-        const linie = await spannenButton(page, 'Linie').boundingBox();
+        const linie = await page.locator('#preisBalken').boundingBox();
         const knopf = await page.locator(`${PANEL} .zev-button--primary`).boundingBox();
 
         expect(linie!.x).toBeGreaterThan(bis!.x);
@@ -195,7 +195,7 @@ test.describe('Preiszeitreihe - Aufbau', () => {
         await expect(page.locator('#preisVon')).toHaveValue(iso);
         await expect(page.locator('#preisBis')).toHaveValue(iso);
         await expect(spannenButton(page, 'Tag')).toHaveClass(/zev-toggle-button--active/);
-        await expect(spannenButton(page, 'Linie')).toHaveClass(/zev-toggle-button--active/);
+        await expect(page.locator('#preisBalken')).not.toBeChecked();
     });
 });
 
@@ -229,7 +229,7 @@ test.describe('Preiszeitreihe - Spanne', () => {
             + `-${String(gestern.getDate()).padStart(2, '0')}`;
 
         const antwort = antwortFuer(page, erwartet, erwartet);
-        await page.locator(`${PANEL} .zev-toggle-button`).nth(3).click(); // '<'
+        await page.locator('#preisZurueck').click();
         await antwort;
 
         await expect(page.locator('#preisVon')).toHaveValue(erwartet);
@@ -338,14 +338,14 @@ test.describe('Preiszeitreihe - Abruf und Darstellung', () => {
         const alsLinie = await gezeichnetePixel(page);
         expect(alsLinie).toBeGreaterThan(0);
 
-        await spannenButton(page, 'Balken').click();
-        await expect(spannenButton(page, 'Balken')).toHaveClass(/zev-toggle-button--active/);
+        await page.locator('#preisBalken').check();
+        await expect(page.locator('#preisBalken')).toBeChecked();
         // Kurz warten, bis ECharts neu gezeichnet hat - das laeuft ohne HTTP-Aufruf.
         await page.waitForTimeout(500);
         const alsBalken = await gezeichnetePixel(page);
         expect(alsBalken).toBeGreaterThan(0);
 
-        await spannenButton(page, 'Linie').click();
+        await page.locator('#preisBalken').uncheck();
         await page.waitForTimeout(500);
         expect(await gezeichnetePixel(page)).toBeGreaterThan(0);
     });
@@ -360,8 +360,8 @@ test.describe('Preiszeitreihe - Abruf und Darstellung', () => {
             }
         });
 
-        await spannenButton(page, 'Balken').click();
-        await expect(spannenButton(page, 'Balken')).toHaveClass(/zev-toggle-button--active/);
+        await page.locator('#preisBalken').check();
+        await expect(page.locator('#preisBalken')).toBeChecked();
         await page.waitForTimeout(500);
 
         expect(aufrufe).toBe(0);

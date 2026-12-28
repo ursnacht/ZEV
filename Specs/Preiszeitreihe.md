@@ -86,9 +86,9 @@ Neue Tabelle `zev.preiszeitreihe` (Flyway `V129__Create_Preiszeitreihe.sql`):
 1. Titel **Einspeisepreise** mit Icon `bar-chart-2`.
 2. **Eine einzige Steuerzeile** (`zev-date-range-row`) — alle Bedienelemente stehen **auf gleicher Höhe**, in dieser Reihenfolge von links nach rechts:
    1. **Tag / Woche / Monat** als Toggle-Buttons (`zev-toggle-button`, die aktive Auswahl markiert — dasselbe Muster wie die Quartalsschaltflächen).
-   2. **‹** und **›** zum Blättern (`chevron-left` / `chevron-right`).
+   2. **‹** und **›** zum Blättern (`chevron-left` / `chevron-right`) als sekundäre Schaltflächen (`zev-button--secondary`, IDs `preisZurueck` / `preisVor`) — dieselbe Farbe wie die Blätterknöpfe der Messwerte-Grafik und der Statistik.
    3. **Datum von** / **Datum bis** (`input type="date"`, IDs `preisVon` / `preisBis`); eine Eingabe hier hebt die Tag/Woche/Monat-Markierung auf.
-   4. **Linie / Balken** als Toggle-Buttons — die Darstellungsart des Diagramms.
+   4. Checkbox **Balken** (`preisBalken`, Text `DARSTELLUNG_BALKEN`) — die Darstellungsart des Diagramms: ohne Häkchen die Linie, mit Häkchen Balken. Dieselbe Checkbox hat die Messwerte-Grafik (`Specs/Grafiken.md`, FR-12).
    5. Schaltfläche **Herunterladen** (`zev-button--primary`, Icon `download`).
 
    Die gemeinsame Höhe (38 px für Eingabefelder, Schaltflächen und Toggle-Buttons) und die untere Ausrichtung kommen aus `zev-date-range-row` im Design System — nicht aus komponenteneigenem CSS. Zusammengehörende Toggle-Buttons stehen dichter beieinander als die Gruppen untereinander, damit erkennbar bleibt, was eine Auswahl bildet. Bei schmalen Fenstern bricht die Zeile um.
@@ -199,8 +199,8 @@ Neue Tabelle `zev.preiszeitreihe` (Flyway `V129__Create_Preiszeitreihe.sql`):
 * [x] Beim Öffnen zeigt das Diagramm den **heutigen Tag**.
 * [x] **Tag / Woche / Monat** setzen die Spanne; die aktive Auswahl ist visuell markiert.
 * [x] Bereichsauswahl, Pfeile, Datumsfelder, Darstellungsumschaltung und **Herunterladen** stehen in **einer** Zeile und haben dieselbe Höhe (38 px).
-* [x] Die Umschaltung **Linie / Balken** steht zwischen **Datum bis** und **Herunterladen**.
-* [x] Beim Öffnen ist **Linie** aktiv; ein Klick auf **Balken** zeigt Balken je Viertelstunde, ein Klick auf **Linie** wieder die Stufenlinie.
+* [x] Die Checkbox **Balken** steht zwischen **Datum bis** und **Herunterladen**; Schaltflächen „Linie" / „Balken" gibt es nicht. (Test: preiszeitreihe-chart.component.spec.ts › PreiszeitreiheChartComponent › Checkbox Balken › should offer a checkbox instead of the two view buttons, unchecked for the line view; E2E: preiszeitreihe.spec.ts › should place the view toggle between "Datum bis" and "Herunterladen")
+* [x] Beim Öffnen ist die Checkbox **Balken** nicht gesetzt (Linie); gesetzt zeigt das Diagramm Balken je Viertelstunde, wieder entfernt die Stufenlinie — ohne neuen Abruf. (Test: preiszeitreihe-chart.component.spec.ts › PreiszeitreiheChartComponent › Checkbox Balken › should switch to bars and back to the line without reloading)
 * [x] Die Linie ist eine **reine** Linie ohne Flächenfüllung.
 * [x] Beide Darstellungen zeichnen tatsächlich etwas — keine der beiden bleibt leer.
 * [x] Das Umschalten der Darstellung löst **keinen** HTTP-Aufruf aus.

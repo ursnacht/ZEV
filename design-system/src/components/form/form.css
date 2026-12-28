@@ -199,6 +199,17 @@ input[type="date"].zev-input {
   gap: var(--spacing-xxs);
 }
 
+/*
+ * Eine Checkbox in derselben Zeile (z.B. "Balken" bei den Einspeisepreisen) traegt dieselbe Hoehe
+ * wie Felder und Schaltflaechen: Sie ist unten ausgerichtet und saesse sonst sichtbar tiefer als
+ * die Mitte des Knopfs daneben.
+ */
+.zev-date-range-row .zev-checkbox-item {
+  height: 38px;
+  box-sizing: border-box;
+  flex: 0 0 auto;
+}
+
 /* Dark Mode */
 [data-theme="dark"] .zev-input,
 [data-theme="dark"] .zev-select {
