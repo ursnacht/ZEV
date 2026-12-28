@@ -250,11 +250,12 @@
         <element kind="textField" uuid="11111111-1111-1111-1111-11111111114e" x="40" y="145" width="60" height="10" fontSize="6.0" bold="true">
             <expression><![CDATA[$P{TRANSLATIONS}.get("QR_BETRAG")]]></expression>
         </element>
-        <!-- Betrag im Einzahlungsschein: bewusst NICHT ueber PdfNumberFormat. Die QR-Rechnung
+        <!-- Betrag im Einzahlungsschein: PdfNumberFormat.qrBetrag, nicht chf(). Die QR-Rechnung
              schreibt das Betragsformat vor (Leerzeichen als Tausendertrennzeichen), das
-             Hochkomma aus Specs/generell.md gilt hier nicht. -->
-        <element kind="textField" uuid="11111111-1111-1111-1111-11111111114f" x="40" y="155" width="80" height="12" pattern="#,##0.00" blankWhenNull="true" fontSize="8.0">
-            <expression><![CDATA[$P{RECHNUNG}.getEndBetrag()]]></expression>
+             Hochkomma aus Specs/generell.md gilt hier nicht. Kein pattern-Attribut: Es folgte der
+             Locale der JVM und lieferte je nach Umgebung ein anderes Trennzeichen. -->
+        <element kind="textField" uuid="11111111-1111-1111-1111-11111111114f" x="40" y="155" width="80" height="12" blankWhenNull="true" fontSize="8.0">
+            <expression><![CDATA[ch.nacht.util.PdfNumberFormat.qrBetrag($P{RECHNUNG}.getEndBetrag())]]></expression>
         </element>
 
         <!-- Annahmestelle -->
@@ -287,8 +288,8 @@
             <expression><![CDATA[$P{TRANSLATIONS}.get("QR_BETRAG")]]></expression>
         </element>
         <!-- Betrag im Zahlteil: siehe Kommentar beim Empfangsschein-Betrag oben. -->
-        <element kind="textField" uuid="11111111-1111-1111-1111-111111111156" x="221" y="187" width="80" height="14" pattern="#,##0.00" blankWhenNull="true" fontSize="10.0">
-            <expression><![CDATA[$P{RECHNUNG}.getEndBetrag()]]></expression>
+        <element kind="textField" uuid="11111111-1111-1111-1111-111111111156" x="221" y="187" width="80" height="14" blankWhenNull="true" fontSize="10.0">
+            <expression><![CDATA[ch.nacht.util.PdfNumberFormat.qrBetrag($P{RECHNUNG}.getEndBetrag())]]></expression>
         </element>
 
         <!-- Details section (right of QR code) -->

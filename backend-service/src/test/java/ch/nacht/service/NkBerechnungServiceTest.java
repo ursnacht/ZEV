@@ -446,6 +446,11 @@ public class NkBerechnungServiceTest {
         assertEquals(Long.valueOf(20L), zeile.getZusatzId());
         assertNull(zeile.getPositionId());
         assertEquals(new BigDecimal("26.00"), zeile.getBetrag());
+        // Auf der Rechnung: Preis je Einheit, die Prozentspalte und der Bezugsbetrag bleiben leer
+        // (Specs/Nebenkosten/RechnungenGenerieren.md, FR-9).
+        assertEquals(0, new BigDecimal("6.5").compareTo(zeile.getBetragProEinheit()));
+        assertNull(zeile.getProzentsatz());
+        assertNull(zeile.getBezugsbetrag());
     }
 
     @Test
@@ -891,6 +896,8 @@ public class NkBerechnungServiceTest {
         NkZeileDTO zeile = result.getMieter().get(0).getZeilen().get(0);
         assertEquals(new BigDecimal("60.000"), zeile.getProzentsatz());
         assertEquals(new BigDecimal("600.00"), zeile.getBetrag());
+        // In der Preisspalte steht der Totalbetrag der Position, nicht der Anteil des Mieters.
+        assertEquals(new BigDecimal("1000.00"), zeile.getBezugsbetrag());
     }
 
     @Test
@@ -902,6 +909,8 @@ public class NkBerechnungServiceTest {
 
         NkZeileDTO zeile = result.getMieter().get(0).getZeilen().get(0);
         assertEquals(new BigDecimal("2400.00"), zeile.getBezugsbetrag());
+        // Die Einheit «Fr.» bekommt die Zeile erst auf der Rechnung; in der Web-Maske bleibt sie leer.
+        assertNull(zeile.getEinheit());
         // Der Prozentsatz bleibt der ERFASSTE, nicht ein gerechneter.
         assertEquals(new BigDecimal("60.000"), zeile.getProzentsatz());
         assertEquals(new BigDecimal("1440.00"), zeile.getBetrag());
@@ -922,6 +931,8 @@ public class NkBerechnungServiceTest {
         // Zwischentotal = die 500.00 der Zeile davor
         assertEquals(new BigDecimal("500.00"), zeilen.get(1).getBezugsbetrag());
         assertEquals(new BigDecimal("50.00"), zeilen.get(1).getBetrag());
+        // Auch der Zuschlag traegt in der Web-Maske keine Einheit.
+        assertNull(zeilen.get(1).getEinheit());
     }
 
     @Test

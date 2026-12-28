@@ -3,6 +3,7 @@ package ch.nacht.service;
 import ch.nacht.dto.RechnungDTO;
 import ch.nacht.entity.Translation;
 import ch.nacht.repository.TranslationRepository;
+import ch.nacht.util.PdfNumberFormat;
 import net.codecrete.qrbill.generator.*;
 import net.sf.jasperreports.engine.*;
 import net.sf.jasperreports.engine.data.JRBeanCollectionDataSource;
@@ -16,8 +17,6 @@ import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.math.BigDecimal;
-import java.text.DecimalFormat;
-import java.text.DecimalFormatSymbols;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -185,11 +184,7 @@ public class RechnungPdfService {
      * Format amount with space as thousands separator: 1 234.50
      */
     public static String formatBetragQrBill(BigDecimal value) {
-        DecimalFormat df = new DecimalFormat("#,##0.00");
-        DecimalFormatSymbols symbols = new DecimalFormatSymbols();
-        symbols.setGroupingSeparator(' ');
-        symbols.setDecimalSeparator('.');
-        df.setDecimalFormatSymbols(symbols);
-        return df.format(value);
+        // Eine Stelle fuer das Format: dieselbe Methode nutzen die Templates.
+        return PdfNumberFormat.qrBetrag(value != null ? value : BigDecimal.ZERO);
     }
 }

@@ -241,11 +241,12 @@
         <element kind="textField" uuid="22222222-2222-2222-2222-22222222224e" x="40" y="145" width="60" height="10" fontSize="6.0" bold="true">
             <expression><![CDATA[$P{TRANSLATIONS}.get("QR_BETRAG")]]></expression>
         </element>
-        <!-- Betrag im Einzahlungsschein: bewusst NICHT ueber PdfNumberFormat. Die QR-Rechnung
+        <!-- Betrag im Einzahlungsschein: PdfNumberFormat.qrBetrag, nicht chf(). Die QR-Rechnung
              schreibt das Betragsformat vor (Leerzeichen als Tausendertrennzeichen), das
-             Hochkomma aus Specs/generell.md gilt hier nicht. -->
-        <element kind="textField" uuid="22222222-2222-2222-2222-22222222224f" x="40" y="155" width="80" height="12" pattern="#,##0.00" blankWhenNull="true" fontSize="8.0">
-            <expression><![CDATA[$P{RECHNUNG}.getEndBetrag()]]></expression>
+             Hochkomma aus Specs/generell.md gilt hier nicht. Kein pattern-Attribut: Es folgte der
+             Locale der JVM und lieferte je nach Umgebung ein anderes Trennzeichen. -->
+        <element kind="textField" uuid="22222222-2222-2222-2222-22222222224f" x="40" y="155" width="80" height="12" blankWhenNull="true" fontSize="8.0">
+            <expression><![CDATA[ch.nacht.util.PdfNumberFormat.qrBetrag($P{RECHNUNG}.getEndBetrag())]]></expression>
         </element>
         <element kind="textField" uuid="22222222-2222-2222-2222-222222222250" x="-6" y="180" width="148" height="12" fontSize="6.0" bold="true" hTextAlign="Right">
             <expression><![CDATA[$P{TRANSLATIONS}.get("QR_ANNAHMESTELLE")]]></expression>
@@ -268,8 +269,8 @@
             <expression><![CDATA[$P{TRANSLATIONS}.get("QR_BETRAG")]]></expression>
         </element>
         <!-- Betrag im Zahlteil: siehe Kommentar beim Empfangsschein-Betrag oben. -->
-        <element kind="textField" uuid="22222222-2222-2222-2222-222222222256" x="221" y="187" width="80" height="14" pattern="#,##0.00" blankWhenNull="true" fontSize="10.0">
-            <expression><![CDATA[$P{RECHNUNG}.getEndBetrag()]]></expression>
+        <element kind="textField" uuid="22222222-2222-2222-2222-222222222256" x="221" y="187" width="80" height="14" blankWhenNull="true" fontSize="10.0">
+            <expression><![CDATA[ch.nacht.util.PdfNumberFormat.qrBetrag($P{RECHNUNG}.getEndBetrag())]]></expression>
         </element>
         <element kind="textField" uuid="22222222-2222-2222-2222-222222222257" x="330" y="38" width="225" height="12" fontSize="8.0" bold="true">
             <expression><![CDATA[$P{TRANSLATIONS}.get("QR_KONTO_ZAHLBAR_AN")]]></expression>

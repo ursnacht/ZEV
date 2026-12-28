@@ -570,6 +570,68 @@ class JasperTemplateCompileTest {
         assertFalse(text.contains("1,234"), "Kein Komma als Tausendertrenner");
     }
 
+    // ==================== Betrag im Zahlteil, Guthaben, Prozentspalte ====================
+
+    /**
+     * Der Betrag in Empfangsschein und Zahlteil trägt ein Leerzeichen als Tausendertrenner und einen
+     * Punkt als Dezimalzeichen - in jeder Locale der JVM. Vorher formatierte ein {@code pattern} im
+     * Template und lieferte je nach Umgebung «1.234,55», «1,234.55» oder «1’234.55».
+     */
+    @Test
+    void testRechnungTemplates_BetragImZahlteil_LeerzeichenAlsTausendertrennerInJederLocale() throws Exception {
+        java.util.Locale vorher = java.util.Locale.getDefault();
+        try {
+            for (java.util.Locale locale : new java.util.Locale[]{java.util.Locale.GERMANY,
+                    java.util.Locale.US, java.util.Locale.forLanguageTag("de-CH")}) {
+                java.util.Locale.setDefault(locale);
+
+                RechnungDTO rechnung = testRechnung();
+                rechnung.setEndBetrag(new BigDecimal("1234.55"));
+                String strom = gedruckterText(fuelleRechnungPrint(rechnung));
+                assertEquals(2, strom.split("\n1 234\\.55\n", -1).length - 1,
+                        locale + ": Stromrechnung, Betrag in Empfangsschein und Zahlteil. Gedruckt:\n" + strom);
+
+                NkRechnungDTO nk = testNkRechnung(new BigDecimal("1234.57"));
+                String nebenkosten = gedruckterText(fuelleNkPrint(kompiliereNkTemplate(), nk));
+                assertEquals(2, nebenkosten.split("\n1 234\\.55\n", -1).length - 1,
+                        locale + ": NK-Rechnung, Betrag in Empfangsschein und Zahlteil. Gedruckt:\n" + nebenkosten);
+            }
+        } finally {
+            java.util.Locale.setDefault(vorher);
+        }
+    }
+
+    /** Bei einem Guthaben gibt es nichts einzuzahlen: weder Empfangsschein noch Zahlteil. */
+    @Test
+    void testNkRechnungTemplate_Guthaben_OhneZahlteilUndEmpfangsschein() throws Exception {
+        JasperPrint guthaben = fuelleNkPrintMitTexten(testNkRechnung(new BigDecimal("-120.03")));
+        JasperPrint genauNull = fuelleNkPrintMitTexten(testNkRechnung(BigDecimal.ZERO));
+        JasperPrint nachzahlung = fuelleNkPrintMitTexten(testNkRechnung(new BigDecimal("812.37")));
+
+        for (JasperPrint print : List.of(guthaben, genauNull)) {
+            for (JRPrintPage seite : print.getPages()) {
+                assertEquals(0, zaehle(seite, "Zahlteil"));
+                assertEquals(0, zaehle(seite, "Empfangsschein"));
+                assertEquals(0, zaehle(seite, "Konto / Zahlbar an"));
+            }
+        }
+        // Gegenprobe: Bei einer Nachzahlung stehen sie da.
+        assertEquals(1, zaehle(nachzahlung.getPages().get(0), "Zahlteil"));
+        assertEquals(1, zaehle(nachzahlung.getPages().get(0), "Empfangsschein"));
+    }
+
+    /** Die Prozentspalte zeigt zwei Nachkommastellen, gerundet. */
+    @Test
+    void testNkRechnungTemplate_Prozentspalte_ZweiNachkommastellen() throws Exception {
+        NkRechnungDTO rechnung = testNkRechnung(new BigDecimal("812.37"));
+        rechnung.getZeilen().get(2).setProzentsatz(new BigDecimal("11.116"));
+
+        String text = gedruckterText(fuelleNkPrint(kompiliereNkTemplate(), rechnung));
+
+        assertTrue(text.contains("\n11.12 %\n"), "Gedruckt wurde:\n" + text);
+        assertFalse(text.contains("11.116"), "Der ungerundete Wert darf nicht erscheinen");
+    }
+
     // ==================== Seitenumbruch der Stromrechnung ====================
 
     /**

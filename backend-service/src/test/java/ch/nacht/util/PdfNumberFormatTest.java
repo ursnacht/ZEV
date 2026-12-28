@@ -92,6 +92,42 @@ public class PdfNumberFormatTest {
 
     // ==================== chf ====================
 
+    // ==================== qrBetrag (Empfangsschein und Zahlteil) ====================
+
+    @Test
+    void qrBetrag_Tausender_NormalesLeerzeichenUndPunkt() {
+        String formatiert = PdfNumberFormat.qrBetrag(new java.math.BigDecimal("1234.5"));
+
+        assertEquals("1 234.50", formatiert);
+        // U+0020, kein geschuetztes Leerzeichen und kein Hochkomma
+        assertEquals(' ', formatiert.charAt(1));
+    }
+
+    @Test
+    void qrBetrag_KleinGrossUndNull() {
+        assertEquals("0.00", PdfNumberFormat.qrBetrag(java.math.BigDecimal.ZERO));
+        assertEquals("92.45", PdfNumberFormat.qrBetrag(new java.math.BigDecimal("92.45")));
+        assertEquals("1 234 567.89", PdfNumberFormat.qrBetrag(new java.math.BigDecimal("1234567.89")));
+        assertEquals("", PdfNumberFormat.qrBetrag(null));
+    }
+
+    /** Das Format haengt nicht an der Locale der JVM - der Grund, weshalb es kein pattern im Template ist. */
+    @Test
+    void qrBetrag_UnabhaengigVonDerLocaleDerJvm() {
+        java.util.Locale vorher = java.util.Locale.getDefault();
+        try {
+            for (java.util.Locale locale : new java.util.Locale[]{
+                    java.util.Locale.GERMANY, java.util.Locale.US, java.util.Locale.forLanguageTag("de-CH"),
+                    java.util.Locale.FRANCE}) {
+                java.util.Locale.setDefault(locale);
+                assertEquals("1 234.55", PdfNumberFormat.qrBetrag(new java.math.BigDecimal("1234.55")),
+                        locale.toString());
+            }
+        } finally {
+            java.util.Locale.setDefault(vorher);
+        }
+    }
+
     @Test
     void chf_Value_TwoDecimals() {
         assertEquals("42.35", PdfNumberFormat.chf(42.35));

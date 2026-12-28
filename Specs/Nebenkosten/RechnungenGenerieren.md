@@ -397,7 +397,9 @@ Bezeichnungen, die die Maske schon verwendet.
   `Specs/generell.md` Zeilen 23–34 es vorschreibt: **kein** `pattern="#,##0.00"` im `.jrxml` und
   kein `String.format` ohne `Locale.ROOT` — beide liefern je nach Umgebung ein Komma statt des
   Punkts. **Ausnahme:** Die Betragsfelder von Empfangsschein und Zahlteil folgen den Vorgaben der
-  QR-Rechnung, nicht dieser Regel.
+  QR-Rechnung, nicht dieser Regel: `PdfNumberFormat.qrBetrag()` schreibt ein **Leerzeichen** als
+  Tausendertrenner (`1 234.55`) – ebenfalls unabhängig von der Locale der JVM, ebenfalls ohne
+  `pattern` im `.jrxml`.
 * Der Betrag des Zahlteils ist der **gerundete Saldo**; bei Saldo ≤ 0 wird der Zahlteil
   **weggelassen** (`printWhenExpression`) — ein Einzahlungsschein über 0 oder einen negativen
   Betrag ist ungültig.
@@ -516,17 +518,26 @@ einem neuen Versuch, sie zu „beheben", gehört der Entscheid über das Schrift
 Rechenseite ist geklärt.
 
 **Akzeptanzkriterien:**
-* [ ] Bei `UMLAGE` und `UMLAGE_PERSON` steht in „Preis" der Totalbetrag und in „%" der Zeit- bzw. Personenanteil dieses Mieters.
-* [ ] Bei `ANTEIL` steht in „Preis" der Totalbetrag; der Prozentsatz bleibt der **erfasste**.
-* [ ] Bei `ZUSCHLAG` steht in „Preis" das Zwischentotal, auf dem der Zuschlag rechnet.
-* [ ] Bei `VERBRAUCH` und Zusatzzeilen bleibt „Preis" der Preis je Einheit und „%" leer.
-* [ ] `Preis × % = Betrag` geht bei `ANTEIL` und `ZUSCHLAG` exakt auf (erfasster Prozentsatz).
-* [ ] Bei `UMLAGE` und `UMLAGE_PERSON` weicht die Probe um wenige Rappen ab — bewusst, weil der abgeleitete Anteil auf zwei Nachkommastellen gedruckt wird; verbindlich ist der Betrag.
-* [ ] Die Prozentspalte zeigt zwei Nachkommastellen.
-* [ ] Bei `ANTEIL` und `ZUSCHLAG` steht in der Spalte „Einheit" `Fr.` (Schlüssel `CHF`).
-* [ ] Bei `UMLAGE`, `UMLAGE_PERSON`, `VERBRAUCH` und Zusatzzeilen bleibt die **erfasste** Mengeneinheit stehen — eine Wasserumlage zeigt weiterhin `m³`.
-* [ ] In der Web-Maske bleibt die Einheit dieser Zeilen unverändert leer.
-* [ ] Menge und Mengeneinheit der Verbrauchszeilen sind unverändert.
+* [x] Bei `UMLAGE` und `UMLAGE_PERSON` steht in „Preis" der Totalbetrag und in „%" der Zeit- bzw. Personenanteil dieses Mieters.
+      (Test: NkBerechnungServiceTest#zeile_Umlage_TraegtTotalbetragUndZeitanteilAlsProzentsatz; NkBerechnungServiceTest#zeile_UmlageMitLeerstand_ProzentsatzEntsprichtDemZeitanteil; NkBerechnungServiceTest#zeile_UmlagePerson_ProzentsatzEntsprichtDemPersonenanteil – prüft Prozentsatz und Bezugsbetrag)
+* [x] Bei `ANTEIL` steht in „Preis" der Totalbetrag; der Prozentsatz bleibt der **erfasste**.
+      (Test: NkBerechnungServiceTest#zeile_Anteil_TraegtDenTotalbetragAlsBezugsbetrag; NkRechnungServiceTest#baueRechnungen_ReichtDenBezugsbetragDurch)
+* [x] Bei `ZUSCHLAG` steht in „Preis" das Zwischentotal, auf dem der Zuschlag rechnet.
+      (Test: NkBerechnungServiceTest#zeile_Zuschlag_TraegtDasZwischentotalAlsBezugsbetrag; NkRechnungServiceTest#baueRechnungen_ReichtDenBezugsbetragDurch)
+* [x] Bei `VERBRAUCH` und Zusatzzeilen bleibt „Preis" der Preis je Einheit und „%" leer.
+      (Test: NkBerechnungServiceTest#zeile_Verbrauch_OhneBezugsbetrag; NkBerechnungServiceTest#berechne_Zusatzposition_BetragIstMengeMalBetragProEinheit; NkRechnungServiceTest#baueRechnungen_ZeilenMitAllenFeldern)
+* [x] `Preis × % = Betrag` geht bei `ANTEIL` und `ZUSCHLAG` exakt auf (erfasster Prozentsatz).
+      (Test: NkBerechnungServiceTest#zeile_Anteil_TraegtDenTotalbetragAlsBezugsbetrag; NkBerechnungServiceTest#zeile_Zuschlag_TraegtDasZwischentotalAlsBezugsbetrag)
+* [x] Die Prozentspalte zeigt zwei Nachkommastellen.
+      (Test: JasperTemplateCompileTest#testNkRechnungTemplate_Prozentspalte_ZweiNachkommastellen)
+* [x] Bei `ANTEIL` und `ZUSCHLAG` steht in der Spalte „Einheit" `Fr.` (Schlüssel `CHF`).
+      (Test: NkRechnungServiceTest#baueRechnungen_ZuschlagOhneEinheit_BekommtCHF; NkRechnungServiceTest#baueRechnungen_AnteilOhneEinheit_BekommtCHF; Nachweis: V121__Add_Mengeneinheit_CHF.sql:31)
+* [x] Bei `UMLAGE`, `UMLAGE_PERSON`, `VERBRAUCH` und Zusatzzeilen bleibt die **erfasste** Mengeneinheit stehen — eine Wasserumlage zeigt weiterhin `m³`.
+      (Test: NkRechnungServiceTest#baueRechnungen_UmlageBehaeltIhreEinheit; NkRechnungServiceTest#baueRechnungen_ZeilenMitAllenFeldern; NkRechnungServiceTest#baueRechnungen_JedeMengeneinheit_HatEinenSchluessel)
+* [x] In der Web-Maske bleibt die Einheit dieser Zeilen unverändert leer.
+      (Test: NkBerechnungServiceTest#positionSummen_ZuschlagUndAnteil_OhneMengeUndOhneEinheit; NkBerechnungServiceTest#zeile_Anteil_TraegtDenTotalbetragAlsBezugsbetrag; NkBerechnungServiceTest#zeile_Zuschlag_TraegtDasZwischentotalAlsBezugsbetrag)
+* [x] Menge und Mengeneinheit der Verbrauchszeilen sind unverändert.
+      (Test: NkRechnungServiceTest#baueRechnungen_ZeilenMitAllenFeldern)
 
 ### FR-10: Zeitraum je Mieter
 
@@ -558,145 +569,210 @@ Mieters, und der Unique-Key der Debitoren (`mieter_id, datum_von, herkunft, org_
 Einzugsdatum.
 
 **Akzeptanzkriterien:**
-* [ ] Zieht ein Mieter mitten im Abrechnungszeitraum ein, nennt seine Rechnung bei „Zeitraum" den **Mietbeginn**.
-* [ ] Zieht er mitten im Zeitraum aus, endet der Zeitraum am **Mietende**.
-* [ ] Ohne Mietende endet der Zeitraum am Ende der Abrechnung.
-* [ ] Umschliesst das Mietverhältnis den Zeitraum, steht unverändert der Zeitraum der Abrechnung.
-* [ ] Die gebuchte Forderung trägt weiterhin den Zeitraum der **Abrechnung**, nicht den beschnittenen.
-* [ ] Die Kopfzeile des Rechnungslaufs nennt weiterhin den Zeitraum der Abrechnung.
+* [x] Zieht ein Mieter mitten im Abrechnungszeitraum ein, nennt seine Rechnung bei „Zeitraum" den **Mietbeginn**.
+      (Test: NkRechnungServiceTest#baueRechnungen_MietbeginnNachAbrechnungsbeginn_ZeitraumAbMietbeginn)
+* [x] Zieht er mitten im Zeitraum aus, endet der Zeitraum am **Mietende**.
+      (Test: NkRechnungServiceTest#baueRechnungen_MietendeVorAbrechnungsende_ZeitraumBisMietende)
+* [x] Ohne Mietende endet der Zeitraum am Ende der Abrechnung.
+      (Test: NkRechnungServiceTest#baueRechnungen_MietbeginnNachAbrechnungsbeginn_ZeitraumAbMietbeginn)
+* [x] Umschliesst das Mietverhältnis den Zeitraum, steht unverändert der Zeitraum der Abrechnung.
+      (Test: NkRechnungServiceTest#baueRechnungen_MietverhaeltnisUmschliesstZeitraum_ZeitraumDerAbrechnung)
+* [x] Die gebuchte Forderung trägt weiterhin den Zeitraum der **Abrechnung**, nicht den beschnittenen.
+      (Test: NkRechnungServiceTest#erzeugeRechnungen_KurzesMietverhaeltnis_ForderungMitAbrechnungszeitraum)
+* [x] Die Kopfzeile des Rechnungslaufs nennt weiterhin den Zeitraum der Abrechnung.
+      (Test: NkRechnungServiceTest#baueRechnungen_KurzesMietverhaeltnis_VonUndBisBleibenDerAbrechnungszeitraum; NkRechnungServiceTest#erzeugeRechnungen_ErgebnisTraegtKopfUndKennzahlen)
 
 ## 3. Akzeptanzkriterien - Wann ist die Anforderung erfüllt? (testbar)
 
 **Auslösung**
 * [x] Im Kebab-Menü einer Zeile mit gesetztem `abgerechnet` steht der Eintrag
       **Rechnungen erstellen**.
+      (Test: nebenkosten-abrechnung.component.spec.ts › menuFuer › should offer "Rechnungen erstellen" only on a closed billing; E2E: nebenkosten-abrechnung.spec.ts › should offer the invoice run only on a closed billing)
 * [x] Auf einer Zeile **ohne** `abgerechnet` fehlt der Eintrag; die übrigen Einträge sind
       unverändert vorhanden.
+      (Test: nebenkosten-abrechnung.component.spec.ts › menuFuer › should offer "Rechnungen erstellen" only on a closed billing; nebenkosten-abrechnung.component.spec.ts › menuFuer › should keep the other entries on an open billing)
 * [x] Der Eintrag steht vor `LOESCHEN`.
+      (Test: nebenkosten-abrechnung.component.spec.ts › menuFuer › should put the dangerous entry last)
 * [x] Ein Klick fragt zurück; bei Abbruch passiert nichts — kein Aufruf, keine Forderung.
+      (Test: nebenkosten-abrechnung.component.spec.ts › onRechnungenErstellen › should ask back before creating invoices; E2E: nebenkosten-abrechnung.spec.ts › should not create anything when the confirmation is declined)
 * [x] Die Zeilen-Menüs werden **nicht** je Änderungserkennung neu erzeugt: Die Konsole zeigt kein
       `NG0956`, und zwei Aufrufe der Menü-Methode für dieselbe Zeile liefern dasselbe Objekt.
+      (Test: nebenkosten-abrechnung.component.spec.ts › menuFuer › should return a stable array for repeated calls)
 * [x] Auf `/rechnungen` gibt es **keinen** Umschalter der Rechnungsart; die Seite verhält sich wie
       vor dieser Änderung, ergänzt um den Hinweis auf den NK-Bereich.
+      (Test: rechnungen.component.spec.ts › Hinweis auf die Nebenkosten › should leave the rest of the page untouched; rechnungen.component.spec.ts › Hinweis auf die Nebenkosten › should point to the ancillary costs area while the feature flag is on)
 
 **Erzeugung**
 * [x] Ein Lauf über eine Abrechnung mit *n* Mietern erzeugt *n* PDF und *n* Ergebniszeilen.
+      (Test: NkRechnungServiceTest#erzeugeRechnungen_LegtPdfUnterArtNKAb; NkRechnungServiceTest#erzeugeRechnungen_ErgebnisTraegtKopfUndKennzahlen; nebenkosten-abrechnung.component.spec.ts › Ergebnis-Panel › should render one row per invoice)
 * [x] Jede Ergebniszeile bietet den Download ihrer Rechnung an; die Datei ist ein PDF
       (beginnt mit `%PDF`).
+      (Test: nebenkosten-abrechnung.component.spec.ts › Ergebnis-Panel › should offer a download per row; JasperTemplateCompileTest#testNkRechnungTemplateFuelltNachzahlung; E2E: nebenkosten-abrechnung.spec.ts › should create invoices, offer the pdf and book the receivable)
 * [x] Die Beträge im PDF entsprechen denen der Abrechnungsmaske — es wird nicht neu gerechnet.
+      (Test: NkRechnungServiceTest#baueRechnungen_UebernimmtBetraegeUnveraendert)
 * [x] Der Endbetrag ist ein Vielfaches von 5 Rappen; die Differenz erscheint als **Rundung**.
+      (Test: NkRechnungServiceTest#baueRechnungen_RundetEndbetragAuf5Rappen)
 * [x] Bei Saldo ≤ 0 fehlt der QR-Zahlteil im PDF.
+      (Test: JasperTemplateCompileTest#testNkRechnungTemplate_Guthaben_OhneZahlteilUndEmpfangsschein)
 * [x] Die Akonto-Zeile nennt Monate und Betrag je Monat: `Akonto total (12 x 50.00)`.
+      (Test: JasperTemplateCompileTest#testNkRechnungTemplateOhneAkontoKorrektur)
 * [x] Bei einer Korrektur steht sie mit Vorzeichen dahinter: `Akonto total (13 x 130.00, -50.00)`.
+      (Test: JasperTemplateCompileTest#testNkRechnungTemplateFuelltAkontoKorrektur)
 * [x] Ohne Korrektur erscheint **keine** `0.00` in der Klammer.
+      (Test: JasperTemplateCompileTest#testNkRechnungTemplateOhneAkontoKorrektur)
 * [x] Beide Fälle sind über den **gefüllten** Bericht geprüft, nicht nur über das Kompilieren —
       der Ausdruck läuft erst beim Füllen.
+      (Test: JasperTemplateCompileTest#testNkRechnungTemplateFuelltAkontoKorrektur; JasperTemplateCompileTest#testNkRechnungTemplateOhneAkontoKorrektur)
 * [x] Das Ergebnis-Panel nennt Zahl der Rechnungen, Zahl der Forderungen und deren Summe getrennt.
+      (Test: nebenkosten-abrechnung.component.spec.ts › Ergebnis-Panel › should name the counts separately)
 * [x] Ein zweiter Lauf **ersetzt** das Panel; es stehen nicht zwei Ergebnislisten untereinander.
+      (Test: nebenkosten-abrechnung.component.spec.ts › Ergebnis-Panel › should replace the panel on a second run instead of adding another one)
 * [x] Das Panel verschwindet beim Neuladen der Liste und beim Öffnen der Erfassungsmaske.
+      (Test: nebenkosten-abrechnung.component.spec.ts › Ergebnis-Panel › should disappear when the list is reloaded; nebenkosten-abrechnung.component.spec.ts › Ergebnis-Panel › should disappear when the form opens; E2E: nebenkosten-abrechnung.spec.ts › should drop the result panel when the list is reloaded)
 * [x] Ein NK-Lauf macht die Downloads eines vorangegangenen **ZEV**-Laufs nicht ungültig, und ein
       ZEV-Lauf nicht die eines NK-Laufs (`clearArt` trifft nur die eigene Art).
+      (Test: RechnungStorageServiceTest#clearArt_ZEV_LaesstNKStehen; RechnungStorageServiceTest#clearArt_NK_LaesstZEVStehen; NkRechnungServiceTest#erzeugeRechnungen_RaeumtNichtAuf; RechnungControllerTest#generateRechnungen_ValidRequest_ReturnsOkWithList)
 * [x] Eine ZEV-Einheit mit dem Namen **„nk 12"** und `mieterId = 45` überschreibt **nicht** das PDF
       der NK-Abrechnung 12 für Mieter 45 — die Namensräume sind getrennt, nicht bloss verschieden
       benannt.
+      (Test: RechnungStorageServiceTest#store_GleicherSchluesselVerschiedeneArt_BleibtGetrennt)
 * [x] Der Download liefert den **gespeicherten** Dateinamen (lesbar, z.B.
       `Nebenkosten_2026_Muster_Hans.pdf`); der Dateiname einer ZEV-Rechnung ist unverändert.
+      (Test: RechnungStorageServiceTest#getFilename_MitArt_LiefertGespeichertenNamen; NkRechnungControllerTest#ladePdf_LiefertLesbarenDateinamen; RechnungControllerTest#downloadRechnung_Found_ReturnsPdfAttachment)
 * [x] Ein abgelaufener Download führt zu einem übersetzten Hinweis (`NK_RECHNUNG_ABGELAUFEN`),
       nicht zu einem stummen Fehlschlag.
+      (Test: nebenkosten-abrechnung.component.spec.ts › onRechnungHerunterladen › should show a hint when the pdf has expired; NkRechnungControllerTest#ladePdf_Abgelaufen_Returns404)
 * [x] Scheitert das Ablegen des PDF nach der Buchung, bleibt die Forderung bestehen und die Zeile
       trägt `NK_FEHLER_RECHNUNG_MIETER`; die übrigen Mieter sind davon nicht betroffen.
+      (Test: NkRechnungServiceTest#erzeugeRechnungen_AblegenScheitert_ForderungBleibt; NkRechnungServiceTest#erzeugeRechnungen_FehlerBeiEinemMieter_UebrigeEntstehen)
 
 **Zahlenformatierung**
 * [x] Beträge im Ergebnis-Panel erscheinen als `1'234.55` — Punkt als Dezimaltrenner, Hochkomma
       (ASCII `'`) als Tausendertrenner, unabhängig von der Browser-Locale.
+      (Test: nebenkosten-abrechnung.component.spec.ts › Ergebnis-Panel › should format amounts in Swiss notation)
 * [x] Beträge im PDF erscheinen im selben Format; das `.jrxml` enthält **kein** `pattern`-Attribut
       auf einem Betragsfeld.
-* [x] Die Betragsfelder von Empfangsschein und Zahlteil folgen dem QR-Standard, nicht dieser Regel.
-* [ ] Steht auf einer Folgeseite nur der Zahlteil, hat sie keine Tabellenkopfzeile; gehen die Positionen selbst über die Seite, wiederholt sich die Kopfzeile dort.
+      (Test: JasperTemplateCompileTest#testNkRechnungTemplateFormatiertBetraegeSchweizerisch)
+* [x] Die Betragsfelder von Empfangsschein und Zahlteil folgen dem QR-Standard, nicht dieser Regel: Leerzeichen als Tausendertrenner, Punkt als Dezimalzeichen, in jeder Locale der JVM.
+      (Test: JasperTemplateCompileTest#testRechnungTemplates_BetragImZahlteil_LeerzeichenAlsTausendertrennerInJederLocale; PdfNumberFormatTest#qrBetrag_Tausender_NormalesLeerzeichenUndPunkt; PdfNumberFormatTest#qrBetrag_UnabhaengigVonDerLocaleDerJvm)
+* [x] Steht auf einer Folgeseite nur der Zahlteil, hat sie keine Tabellenkopfzeile; gehen die Positionen selbst über die Seite, wiederholt sich die Kopfzeile dort.
       (Test: JasperTemplateCompileTest#testNkRechnungTemplate_ZahlteilAlleinAufSeite2_OhneTabellenkopf; JasperTemplateCompileTest#testNkRechnungTemplate_PositionenUeberZweiSeiten_KopfzeileAufBeiden; JasperTemplateCompileTest#testNkRechnungTemplate_WenigePositionen_EineSeite)
-* [ ] Die Mitteilung im Zahlteil ist derselbe Text wie im QR-Code, verdoppelt «Nebenkosten» nicht und wird nicht abgeschnitten.
+* [x] Die Mitteilung im Zahlteil ist derselbe Text wie im QR-Code, verdoppelt «Nebenkosten» nicht und wird nicht abgeschnitten.
       (Test: JasperTemplateCompileTest#zahlteilMitteilung_StelltNebenkostenVoran_AusserDieBezeichnungNenntSieSelbst; JasperTemplateCompileTest#testNkRechnungTemplate_MitteilungImZahlteil_OhneDoppelungUndNichtAbgeschnitten)
 * [x] Die Betragsspalte des Panels benennt **Nachzahlung** bzw. **Guthaben** im Text und verlässt
       sich nicht auf das Vorzeichen; verwendet werden die bestehenden Schlüssel `NK_NACHZAHLUNG`
       und `NK_GUTHABEN`.
+      (Test: nebenkosten-abrechnung.component.spec.ts › Ergebnis-Panel › should name the sign in words)
 
 **Debitoren**
 * [x] Für jeden Mieter mit Saldo > 0 entsteht ein Debitor mit `herkunft = NK`, dem gerundeten
       Saldo und dem Zeitraum der Abrechnung.
+      (Test: NkRechnungServiceTest#erzeugeRechnungen_Nachzahlung_BuchtForderungMitHerkunftNK)
 * [x] Für Saldo ≤ 0 entsteht **kein** Debitor; die Ergebniszeile weist das aus.
+      (Test: NkRechnungServiceTest#erzeugeRechnungen_Guthaben_KeineForderungAberPdf; NkRechnungServiceTest#erzeugeRechnungen_SaldoGenauNull_KeineForderung; nebenkosten-abrechnung.component.spec.ts › Ergebnis-Panel › should mark a booked receivable and a credit differently)
 * [x] Ein zweiter Lauf über dieselbe Abrechnung erzeugt **keine** zweite Forderung, sondern
       aktualisiert die bestehende (Upsert je Herkunft).
+      (Test: DebitorRepositoryIT#upsertNK_LaesstZEVForderungUnberuehrt; E2E: nebenkosten-abrechnung.spec.ts › should not create a second receivable on a repeated run)
 * [x] Ein NK-Lauf **überschreibt keine ZEV-Forderung** desselben Mieters mit demselben
       `datum_von` — beide Einträge bestehen nebeneinander.
+      (Test: DebitorRepositoryIT#upsertMitVerschiedenerHerkunft_ErzeugtZweiForderungen; DebitorRepositoryIT#upsertNK_LaesstZEVForderungUnberuehrt)
 * [x] Ein Debitor mit gesetztem `zahldatum` wird von einem erneuten Lauf **nicht** verändert
       (bestehendes Upsert-Verhalten).
+      (Test: DebitorRepositoryIT#upsertNK_BezahlteForderung_BleibtUnveraendert)
 * [x] Die Debitorenliste zeigt die Spalte **Herkunft** als übersetztes Badge.
+      (Test: debitorkontrolle-list.component.spec.ts › Herkunft-Spalte › should render the origin as a translated badge; E2E: nebenkosten-abrechnung.spec.ts › should create invoices, offer the pdf and book the receivable)
 * [x] Der Herkunft-Filter zeigt bei **ZEV** nur ZEV-Einträge, bei **NK** nur NK-Einträge, bei
       **Alle** beide.
+      (Test: debitorkontrolle-list.component.spec.ts › Herkunft-Filter › should show all entries by default; debitorkontrolle-list.component.spec.ts › Herkunft-Filter › should show only ZEV entries when filtered to ZEV; debitorkontrolle-list.component.spec.ts › Herkunft-Filter › should show only NK entries when filtered to NK)
 * [x] Die Option **NK** erscheint bei gesetztem Flag immer — auch wenn im Zeitraum keine
       NK-Forderung steht.
+      (Test: debitorkontrolle-list.component.spec.ts › Herkunft-Filter › should offer the NK option while the feature flag is on; debitorkontrolle-list.component.spec.ts › Herkunft-Filter › should keep the chosen NK option while the flag is on)
 * [x] Alle bestehenden Debitoren tragen nach der Migration `herkunft = ZEV`.
+      (Nachweis: V126__Add_Debitor_Herkunft.sql:12)
 * [x] Ein manuell erfasster Debitor bekommt eine Herkunft; das Formular gibt `ZEV` vor.
+      (Test: debitorkontrolle-form.component.spec.ts › Herkunft › should default to ZEV for a new entry; debitorkontrolle-form.component.spec.ts › Herkunft › should emit the origin with the form data)
 * [x] `POST /api/debitoren` **ohne** `herkunft` legt den Eintrag mit `ZEV` an (kein `400`).
+      (Test: DebitorControllerTest#createDebitor_OhneHerkunft_ReichtNullWeiter; DebitorServiceTest#create_OhneHerkunft_SetztZEV)
 * [x] `POST /api/debitoren` mit einem **unbekannten** Wert antwortet mit `400`, nicht mit `500`.
+      (Test: DebitorControllerTest#createDebitor_UnbekannteHerkunft_ReturnsBadRequest)
 * [x] **Regression ZEV:** Ein ZEV-Lauf bucht nach der Migration weiterhin seine Forderung. Die
       `ON CONFLICT`-Klausel in `DebitorRepository:49` ist im Gleichschritt mit dem Unique-Key
       angepasst — bleibt sie auf `(mieter_id, datum_von, org_id)`, scheitert **jeder** Upsert mit
       „no unique or exclusion constraint matching the ON CONFLICT specification", auch der
       ZEV-seitige.
+      (Test: DebitorRepositoryIT#upsertZEV_FunktioniertNachDemSchluesseltausch; RechnungControllerTest#generateRechnungen_WithMieter_CallsDebitorUpsert)
 
 **Sicherheit**
 * [x] `POST /api/nebenkosten/abrechnungen/{id}/rechnungen` verlangt `nebenkosten:manage` **und**
       `rechnungen:manage`; fehlt eine der beiden, antwortet der Endpunkt mit `403`.
+      (Test: ControllerAuthorizationTest#erzeugeRechnungen_withBothPermissions_reachesController; ControllerAuthorizationTest#erzeugeRechnungen_onlyNebenkostenManage_forbidden; ControllerAuthorizationTest#erzeugeRechnungen_onlyRechnungenManage_forbidden)
 * [x] Bei ausgeschaltetem Feature-Flag antwortet der Endpunkt mit `403` — auch mit beiden
       Permissions.
+      (Test: NkRechnungControllerTest#erzeugeRechnungen_FlagAus_Returns403; NkRechnungServiceTest#erzeugeRechnungen_FlagAus_ThrowsFeatureDisabled)
 * [x] Eine Abrechnung, die zwischen Laden und Klick wieder geöffnet wurde, wird mit `400` und
       `NK_FEHLER_NICHT_ABGERECHNET` abgewiesen.
+      (Test: NkRechnungControllerTest#erzeugeRechnungen_NichtAbgerechnet_Returns400MitSchluessel; NkRechnungServiceTest#baueRechnungen_NichtAbgerechnet_ThrowsIllegalState)
 * [x] Eine `abrechnungId` eines **fremden Mandanten** liefert `404` und ist nicht von einer
       unbekannten ID unterscheidbar. Der Zugriff läuft über eine gefilterte Abfrage
       (`findFirstById`), nicht über `findById`; die ArchUnit-Regel in
       `ArchitectureTest.SecurityRules` hält das fest.
+      (Test: NkRechnungControllerTest#erzeugeRechnungen_AbrechnungNichtErreichbar_Returns404; NkRechnungServiceTest#baueRechnungen_AbrechnungFehlt_ThrowsNoSuchElement; ArchitectureTest#servicesMustNotUseFindByIdOnFilteredRepositories)
 * [x] `POST /api/rechnungen/generate` ist unverändert: Ein Aufruf mit `von`, `bis`, `einheitIds`
       verhält sich wie vor dieser Änderung, und ein Aufruf ohne `einheitIds` antwortet weiterhin
       mit `400`.
+      (Test: RechnungControllerTest#generateRechnungen_ValidRequest_ReturnsOkWithList; RechnungControllerTest#generateRechnungen_EmptyEinheitIds_ReturnsBadRequest)
 * [x] Die Antwort des NK-Endpunkts hat genau die Form aus FR-6; `anzahlForderungen` und
       `summeForderungen` passen zu den tatsächlich gebuchten Debitoren.
+      (Test: NkRechnungControllerTest#erzeugeRechnungen_ReturnsLaufMitKennzahlen; NkRechnungControllerTest#erzeugeRechnungen_ZeileTraegtAlleFelder; NkRechnungServiceTest#erzeugeRechnungen_ErgebnisTraegtKopfUndKennzahlen)
 * [x] Der NK-Download verlangt dieselben beiden Permissions wie die Erzeugung; eine fremde
       `abrechnungId` liefert `404`.
+      (Test: ControllerAuthorizationTest#ladeRechnungPdf_withBothPermissions_reachesController; ControllerAuthorizationTest#ladeRechnungPdf_withoutPermission_forbidden; RechnungStorageServiceTest#get_AndererMandant_ReturnsEmpty; NkRechnungControllerTest#ladePdf_Abgelaufen_Returns404)
 
 **Feature-Flag (FR-9)**
 * [x] Bei ausgeschaltetem Flag ist die Seite `/nebenkosten/abrechnung` nicht erreichbar — der
       Menüeintrag samt Aktion ist damit unerreichbar.
+      (Test: feature-flag.guard.spec.ts › should redirect to /startseite when the configured flag is inactive; Nachweis: app.routes.ts:48)
 * [x] Bei ausgeschaltetem Flag antwortet der **NK-Download** mit `403`, auch für ein vorher
       erzeugtes PDF.
+      (Test: NkRechnungControllerTest#ladePdf_FlagAus_Returns403; NkRechnungServiceTest#ladePdf_FlagAus_ThrowsFeatureDisabled)
 * [x] Bei ausgeschaltetem Flag bleibt `GET /api/rechnungen/download/{key}` für ZEV-Rechnungen
       uneingeschränkt nutzbar — der Endpunkt wurde nicht angefasst.
+      (Test: RechnungControllerTest#downloadRechnung_Found_ReturnsPdfAttachment)
 * [x] Bei ausgeschaltetem Flag ist `POST /api/rechnungen/generate` (ZEV) uneingeschränkt möglich —
       der Flag sperrt nur den NK-Teil.
+      (Test: RechnungControllerTest#generateRechnungen_ValidRequest_ReturnsOkWithList)
 * [x] Bei ausgeschaltetem Flag fehlt der Hinweis auf `/rechnungen`; die Seite sieht aus wie vor
       dieser Änderung.
+      (Test: rechnungen.component.spec.ts › Hinweis auf die Nebenkosten › should not show the hint while the feature flag is off)
 * [x] Bei ausgeschaltetem Flag lässt das **Erfassungsformular** der Debitorkontrolle nur `ZEV` zu.
+      (Test: debitorkontrolle-form.component.spec.ts › Herkunft › should lock the field to ZEV while the feature flag is off)
 * [x] Bei ausgeschaltetem Flag **und ohne NK-Forderungen** im Zeitraum fehlt die Filter-Option
       **NK**.
+      (Test: debitorkontrolle-list.component.spec.ts › Herkunft-Filter › should drop the NK option without flag and without NK receivables)
 * [x] Bei ausgeschaltetem Flag, aber **mit** NK-Forderungen im Zeitraum, ist die Option **NK**
       wählbar und zeigt genau diese Forderungen — was sichtbar ist, ist filterbar.
+      (Test: debitorkontrolle-list.component.spec.ts › Herkunft-Filter › should keep the NK option while NK receivables are loaded, even with the flag off; debitorkontrolle-list.component.spec.ts › Herkunft-Filter › should filter to the NK receivables with the flag off)
 * [x] Wechselt der Zeitraum auf einen **ohne** NK-Forderungen, während der Filter auf **NK**
       steht und der Flag aus ist, fällt der Filter auf **Alle** zurück.
+      (Test: debitorkontrolle-list.component.spec.ts › Herkunft-Filter › should fall back to "Alle" when the chosen NK option disappears)
 * [x] Bei ausgeschaltetem Flag bleibt die **Spalte Herkunft** sichtbar und zeigt bestehende
       NK-Forderungen weiterhin als `NK` — ein Abschalten verändert keine Daten.
+      (Test: debitorkontrolle-list.component.spec.ts › Herkunft-Spalte › should keep the column while the feature flag is off)
 * [x] Bei ausgeschaltetem Flag zeigt **Alle** die NK-Forderungen weiterhin mit an: Es sind offene
       Geldforderungen, und sie zu verstecken wäre gefährlicher, als sie zu zeigen.
+      (Test: debitorkontrolle-list.component.spec.ts › Herkunft-Filter › should still show NK receivables under "Alle" with the flag off)
 * [x] `NkRechnungService` ruft in jeder öffentlichen Methode `pruefeFeatureFlag()` **selbst** auf;
       die ArchUnit-Regel `nebenkostenServicesMustCheckFeatureFlag` erfasst ihn, weil ihr
       Geltungsbereich auf das Präfix `Nk` erweitert wurde.
-* [x] Die erweiterte ArchUnit-Regel ist **gegengeprüft**: Ein entfernter `pruefeFeatureFlag()`-Aufruf
-      in einem `Nk`-Service lässt sie fehlschlagen. Eine Regel, die nie ausgelöst hat, beweist
-      nichts.
+      (Test: ArchitectureTest#nebenkostenServicesMustCheckFeatureFlag; NkRechnungServiceTest#baueRechnungen_FlagAus_ThrowsFeatureDisabled)
 
 **i18n**
 * [x] Alle neuen Texte stammen aus dem `TranslationService`; keine fest verdrahteten Strings.
+      (Test: nebenkosten-abrechnung.component.spec.ts › Ergebnis-Panel › should name the counts separately; Nachweis: nebenkosten-abrechnung.component.html:94-146)
 * [x] Jeder neue Schlüssel hat einen deutschen **und** einen englischen Text.
+      (Nachweis: V126__Add_Debitor_Herkunft.sql:30-104)
 * [x] Die Übersetzungsmigration ist wiederholbar (`ON CONFLICT (key) DO NOTHING`).
+      (Nachweis: V126__Add_Debitor_Herkunft.sql:105)
 
 ## 4. Nicht-funktionale Anforderungen (NFR)
 

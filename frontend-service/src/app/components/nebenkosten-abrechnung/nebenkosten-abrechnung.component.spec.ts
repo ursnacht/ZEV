@@ -466,6 +466,31 @@ describe('NebenkostenAbrechnungComponent', () => {
       expect(zeilen().length).toBe(2);
     });
 
+    it('should replace the panel on a second run instead of adding another one', () => {
+      // FR-7: Es gibt genau ein Ergebnis - das des letzten Laufs.
+      const zweiterLauf: NkRechnungLauf = {
+        ...lauf,
+        anzahlRechnungen: 1,
+        anzahlForderungen: 0,
+        summeForderungen: 0,
+        rechnungen: [{
+          mieterId: 47, mieterName: 'Nora Neu', saldo: -12.5,
+          forderungGebucht: false, filename: 'Nebenkosten_2025_Nora_Neu.pdf', fehler: null
+        }]
+      };
+      nebenkostenServiceSpy.erzeugeRechnungen.mockReturnValue(of(zweiterLauf));
+
+      component.onRechnungenErstellen(abrechnung2025);
+      fixture.detectChanges();
+
+      expect(component.lauf).toEqual(zweiterLauf);
+      expect(zeilen().length).toBe(1);
+      expect(zeilen()[0].textContent).toContain('Nora Neu');
+      expect(fixture.nativeElement.textContent).not.toContain('Max Muster');
+      // genau ein Ergebnis-Panel
+      expect(fixture.nativeElement.querySelectorAll('.zev-panel').length).toBe(1);
+    });
+
     it('should not render before a run', () => {
       component.lauf = null;
       fixture.detectChanges();

@@ -34,6 +34,22 @@ public final class PdfNumberFormat {
         return decimals(value, 3);
     }
 
+    /**
+     * Betrag in Empfangsschein und Zahlteil der QR-Rechnung: zwei Nachkommastellen, Punkt als
+     * Dezimal- und ein <b>Leerzeichen</b> als Tausendertrennzeichen, wie es die QR-Rechnung
+     * vorschreibt - nicht das Hochkomma von {@link #chf}. {@code null} → leerer String.
+     * Beispiel: {@code 1 234.50}.
+     *
+     * <p>Wie die übrigen Methoden unabhängig von der Locale der JVM. Ein {@code pattern="#,##0.00"}
+     * im Template lieferte je nach Umgebung Komma, Hochkomma oder Punkt als Trenner.
+     */
+    public static String qrBetrag(java.math.BigDecimal value) {
+        if (value == null) {
+            return "";
+        }
+        return String.format(Locale.ROOT, "%,.2f", value).replace(',', ' ');
+    }
+
     /** Geldbetrag mit 2 Nachkommastellen; {@code null} → leerer String. Beispiel: {@code 1'234.50}. */
     public static String chf(Number value) {
         return decimals(value, 2);
