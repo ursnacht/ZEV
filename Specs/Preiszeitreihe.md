@@ -200,7 +200,7 @@ Neue Tabelle `zev.preiszeitreihe` (Flyway `V129__Create_Preiszeitreihe.sql`):
 * [x] **Tag / Woche / Monat** setzen die Spanne; die aktive Auswahl ist visuell markiert.
 * [x] Bereichsauswahl, Pfeile, Datumsfelder, Darstellungsumschaltung und **Herunterladen** stehen in **einer** Zeile und haben dieselbe Höhe (38 px).
 * [x] Die Checkbox **Balken** steht zwischen **Datum bis** und **Herunterladen**; Schaltflächen „Linie" / „Balken" gibt es nicht. (Test: preiszeitreihe-chart.component.spec.ts › PreiszeitreiheChartComponent › Checkbox Balken › should offer a checkbox instead of the two view buttons, unchecked for the line view; E2E: preiszeitreihe.spec.ts › should place the view toggle between "Datum bis" and "Herunterladen")
-* [x] Beim Öffnen ist die Checkbox **Balken** nicht gesetzt (Linie); gesetzt zeigt das Diagramm Balken je Viertelstunde, wieder entfernt die Stufenlinie — ohne neuen Abruf. (Test: preiszeitreihe-chart.component.spec.ts › PreiszeitreiheChartComponent › Checkbox Balken › should switch to bars and back to the line without reloading)
+* [x] Beim Öffnen ist die Checkbox **Balken** nicht gesetzt (Linie); gesetzt zeigt das Diagramm Balken je Viertelstunde, wieder entfernt die Stufenlinie — ohne neuen Abruf. (Test: preiszeitreihe-chart.component.spec.ts › PreiszeitreiheChartComponent › Checkbox Balken › should switch to bars and back to the line without reloading; E2E: preiszeitreihe.spec.ts › should start on today with the day view and the line view active)
 * [x] Die Linie ist eine **reine** Linie ohne Flächenfüllung.
 * [x] Beide Darstellungen zeichnen tatsächlich etwas — keine der beiden bleibt leer.
 * [x] Das Umschalten der Darstellung löst **keinen** HTTP-Aufruf aus.

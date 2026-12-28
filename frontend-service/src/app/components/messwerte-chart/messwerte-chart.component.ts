@@ -157,6 +157,8 @@ export class MesswerteChartComponent extends WithMessage implements OnInit, OnDe
    * Chunk.
    */
   private lade: typeof ladeECharts = ladeECharts;
+  /** Zählt die Zeichenketten ({@link createChartsSequentially}); nur die jüngste zeichnet weiter. */
+  private zeichenLauf = 0;
   /** Je Diagramm ein Beobachter - ersetzt die frühere manuelle Canvas-Berechnung. */
   private observers = new Map<string, ResizeObserver>();
 
@@ -485,9 +487,13 @@ export class MesswerteChartComponent extends WithMessage implements OnInit, OnDe
       return;
     }
 
+    // Nur die juengste Kette zeichnet. Seit die Diagramme waehrend des Ladens stehen bleiben, kann
+    // die Antwort des naechsten Ladens eintreffen, waehrend diese Kette noch laeuft - sie zeichnete
+    // sonst mit ihren alten Messwerten in die neuen Panels.
+    const lauf = ++this.zeichenLauf;
     let index = 0;
     const createNext = () => {
-      if (index >= this.charts.length) return;
+      if (lauf !== this.zeichenLauf || index >= this.charts.length) return;
       this.createChart(this.charts[index], datenJeEinheit);
       index++;
       if (index < this.charts.length) setTimeout(createNext, 50);
@@ -535,6 +541,9 @@ export class MesswerteChartComponent extends WithMessage implements OnInit, OnDe
 
     // Ersetzt die frühere manuelle Canvas-Berechnung samt `responsive: false` (und dem Kommentar
     // "WICHTIG! Funktioniert mit true nicht."): ECharts misst selbst, sobald wir es anstossen.
+    // Ein Beobachter je Behaelter: Ein frueherer unter demselben Schluessel bliebe sonst haengen,
+    // denn freigegeben wird nur, was in der Map steht.
+    this.observers.get(chartData.schluessel)?.disconnect();
     const observer = new ResizeObserver(() => instanz.resize());
     observer.observe(behaelter);
     this.observers.set(chartData.schluessel, observer);

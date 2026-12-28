@@ -36,10 +36,17 @@ function eintrag(route: string, key: string, icon: string): MenueEintrag {
   return { route, key, icon, permissions: permissionsDerRoute(route) };
 }
 
-/** Ab dieser Scrollposition (px) wird die Kopfzeile schmal. */
+/** Ab dieser Scrollposition (px) wird die Kopfzeile frühestens schmal; bei hoher Kopfzeile später, siehe `kompaktAb()`. */
 const KOMPAKT_AB = 80;
-/** Unter dieser Scrollposition (px) wird sie wieder hoch. Der Abstand zu {@link KOMPAKT_AB} ist grösser als der Höhenunterschied der Kopfzeile. */
+/** Unter dieser Scrollposition (px) wird sie wieder hoch. */
 const HOCH_AB = 20;
+/**
+ * Niedriger wird die schmale Kopfzeile nie (gemessen: 61 px). Aus der Höhe der hohen Kopfzeile
+ * minus diesem Wert ergibt sich, um wie viel die Seite beim Schmalwerden höchstens kürzer wird.
+ */
+const SCHMAL_MINDESTENS = 50;
+/** Reserve über dem Höhenunterschied, damit die Position nach dem Wechsel nicht auf der Schwelle liegt. */
+const RESERVE = 20;
 
 @Component({
   selector: 'app-navigation',
@@ -110,23 +117,55 @@ export class NavigationComponent implements OnInit, OnDestroy {
   @ViewChild('menue') private menue?: ElementRef<HTMLElement>;
   @ViewChild('menueKnopf') private menueKnopf?: ElementRef<HTMLElement>;
 
+  @ViewChild('kopfzeile') private kopfzeile?: ElementRef<HTMLElement>;
+  /** Grösste gemessene Höhe der **hohen** Kopfzeile bei der aktuellen Fensterbreite. */
+  private hoheHoehe = 0;
+
   /**
    * Die Kopfzeile wird beim Scrollen schmal (Specs/Hamburgermenü.md, FR-5) — mit **zwei** Schwellen:
-   * schmal erst über {@link KOMPAKT_AB}, wieder hoch erst unter {@link HOCH_AB}.
+   * schmal erst über {@link kompaktAb}, wieder hoch erst unter {@link HOCH_AB}.
    *
-   * Mit einer einzigen Schwelle zitterte sie: Die schmale Kopfzeile ist rund 30 px niedriger, die
-   * Seite also kürzer. Reichte die Seite nur knapp über die Schwelle hinaus, fiel die Scrollposition
-   * durch das Schmalwerden wieder darunter, die Kopfzeile wurde hoch, die Position stieg wieder
-   * darüber — im Takt der Scroll-Ereignisse. Der Abstand der Schwellen ist deshalb grösser als
-   * der Höhenunterschied.
+   * Mit einer einzigen Schwelle zitterte sie: Die schmale Kopfzeile ist niedriger, und der Browser
+   * hält den Inhalt an seiner Stelle, indem er die Scrollposition um den Höhenunterschied
+   * verschiebt. Die Position fiel so unter die Schwelle, die Kopfzeile wurde hoch, die Position
+   * stieg wieder darüber — im Takt der Scroll-Ereignisse. Der Abstand der Schwellen muss deshalb
+   * grösser sein als der Höhenunterschied, und der ist nicht fest: 14 px auf breiten Anzeigen, 86 px
+   * bei 390 px Breite, wo der Titel hoch vier und schmal zwei Zeilen braucht.
    */
   @HostListener('window:scroll')
   onWindowScroll(): void {
-    if (window.scrollY > KOMPAKT_AB) {
+    this.messeHoheKopfzeile();
+    if (window.scrollY > this.kompaktAb()) {
       this.isCompact = true;
     } else if (window.scrollY < HOCH_AB) {
       this.isCompact = false;
     }
+  }
+
+  /** Eine andere Fensterbreite bricht den Titel anders um: Die gemessene Höhe gilt nicht mehr. */
+  @HostListener('window:resize')
+  onWindowResize(): void {
+    this.hoheHoehe = 0;
+    this.messeHoheKopfzeile();
+  }
+
+  /**
+   * Merkt sich die Höhe der hohen Kopfzeile — das **Maximum**, weil der Wechsel von schmal zu hoch
+   * animiert ist und die Höhe unterwegs noch zu klein wäre.
+   */
+  private messeHoheKopfzeile(): void {
+    if (!this.isCompact) {
+      this.hoheHoehe = Math.max(this.hoheHoehe, this.kopfzeile?.nativeElement.offsetHeight ?? 0);
+    }
+  }
+
+  /**
+   * Die Schwelle zum Schmalwerden: {@link HOCH_AB} plus der grösste mögliche Höhenunterschied plus
+   * Reserve, mindestens {@link KOMPAKT_AB}. So liegt die Position nach dem Schmalwerden noch über
+   * {@link HOCH_AB} und nach dem Hochwerden noch unter dieser Schwelle.
+   */
+  private kompaktAb(): number {
+    return Math.max(KOMPAKT_AB, HOCH_AB + (this.hoheHoehe - SCHMAL_MINDESTENS) + RESERVE);
   }
 
   /**

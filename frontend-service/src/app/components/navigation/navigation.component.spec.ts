@@ -318,7 +318,6 @@ describe('NavigationComponent', () => {
     });
   });
 
-  /** Specs/Hamburgermenü.md, FR-4: Der Titel samt Icon führt auf die Startseite. */
   // Specs/Hamburgermenü.md, FR-5: schmale Kopfzeile beim Scrollen, ohne Zittern
   describe('Kopfzeile beim Scrollen', () => {
     const scrolleAuf = (position: number): void => {
@@ -346,9 +345,54 @@ describe('NavigationComponent', () => {
       expect(component.isCompact).toBe(false);
     });
 
+    it('should widen the gap of the thresholds to the height the header loses', () => {
+      // Gemessen bei 390px Breite: hoch 147px (Titel auf vier Zeilen), schmal 61px. Der Browser
+      // verschiebt die Scrollposition beim Wechsel um diese 86px - mit den festen Schwellen 20/80
+      // sprang sie zwischen 4 und 90 und die Kopfzeile wechselte 60-mal je Sekunde.
+      const kopf: HTMLElement = fixture.nativeElement.querySelector('.zev-navbar');
+      let hoehe = 147;
+      Object.defineProperty(kopf, 'offsetHeight', { get: () => hoehe, configurable: true });
+
+      scrolleAuf(90);
+      expect(component.isCompact).toBe(false);
+      // Schwelle: 20 + (147 - 50) + 20 = 137
+      scrolleAuf(137);
+      expect(component.isCompact).toBe(false);
+      scrolleAuf(138);
+      expect(component.isCompact).toBe(true);
+
+      // Die Position faellt um 86 auf 52: ueber 20, bleibt schmal.
+      hoehe = 61;
+      scrolleAuf(52);
+      expect(component.isCompact).toBe(true);
+
+      // Hoch bei 19; waehrend der Animation ist die Kopfzeile erst 70px hoch, die Position
+      // springt um 86 auf 105 - unter 137, bleibt hoch. Die kleinere Zwischenhoehe zaehlt nicht.
+      scrolleAuf(19);
+      expect(component.isCompact).toBe(false);
+      hoehe = 70;
+      scrolleAuf(105);
+      expect(component.isCompact).toBe(false);
+    });
+
+    it('should measure the header anew after the window was resized', () => {
+      const kopf: HTMLElement = fixture.nativeElement.querySelector('.zev-navbar');
+      let hoehe = 147;
+      Object.defineProperty(kopf, 'offsetHeight', { get: () => hoehe, configurable: true });
+      scrolleAuf(0);
+
+      // Breiteres Fenster: Der Titel passt auf eine Zeile, die Kopfzeile ist 75px hoch.
+      hoehe = 75;
+      component.onWindowResize();
+
+      // Schwelle wieder beim Mindestwert 80 (20 + 25 + 20 = 65 liegt darunter).
+      scrolleAuf(81);
+      expect(component.isCompact).toBe(true);
+    });
+
     it('should keep its state between the two thresholds instead of flickering', () => {
-      // Der Fall des Zitterns: Die schmale Kopfzeile verkuerzt die Seite um rund 30px, die
-      // Scrollposition faellt dadurch von 81 auf etwa 51 - und muss schmal bleiben.
+      // Breite Anzeige: Die schmale Kopfzeile ist 14px niedriger, die Position faellt nur wenig
+      // zurueck - hier grosszuegig von 81 auf 51 - und muss schmal bleiben.
       scrolleAuf(81);
       scrolleAuf(51);
       expect(component.isCompact).toBe(true);
@@ -369,6 +413,7 @@ describe('NavigationComponent', () => {
     });
   });
 
+  /** Specs/Hamburgermenü.md, FR-4: Der Titel samt Icon führt auf die Startseite. */
   describe('Titel', () => {
     const hamburger = (): HTMLButtonElement => el().querySelector('.zev-hamburger[aria-label="Menu"]')!;
     const titelLink = (): HTMLAnchorElement => el().querySelector('.zev-navbar__title a')!;

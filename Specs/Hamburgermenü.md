@@ -45,9 +45,16 @@
 ### FR-5: Schmale Kopfzeile beim Scrollen
 
 1. Die Kopfzeile bleibt beim Scrollen oben stehen und wird dabei **schmal** (kleinerer Titel, weniger Innenabstand, `zev-navbar--compact`).
-2. **Zwei Schwellen:** schmal wird sie erst über **80 px** Scrollposition, wieder hoch erst unter **20 px**. Dazwischen behält sie ihren Zustand.
+2. **Zwei Schwellen:** wieder hoch wird sie erst unter **20 px** Scrollposition; schmal erst über einer Schwelle, die sich nach ihrer Höhe richtet: 20 px + (Höhe der hohen Kopfzeile − 50 px) + 20 px Reserve, **mindestens 80 px**. Dazwischen behält sie ihren Zustand. Die Höhe wird gemessen und nach einer Änderung der Fensterbreite neu bestimmt.
 
-   > Die schmale Kopfzeile ist rund 30 px niedriger und verkürzt damit die Seite. Mit einer einzigen Schwelle wechselte sie auf Seiten, die nur knapp darüber hinausreichen, im Takt der Scroll-Ereignisse zwischen schmal und hoch. Der Abstand der Schwellen ist grösser als der Höhenunterschied.
+   | Anzeige | Kopfzeile hoch / schmal | Schwelle zum Schmalwerden |
+   |---|---|---|
+   | breit (Titel einzeilig) | 75 px / 61 px | 80 px |
+   | 480 px (Titel hoch zwei Zeilen) | 90 px / 61 px | 80 px |
+   | 390 px (Titel hoch vier, schmal zwei Zeilen) | 147 px / 61 px | 137 px |
+   | 360 / 320 px (Titel hoch und schmal vier Zeilen) | 147 px / 98 px | 137 px |
+
+   > Die schmale Kopfzeile ist niedriger, und der Browser verschiebt die Scrollposition um den Höhenunterschied, damit der Inhalt an seiner Stelle bleibt. Mit einer einzigen Schwelle — und auch mit einem festen Abstand von 60 px auf schmalen Anzeigen, wo der Unterschied 86 px beträgt — wechselte die Kopfzeile im Takt der Scroll-Ereignisse zwischen schmal und hoch. Der Abstand der Schwellen ist deshalb immer grösser als der Höhenunterschied.
 
 ### Datenmodell & Persistierung
 * n/a – reine Darstellung, der Aufklapp-Zustand wird nicht gespeichert.
@@ -96,7 +103,7 @@ Die Untereinträge behalten ihre bestehenden Keys (`EINHEITEN_VERWALTUNG`, `MESS
 * [x] Der Hamburger-Knopf öffnet das Menü weiterhin und schliesst es beim zweiten Klick; bei geschlossenem Menü bewirkt ein Klick daneben nichts. (Test: navigation.component.spec.ts › NavigationComponent › Klick neben dem Menü › should open the menu with the hamburger button, not close it right away; … › should ignore clicks while the menu is closed)
 
 ### Kopfzeile beim Scrollen
-* [ ] Die Kopfzeile wird über 80 px Scrollposition schmal und unter 20 px wieder hoch; dazwischen behält sie ihren Zustand (kein Wechsel, wenn die Position durch das Schmalwerden um die Höhe der Kopfzeile zurückfällt). (Test: navigation.component.spec.ts › NavigationComponent › Kopfzeile beim Scrollen › should become compact beyond 80px and tall again below 20px; Test: navigation.component.spec.ts › NavigationComponent › Kopfzeile beim Scrollen › should keep its state between the two thresholds instead of flickering; Test: navigation.component.spec.ts › NavigationComponent › Kopfzeile beim Scrollen › should set the compact class on the navbar)
+* [x] Die Kopfzeile wird über der Schwelle (mindestens 80 px, bei hoher Kopfzeile entsprechend mehr) schmal und unter 20 px wieder hoch; dazwischen behält sie ihren Zustand. Sie wechselt nicht hin und her, wenn die Scrollposition durch den Wechsel um den Höhenunterschied springt — auch nicht bei 390 px Breite mit mehrzeiligem Titel. (Test: navigation.component.spec.ts › NavigationComponent › Kopfzeile beim Scrollen › should become compact beyond 80px and tall again below 20px; Test: navigation.component.spec.ts › NavigationComponent › Kopfzeile beim Scrollen › should keep its state between the two thresholds instead of flickering; Test: navigation.component.spec.ts › NavigationComponent › Kopfzeile beim Scrollen › should set the compact class on the navbar; Test: navigation.component.spec.ts › NavigationComponent › Kopfzeile beim Scrollen › should widen the gap of the thresholds to the height the header loses; Test: navigation.component.spec.ts › NavigationComponent › Kopfzeile beim Scrollen › should measure the header anew after the window was resized; E2E: navigation.spec.ts › Navigation - Menü und Titel › should not flicker between tall and compact on a narrow screen)
 
 ### Titel
 * [x] Icon, Titel und Name der Organisation stehen zusammen in einem Link auf `/startseite`. (Test: navigation.component.spec.ts › NavigationComponent › Titel › should wrap title text and icon in one link to the start page; … › should include the organization name in the link)

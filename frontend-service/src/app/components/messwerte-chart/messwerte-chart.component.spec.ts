@@ -1519,6 +1519,9 @@ describe('MesswerteChartComponent', () => {
       const panels = (): HTMLElement[] => Array.from(fixture.nativeElement.querySelectorAll('.zev-panel--chart'));
       const vorher = panels();
       expect(vorher).toHaveLength(2);
+      // Der Benutzer hat das erste Diagramm hoeher gezogen.
+      const inhalt = vorher[0].querySelector<HTMLElement>('.zev-panel__content')!;
+      inhalt.style.height = '612px';
 
       const antwort = new Subject<MesswertData[]>();
       messwerteServiceSpy.getMesswerteByEinheit.mockReturnValue(antwort);
@@ -1534,10 +1537,52 @@ describe('MesswerteChartComponent', () => {
       antwort.complete();
       fixture.detectChanges();
 
-      // Angekommen: alte Instanzen frei, dieselben Panels (samt einer gezogenen Hoehe) weiter verwendet.
+      // Angekommen: alte Instanzen frei, DIESELBEN Panels weiter verwendet. `toBe` je Knoten:
+      // `toEqual` vergliche nur die Struktur, neu erzeugte Panels saehen gleich aus.
       expect(instanz.dispose).toHaveBeenCalledTimes(2);
-      expect(panels()).toEqual(vorher);
+      panels().forEach((panel, index) => expect(panel).toBe(vorher[index]));
+      expect(panels()[0].querySelector<HTMLElement>('.zev-panel__content')!.style.height).toBe('612px');
       expect(component.charts.every(chartData => chartData.instanz === null)).toBe(true);
+    });
+
+    it('should let only the latest drawing chain draw, with one observer per chart', async () => {
+      // Die echte Kette statt des Stubs aus beforeEach.
+      zeichnenSpy.mockRestore();
+      vi.useFakeTimers();
+      const beobachter: { getrennt: boolean }[] = [];
+      vi.stubGlobal('ResizeObserver', class {
+        private eintrag = { getrennt: false };
+        constructor() { beobachter.push(this.eintrag); }
+        observe(): void { /* nichts */ }
+        disconnect(): void { this.eintrag.getrennt = true; }
+      });
+      const gezeichnet: unknown[] = [];
+      const init = vi.fn(() => ({
+        setOption: (optionen: Record<string, unknown>) => gezeichnet.push(optionen), resize: vi.fn(), dispose: vi.fn()
+      }));
+      (component as unknown as { echarts: unknown }).echarts = { init };
+      try {
+        component.selectedEinheiten = [mockConsumer, mockProducer];
+        component.onSubmit();
+        fixture.detectChanges();
+        // Die erste Kette hat das erste Diagramm gezeichnet, das zweite steht noch aus (100ms, dann 50ms).
+        await vi.advanceTimersByTimeAsync(120);
+        expect(init).toHaveBeenCalledTimes(1);
+
+        // Das naechste Laden trifft ein, waehrend die erste Kette noch laeuft.
+        component.onBlaettern(1);
+        fixture.detectChanges();
+        await vi.advanceTimersByTimeAsync(1000);
+
+        // 1 (erste Kette) + 2 (zweite Kette) - die erste hat ihr zweites Diagramm nicht mehr gezeichnet.
+        expect(init).toHaveBeenCalledTimes(3);
+        expect(gezeichnet).toHaveLength(3);
+        // Je Diagramm genau ein lebender Beobachter.
+        expect(beobachter.filter(b => !b.getrennt)).toHaveLength(2);
+      } finally {
+        vi.useRealTimers();
+        vi.unstubAllGlobals();
+      }
     });
 
     it('should remove the charts when loading fails', () => {
