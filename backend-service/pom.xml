@@ -13,37 +13,10 @@
 
   <name>backend-service</name>
 
-  <!-- Sicherheits-Override einer transitiven Abhaengigkeit: PDFBox kommt nur ueber
-       qrbill-generator (3.4.0 = neueste Version, bringt pdfbox 3.0.6). 3.0.6 hat CVE-2026-33929
-       (Path Traversal, Medium), behoben in 3.0.8. Wir erzeugen den QR-Code als PNG und nutzen den
-       PDF-Pfad von qrbill nicht - der Override raeumt das OWASP-Finding trotzdem ab.
-       pdfbox-io und fontbox mitziehen, sie muessen zur pdfbox-Version passen.
-       Entfernen, sobald qrbill-generator selbst pdfbox >= 3.0.8 mitbringt (26.10.2026). -->
   <properties>
-    <pdfbox.version>3.0.8</pdfbox.version>
     <!-- Laufzeit und jasperreports-maven-plugin (Vorkompilieren der .jasper) mit derselben Version -->
     <jasperreports.version>7.1.1</jasperreports.version>
   </properties>
-
-  <dependencyManagement>
-    <dependencies>
-      <dependency>
-        <groupId>org.apache.pdfbox</groupId>
-        <artifactId>pdfbox</artifactId>
-        <version>${pdfbox.version}</version>
-      </dependency>
-      <dependency>
-        <groupId>org.apache.pdfbox</groupId>
-        <artifactId>pdfbox-io</artifactId>
-        <version>${pdfbox.version}</version>
-      </dependency>
-      <dependency>
-        <groupId>org.apache.pdfbox</groupId>
-        <artifactId>fontbox</artifactId>
-        <version>${pdfbox.version}</version>
-      </dependency>
-    </dependencies>
-  </dependencyManagement>
 
   <dependencies>
     <dependency>
@@ -118,11 +91,12 @@
       <artifactId>jasperreports-pdf</artifactId>
       <version>${jasperreports.version}</version>
     </dependency>
-    <!-- Swiss QR Bill Generator for payment slips -->
+    <!-- Swiss QR Bill Generator for payment slips. 4.0.0 bringt pdfbox 3.0.8 selbst mit - der
+         fruehere Override (CVE-2026-33929 in pdfbox 3.0.6) ist damit entfallen. -->
     <dependency>
       <groupId>net.codecrete.qrbill</groupId>
       <artifactId>qrbill-generator</artifactId>
-      <version>3.4.0</version>
+      <version>4.0.0</version>
     </dependency>
     <!-- Spring Boot 4: Starter statt nur flyway-core -->
     <dependency>
