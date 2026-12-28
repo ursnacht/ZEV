@@ -30,6 +30,7 @@ import java.util.Map;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class JasperTemplateCompileTest {
@@ -350,6 +351,69 @@ class JasperTemplateCompileTest {
         for (int i = 1; i < anschrift.size(); i++) {
             assertEquals(anschrift.get(i - 1).getY() + 15, anschrift.get(i).getY(),
                     "Luecke vor «" + anschrift.get(i).getFullText() + "»");
+        }
+    }
+
+    // ==================== Beschriftungen im Zahlteil ====================
+
+    /**
+     * Die Beschriftungen von Zahlteil und Empfangsschein kommen alle vor und werden beim Füllen
+     * nicht abgeschnitten, in Deutsch wie in Englisch.
+     *
+     * <p><b>Grenze:</b> Ob ein Text passt, hängt von den Schriften der Umgebung ab. Im Container war
+     * «Währung» im Zahlteil abgeschnitten («Währun», Feld 40 pt breit bei 8 pt fett), auf dem
+     * Entwicklungsrechner passte derselbe Text - dieser Test war dort auch mit der alten Breite grün.
+     * Er fängt also nur grobe Fälle; den Nachweis für die Breite liefert das PDF aus dem Container.
+     */
+    @Test
+    void testRechnungTemplates_BeschriftungenImZahlteil_WerdenNichtAbgeschnitten() throws Exception {
+        for (Map<String, String> texte : List.of(QR_TEXTE_DE, QR_TEXTE_EN)) {
+            RechnungDTO rechnung = testRechnung();
+            Map<String, Object> parameters = new HashMap<>();
+            parameters.put("RECHNUNG", rechnung);
+            parameters.put("TRANSLATIONS", texte);
+            parameters.put("QR_CODE_IMAGE", null);
+            InputStream stream = getClass().getResourceAsStream("/reports/rechnung.jrxml");
+            assertBeschriftungenVollstaendig(texte, JasperFillManager.fillReport(
+                    JasperCompileManager.compileReport(stream), parameters,
+                    new JRBeanCollectionDataSource(rechnung.getTarifZeilen())));
+
+            NkRechnungDTO nk = testNkRechnung(new BigDecimal("812.37"));
+            Map<String, Object> nkParameter = new HashMap<>();
+            nkParameter.put("RECHNUNG", nk);
+            nkParameter.put("TRANSLATIONS", texte);
+            nkParameter.put("QR_CODE_IMAGE", null);
+            assertBeschriftungenVollstaendig(texte, JasperFillManager.fillReport(kompiliereNkTemplate(),
+                    nkParameter, new JRBeanCollectionDataSource(nk.getZeilen())));
+        }
+    }
+
+    /** Die Texte der Migrationen (Spalten deutsch / englisch) für die Keys des Zahlteils. */
+    private static final Map<String, String> QR_TEXTE_DE = Map.of(
+            "QR_WAEHRUNG", "Währung", "QR_BETRAG", "Betrag", "QR_ANNAHMESTELLE", "Annahmestelle",
+            "QR_EMPFANGSSCHEIN", "Empfangsschein", "QR_ZAHLTEIL", "Zahlteil",
+            "QR_KONTO_ZAHLBAR_AN", "Konto / Zahlbar an", "QR_ZAHLBAR_DURCH", "Zahlbar durch",
+            "QR_ZUSAETZLICHE_INFOS", "Zusätzliche Informationen");
+    private static final Map<String, String> QR_TEXTE_EN = Map.of(
+            "QR_WAEHRUNG", "Currency", "QR_BETRAG", "Amount", "QR_ANNAHMESTELLE", "Acceptance point",
+            "QR_EMPFANGSSCHEIN", "Receipt", "QR_ZAHLTEIL", "Payment part",
+            "QR_KONTO_ZAHLBAR_AN", "Account / Payable to", "QR_ZAHLBAR_DURCH", "Payable by",
+            "QR_ZUSAETZLICHE_INFOS", "Additional information");
+
+    /** Jede Beschriftung kommt vor, und keines ihrer Felder schneidet den Text ab. */
+    private static void assertBeschriftungenVollstaendig(Map<String, String> texte, JasperPrint print) {
+        for (String beschriftung : texte.values()) {
+            int gefunden = 0;
+            for (JRPrintPage seite : print.getPages()) {
+                for (JRPrintElement element : seite.getElements()) {
+                    if (element instanceof JRPrintText text && beschriftung.equals(text.getFullText())) {
+                        gefunden++;
+                        assertNull(text.getTextTruncateIndex(), "«" + beschriftung
+                                + "» abgeschnitten im Feld bei x=" + text.getX() + ", Breite " + text.getWidth());
+                    }
+                }
+            }
+            assertTrue(gefunden > 0, "Beschriftung fehlt: " + beschriftung);
         }
     }
 

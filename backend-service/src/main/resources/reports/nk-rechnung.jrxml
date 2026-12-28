@@ -225,7 +225,7 @@
         <element kind="textField" uuid="22222222-2222-2222-2222-22222222224b" x="-6" y="124" width="148" height="9" blankWhenNull="true" fontSize="7.0">
             <expression><![CDATA[$P{RECHNUNG}.getMieterPlzOrt()]]></expression>
         </element>
-        <element kind="textField" uuid="22222222-2222-2222-2222-22222222224c" x="-6" y="145" width="40" height="10" fontSize="6.0" bold="true">
+        <element kind="textField" uuid="22222222-2222-2222-2222-22222222224c" x="-6" y="145" width="46" height="10" fontSize="6.0" bold="true">
             <expression><![CDATA[$P{TRANSLATIONS}.get("QR_WAEHRUNG")]]></expression>
         </element>
         <element kind="staticText" uuid="22222222-2222-2222-2222-22222222224d" x="-6" y="155" width="40" height="12" fontSize="8.0">
@@ -251,7 +251,7 @@
         <element kind="image" uuid="22222222-2222-2222-2222-222222222252" x="171" y="38" width="130" height="130" scaleImage="RetainShape" onErrorType="Blank">
             <expression><![CDATA[$P{QR_CODE_IMAGE}]]></expression>
         </element>
-        <element kind="textField" uuid="22222222-2222-2222-2222-222222222253" x="171" y="175" width="40" height="12" fontSize="8.0" bold="true">
+        <element kind="textField" uuid="22222222-2222-2222-2222-222222222253" x="171" y="175" width="50" height="12" fontSize="8.0" bold="true">
             <expression><![CDATA[$P{TRANSLATIONS}.get("QR_WAEHRUNG")]]></expression>
         </element>
         <element kind="staticText" uuid="22222222-2222-2222-2222-222222222254" x="171" y="187" width="40" height="14" fontSize="10.0">

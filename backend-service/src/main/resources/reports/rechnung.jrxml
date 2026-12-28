@@ -234,7 +234,7 @@
         </element>
 
         <!-- Währung / Betrag (Empfangsschein) -->
-        <element kind="textField" uuid="11111111-1111-1111-1111-11111111114c" x="-6" y="145" width="40" height="10" fontSize="6.0" bold="true">
+        <element kind="textField" uuid="11111111-1111-1111-1111-11111111114c" x="-6" y="145" width="46" height="10" fontSize="6.0" bold="true">
             <expression><![CDATA[$P{TRANSLATIONS}.get("QR_WAEHRUNG")]]></expression>
         </element>
         <element kind="staticText" uuid="11111111-1111-1111-1111-11111111114d" x="-6" y="155" width="40" height="12" fontSize="8.0">
@@ -270,7 +270,7 @@
         </element>
 
         <!-- Währung / Betrag (below QR code in Zahlteil) -->
-        <element kind="textField" uuid="11111111-1111-1111-1111-111111111153" x="171" y="175" width="40" height="12" fontSize="8.0" bold="true">
+        <element kind="textField" uuid="11111111-1111-1111-1111-111111111153" x="171" y="175" width="50" height="12" fontSize="8.0" bold="true">
             <expression><![CDATA[$P{TRANSLATIONS}.get("QR_WAEHRUNG")]]></expression>
         </element>
         <element kind="staticText" uuid="11111111-1111-1111-1111-111111111154" x="171" y="187" width="40" height="14" fontSize="10.0">
