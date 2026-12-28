@@ -401,6 +401,17 @@ Bezeichnungen, die die Maske schon verwendet.
 * Der Betrag des Zahlteils ist der **gerundete Saldo**; bei Saldo ≤ 0 wird der Zahlteil
   **weggelassen** (`printWhenExpression`) — ein Einzahlungsschein über 0 oder einen negativen
   Betrag ist ungültig.
+* **Mitteilung im Zahlteil** («Zusätzliche Informationen») und im QR-Code sind derselbe Text
+  (`NkRechnungDTO.getZahlteilMitteilung()`): «Nebenkosten» und die Bezeichnung der Abrechnung. Nennt
+  die Bezeichnung die Nebenkosten schon selbst («Nebenkostenabrechnung 2026»), steht sie allein. Der
+  Text steht auf einer Zeile; reicht der Platz nicht, wird die Schrift verkleinert.
+  > Vorher hiess es im Zahlteil «Nebenkostenabrechnung Nebenkostenabrechnung 2026»: Der Text brach in
+  > eine zweite Zeile um, die das Feld abschnitt – zu lesen war nur «Nebenkostenabrechnung».
+* **Tabellenkopf nur über Positionen:** Die Kopfzeile der Positionstabelle wiederholt sich auf einer
+  Folgeseite nur, wenn dort noch Positionen stehen. Rutscht allein der Zahlteil auf die nächste Seite
+  (er braucht 250 pt am Seitenende), bleibt sie weg.
+  > Technisch ist die Kopfzeile der Kopf einer Gruppe über alle Zeilen (`reprintHeaderOnEachPage`),
+  > kein `columnHeader` – der stünde auf jeder Seite.
 * **Zur Laufzeit wird das vorkompilierte `.jasper` geladen**, nicht das `.jrxml`
   (`RechnungPdfService:44`). `nk-rechnung.jasper` entsteht erst in der Maven-Phase
   `prepare-package` — nach einem reinen `mvn test` oder einem Start aus der IDE fehlt es, und der
@@ -601,6 +612,10 @@ Einzugsdatum.
 * [x] Beträge im PDF erscheinen im selben Format; das `.jrxml` enthält **kein** `pattern`-Attribut
       auf einem Betragsfeld.
 * [x] Die Betragsfelder von Empfangsschein und Zahlteil folgen dem QR-Standard, nicht dieser Regel.
+* [ ] Steht auf einer Folgeseite nur der Zahlteil, hat sie keine Tabellenkopfzeile; gehen die Positionen selbst über die Seite, wiederholt sich die Kopfzeile dort.
+      (Test: JasperTemplateCompileTest#testNkRechnungTemplate_ZahlteilAlleinAufSeite2_OhneTabellenkopf; JasperTemplateCompileTest#testNkRechnungTemplate_PositionenUeberZweiSeiten_KopfzeileAufBeiden; JasperTemplateCompileTest#testNkRechnungTemplate_WenigePositionen_EineSeite)
+* [ ] Die Mitteilung im Zahlteil ist derselbe Text wie im QR-Code, verdoppelt «Nebenkosten» nicht und wird nicht abgeschnitten.
+      (Test: JasperTemplateCompileTest#zahlteilMitteilung_StelltNebenkostenVoran_AusserDieBezeichnungNenntSieSelbst; JasperTemplateCompileTest#testNkRechnungTemplate_MitteilungImZahlteil_OhneDoppelungUndNichtAbgeschnitten)
 * [x] Die Betragsspalte des Panels benennt **Nachzahlung** bzw. **Guthaben** im Text und verlässt
       sich nicht auf das Vorzeichen; verwendet werden die bestehenden Schlüssel `NK_NACHZAHLUNG`
       und `NK_GUTHABEN`.

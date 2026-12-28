@@ -282,3 +282,13 @@ traf also den unsichtbaren Eintrag der obersten Zeile, und Playwright wartete dr
 Element, das nie sichtbar wird. Solange die gesuchte Abrechnung zufällig oben stand, fiel das nicht
 auf. Jetzt über den bestehenden Helfer `klickeKebabEintrag(page, zeile, /Kopieren|Copy/)`, der über
 die Zeile sucht; seine Signatur nimmt zusätzlich eine `RegExp`.
+
+## Nachtrag 28.12.2026 – Seitenumbruch und Mitteilung im Zahlteil (FR-8)
+
+| Status | Phase | Beschreibung | Nachweis |
+|--------|-------|--------------|----------|
+| [x] | 1. Tabellenkopf als Gruppenkopf | `nk-rechnung.jrxml`: Kopfzeile der Positionen als Kopf der Gruppe «Positionen» mit `reprintHeaderOnEachPage` statt als `columnHeader` – keine einsame Kopfzeile auf der Seite des Zahlteils | `grep:backend-service/src/main/resources/reports/nk-rechnung.jrxml:<group name="Positionen" reprintHeaderOnEachPage="true">` `fehlt:backend-service/src/main/resources/reports/nk-rechnung.jrxml:<columnHeader` |
+| [x] | 2. Mitteilung im Zahlteil | `NkRechnungDTO.getZahlteilMitteilung()` für Template und QR-Code; Feld mit `textAdjust="ScaleFont"` | `grep:backend-service/src/main/java/ch/nacht/dto/NkRechnungDTO.java:getZahlteilMitteilung` `grep:backend-service/src/main/java/ch/nacht/service/NkRechnungPdfService.java:getZahlteilMitteilung` `grep:backend-service/src/main/resources/reports/nk-rechnung.jrxml:getZahlteilMitteilung` |
+| [x] | 3. Tests | Fünf Tests in `JasperTemplateCompileTest`; Gegenprobe gegen das alte Template: zwei davon rot | `test:backend-service/src/test/java/ch/nacht/JasperTemplateCompileTest.java:testNkRechnungTemplate_ZahlteilAlleinAufSeite2_OhneTabellenkopf` `test:backend-service/src/test/java/ch/nacht/JasperTemplateCompileTest.java:zahlteilMitteilung_StelltNebenkostenVoran_AusserDieBezeichnungNenntSieSelbst` |
+
+Die Stromrechnung (`rechnung.jrxml`) hat denselben Aufbau mit `columnHeader` und ist nicht geändert.

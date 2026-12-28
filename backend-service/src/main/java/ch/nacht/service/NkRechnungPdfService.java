@@ -149,7 +149,7 @@ public class NkRechnungPdfService {
                 bill.setDebtor(debtor);
             }
 
-            bill.setUnstructuredMessage(nachricht(rechnung));
+            bill.setUnstructuredMessage(rechnung.getZahlteilMitteilung());
 
             ValidationResult validation = QRBill.validate(bill);
             if (validation.hasErrors()) {
@@ -168,13 +168,5 @@ public class NkRechnungPdfService {
             log.error("Failed to generate QR Code: {}", e.getMessage(), e);
             return null;
         }
-    }
-
-    /** Mitteilung auf dem Zahlteil — Bezeichnung der Abrechnung, damit die Zahlung zuordenbar ist. */
-    private String nachricht(NkRechnungDTO rechnung) {
-        String bezeichnung = rechnung.getBezeichnung();
-        return bezeichnung != null && !bezeichnung.isBlank()
-                ? "Nebenkosten " + bezeichnung
-                : "Nebenkosten";
     }
 }

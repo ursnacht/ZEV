@@ -164,6 +164,22 @@ public class NkRechnungDTO {
         this.mieterName = mieterName;
     }
 
+    /**
+     * Mitteilung im Zahlteil («Zusätzliche Informationen») und im QR-Code - an beiden Stellen
+     * derselbe Text, damit die Zahlung zuordenbar ist.
+     *
+     * <p>Die Bezeichnung der Abrechnung mit dem Wort «Nebenkosten» davor. Nennt die Bezeichnung die
+     * Nebenkosten schon selbst («Nebenkostenabrechnung 2026»), steht sie allein: Sonst hiesse es
+     * «Nebenkosten Nebenkostenabrechnung 2026», und der Text passte nicht mehr auf die Zeile.
+     */
+    public String getZahlteilMitteilung() {
+        if (bezeichnung == null || bezeichnung.isBlank()) {
+            return "Nebenkosten";
+        }
+        String text = bezeichnung.trim();
+        return text.toLowerCase(java.util.Locale.ROOT).contains("nebenkosten") ? text : "Nebenkosten " + text;
+    }
+
     public String getMieterZusatz() {
         return mieterZusatz;
     }

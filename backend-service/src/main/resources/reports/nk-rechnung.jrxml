@@ -18,6 +18,53 @@
     <field name="bezugsbetrag" class="java.math.BigDecimal"/>
     <field name="betrag" class="java.math.BigDecimal"/>
 
+    <!-- Tabellenkopf als Kopf einer Gruppe ueber alle Zeilen, nicht als columnHeader: Der
+         columnHeader steht auf JEDER Seite - auch auf einer, die nur noch den Zahlteil traegt (der
+         braucht 250 pt und rutscht oft allein auf Seite 2). Der Gruppenkopf wird nur wiederholt,
+         solange noch Positionszeilen folgen. -->
+    <group name="Positionen" reprintHeaderOnEachPage="true">
+        <groupHeader>
+            <band height="20">
+                <element kind="textField" uuid="22222222-2222-2222-2222-222222222221" mode="Opaque" x="0" y="0" width="245" height="20" backcolor="#F8F8F8" forecolor="#0099CC" fontSize="9.0" bold="true" vTextAlign="Middle">
+                    <expression><![CDATA[$P{TRANSLATIONS}.get("BEZEICHNUNG")]]></expression>
+                    <box>
+                        <bottomPen lineWidth="2.0" lineColor="#0099CC"/>
+                    </box>
+                </element>
+                <element kind="textField" uuid="22222222-2222-2222-2222-222222222222" mode="Opaque" x="245" y="0" width="60" height="20" backcolor="#F8F8F8" forecolor="#0099CC" fontSize="9.0" bold="true" hTextAlign="Right" vTextAlign="Middle">
+                    <expression><![CDATA[$P{TRANSLATIONS}.get("MENGE")]]></expression>
+                    <box>
+                        <bottomPen lineWidth="2.0" lineColor="#0099CC"/>
+                    </box>
+                </element>
+                <element kind="textField" uuid="22222222-2222-2222-2222-222222222223" mode="Opaque" x="305" y="0" width="45" height="20" backcolor="#F8F8F8" forecolor="#0099CC" fontSize="9.0" bold="true" vTextAlign="Middle">
+                    <expression><![CDATA[$P{TRANSLATIONS}.get("EINHEIT_LABEL")]]></expression>
+                    <box leftPadding="3">
+                        <bottomPen lineWidth="2.0" lineColor="#0099CC"/>
+                    </box>
+                </element>
+                <element kind="textField" uuid="22222222-2222-2222-2222-222222222224" mode="Opaque" x="350" y="0" width="65" height="20" backcolor="#F8F8F8" forecolor="#0099CC" fontSize="9.0" bold="true" hTextAlign="Right" vTextAlign="Middle">
+                    <expression><![CDATA[$P{TRANSLATIONS}.get("PREIS")]]></expression>
+                    <box>
+                        <bottomPen lineWidth="2.0" lineColor="#0099CC"/>
+                    </box>
+                </element>
+                <element kind="textField" uuid="22222222-2222-2222-2222-222222222225" mode="Opaque" x="415" y="0" width="55" height="20" backcolor="#F8F8F8" forecolor="#0099CC" fontSize="9.0" bold="true" hTextAlign="Right" vTextAlign="Middle">
+                    <expression><![CDATA[$P{TRANSLATIONS}.get("NK_PROZENTSATZ")]]></expression>
+                    <box>
+                        <bottomPen lineWidth="2.0" lineColor="#0099CC"/>
+                    </box>
+                </element>
+                <element kind="textField" uuid="22222222-2222-2222-2222-222222222226" mode="Opaque" x="470" y="0" width="85" height="20" backcolor="#F8F8F8" forecolor="#0099CC" fontSize="9.0" bold="true" hTextAlign="Right" vTextAlign="Middle">
+                    <expression><![CDATA[$P{TRANSLATIONS}.get("TOTAL") + " CHF"]]></expression>
+                    <box>
+                        <bottomPen lineWidth="2.0" lineColor="#0099CC"/>
+                    </box>
+                </element>
+            </band>
+        </groupHeader>
+    </group>
+
     <!-- Title Band - Header with addresses -->
     <title height="200">
         <!-- Right-aligned recipient address: Name, Zusatz, Strasse, PLZ Ort. Die Zeilen kommen
@@ -88,46 +135,6 @@
             <expression><![CDATA[$P{RECHNUNG}.getBezeichnung()]]></expression>
         </element>
     </title>
-
-    <!-- Column Header - Table header -->
-    <columnHeader height="20">
-        <element kind="textField" uuid="22222222-2222-2222-2222-222222222221" mode="Opaque" x="0" y="0" width="245" height="20" backcolor="#F8F8F8" forecolor="#0099CC" fontSize="9.0" bold="true" vTextAlign="Middle">
-            <expression><![CDATA[$P{TRANSLATIONS}.get("BEZEICHNUNG")]]></expression>
-            <box>
-                <bottomPen lineWidth="2.0" lineColor="#0099CC"/>
-            </box>
-        </element>
-        <element kind="textField" uuid="22222222-2222-2222-2222-222222222222" mode="Opaque" x="245" y="0" width="60" height="20" backcolor="#F8F8F8" forecolor="#0099CC" fontSize="9.0" bold="true" hTextAlign="Right" vTextAlign="Middle">
-            <expression><![CDATA[$P{TRANSLATIONS}.get("MENGE")]]></expression>
-            <box>
-                <bottomPen lineWidth="2.0" lineColor="#0099CC"/>
-            </box>
-        </element>
-        <element kind="textField" uuid="22222222-2222-2222-2222-222222222223" mode="Opaque" x="305" y="0" width="45" height="20" backcolor="#F8F8F8" forecolor="#0099CC" fontSize="9.0" bold="true" vTextAlign="Middle">
-            <expression><![CDATA[$P{TRANSLATIONS}.get("EINHEIT_LABEL")]]></expression>
-            <box leftPadding="3">
-                <bottomPen lineWidth="2.0" lineColor="#0099CC"/>
-            </box>
-        </element>
-        <element kind="textField" uuid="22222222-2222-2222-2222-222222222224" mode="Opaque" x="350" y="0" width="65" height="20" backcolor="#F8F8F8" forecolor="#0099CC" fontSize="9.0" bold="true" hTextAlign="Right" vTextAlign="Middle">
-            <expression><![CDATA[$P{TRANSLATIONS}.get("PREIS")]]></expression>
-            <box>
-                <bottomPen lineWidth="2.0" lineColor="#0099CC"/>
-            </box>
-        </element>
-        <element kind="textField" uuid="22222222-2222-2222-2222-222222222225" mode="Opaque" x="415" y="0" width="55" height="20" backcolor="#F8F8F8" forecolor="#0099CC" fontSize="9.0" bold="true" hTextAlign="Right" vTextAlign="Middle">
-            <expression><![CDATA[$P{TRANSLATIONS}.get("NK_PROZENTSATZ")]]></expression>
-            <box>
-                <bottomPen lineWidth="2.0" lineColor="#0099CC"/>
-            </box>
-        </element>
-        <element kind="textField" uuid="22222222-2222-2222-2222-222222222226" mode="Opaque" x="470" y="0" width="85" height="20" backcolor="#F8F8F8" forecolor="#0099CC" fontSize="9.0" bold="true" hTextAlign="Right" vTextAlign="Middle">
-            <expression><![CDATA[$P{TRANSLATIONS}.get("TOTAL") + " CHF"]]></expression>
-            <box>
-                <bottomPen lineWidth="2.0" lineColor="#0099CC"/>
-            </box>
-        </element>
-    </columnHeader>
 
     <!-- Detail Band - Positionszeilen. Leere Zelle, wo die Positionsart das Feld nicht kennt:
          PdfNumberFormat liefert bei null einen Gedankenstrich, und eine Spalte voller Striche
@@ -282,8 +289,10 @@
         <element kind="textField" uuid="22222222-2222-2222-2222-22222222225c" x="330" y="105" width="225" height="12" fontSize="8.0" bold="true">
             <expression><![CDATA[$P{TRANSLATIONS}.get("QR_ZUSAETZLICHE_INFOS")]]></expression>
         </element>
-        <element kind="textField" uuid="22222222-2222-2222-2222-22222222225d" x="330" y="117" width="225" height="12" blankWhenNull="true" fontSize="10.0">
-            <expression><![CDATA[$P{TRANSLATIONS}.get("NK_RECHNUNG_TITEL") + ($P{RECHNUNG}.getBezeichnung() != null ? " " + $P{RECHNUNG}.getBezeichnung() : "")]]></expression>
+        <element kind="textField" uuid="22222222-2222-2222-2222-22222222225d" x="330" y="117" width="225" height="12" textAdjust="ScaleFont" blankWhenNull="true" fontSize="10.0">
+            <!-- Derselbe Text wie im QR-Code (NkRechnungDTO.getZahlteilMitteilung). Passt er nicht auf
+                 die Zeile, wird die Schrift verkleinert statt in eine abgeschnittene zweite Zeile umbrochen. -->
+            <expression><![CDATA[$P{RECHNUNG}.getZahlteilMitteilung()]]></expression>
         </element>
         <element kind="textField" uuid="22222222-2222-2222-2222-22222222225e" x="330" y="138" width="225" height="12" fontSize="8.0" bold="true">
             <expression><![CDATA[$P{TRANSLATIONS}.get("QR_ZAHLBAR_DURCH")]]></expression>

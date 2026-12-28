@@ -570,6 +570,129 @@ class JasperTemplateCompileTest {
         assertFalse(text.contains("1,234"), "Kein Komma als Tausendertrenner");
     }
 
+    // ==================== Seitenumbruch und Zahlteil der Nebenkostenrechnung ====================
+
+    /**
+     * Rutscht nur der Zahlteil auf eine zweite Seite, steht dort keine Tabellenkopfzeile: Sie
+     * gehört zu den Positionszeilen, und davon folgt keine mehr.
+     *
+     * <p>Der Zahlteil braucht 250 pt am Seitenende. Mit 13 Positionen passen Zeilen und Summen auf
+     * Seite 1, der Zahlteil aber nicht mehr - Seite 2 trug oben nur die Kopfzeile ohne Zeilen.
+     */
+    @Test
+    void testNkRechnungTemplate_ZahlteilAlleinAufSeite2_OhneTabellenkopf() throws Exception {
+        JasperPrint print = fuelleNkPrintMitTexten(nkRechnungMitZeilen(13));
+
+        assertEquals(2, print.getPages().size(), "Erwartet: Positionen auf Seite 1, Zahlteil auf Seite 2");
+        assertEquals(1, zaehle(print.getPages().get(0), "Bezeichnung"));
+        assertEquals(0, zaehle(print.getPages().get(1), "Bezeichnung"),
+                "Auf der Seite des Zahlteils darf keine Tabellenkopfzeile stehen");
+        assertEquals(1, zaehle(print.getPages().get(1), "Zahlteil"));
+        assertEquals(0, zaehle(print.getPages().get(1), "Position 13"), "Alle Positionen stehen auf Seite 1");
+    }
+
+    /** Gehen die Positionen selbst über die Seite, wiederholt sich die Kopfzeile über ihnen. */
+    @Test
+    void testNkRechnungTemplate_PositionenUeberZweiSeiten_KopfzeileAufBeiden() throws Exception {
+        JasperPrint print = fuelleNkPrintMitTexten(nkRechnungMitZeilen(45));
+
+        assertTrue(print.getPages().size() >= 2);
+        assertEquals(1, zaehle(print.getPages().get(0), "Bezeichnung"));
+        assertEquals(1, zaehle(print.getPages().get(1), "Bezeichnung"),
+                "Über den Positionen der zweiten Seite fehlt die Kopfzeile");
+        assertEquals(1, zaehle(print.getPages().get(0), "Position 1"));
+        assertTrue(zaehle(print.getPages().get(1), "Position 45") == 1
+                || zaehle(print.getPages().get(print.getPages().size() - 1), "Position 45") == 1);
+    }
+
+    /** Wenige Positionen: alles auf einer Seite, mit Kopfzeile und Zahlteil. */
+    @Test
+    void testNkRechnungTemplate_WenigePositionen_EineSeite() throws Exception {
+        JasperPrint print = fuelleNkPrintMitTexten(nkRechnungMitZeilen(3));
+
+        assertEquals(1, print.getPages().size());
+        assertEquals(1, zaehle(print.getPages().get(0), "Bezeichnung"));
+        assertEquals(1, zaehle(print.getPages().get(0), "Zahlteil"));
+    }
+
+    /**
+     * «Zusätzliche Informationen» im Zahlteil: derselbe Text wie im QR-Code, ohne das Wort
+     * «Nebenkosten» zu verdoppeln, und auf einer Zeile.
+     */
+    @Test
+    void testNkRechnungTemplate_MitteilungImZahlteil_OhneDoppelungUndNichtAbgeschnitten() throws Exception {
+        NkRechnungDTO rechnung = testNkRechnung(new BigDecimal("812.37"));
+        rechnung.setBezeichnung("Nebenkostenabrechnung 2026");
+
+        JasperPrint print = fuelleNkPrintMitTexten(rechnung);
+
+        assertEquals("Nebenkostenabrechnung 2026", rechnung.getZahlteilMitteilung());
+        // einmal als Untertitel im Kopf, einmal im Zahlteil
+        JRPrintText imZahlteil = null;
+        for (JRPrintElement element : print.getPages().get(0).getElements()) {
+            if (element instanceof JRPrintText text && "Nebenkostenabrechnung 2026".equals(text.getFullText())
+                    && text.getX() == 350) {
+                imZahlteil = text;
+            }
+        }
+        assertNotNull(imZahlteil, "Mitteilung fehlt im Zahlteil");
+        assertNull(imZahlteil.getTextTruncateIndex(), "Mitteilung abgeschnitten");
+    }
+
+    @Test
+    void zahlteilMitteilung_StelltNebenkostenVoran_AusserDieBezeichnungNenntSieSelbst() {
+        NkRechnungDTO rechnung = new NkRechnungDTO();
+
+        rechnung.setBezeichnung("2026");
+        assertEquals("Nebenkosten 2026", rechnung.getZahlteilMitteilung());
+        rechnung.setBezeichnung("  Abrechnung Mutachstrasse 2026 ");
+        assertEquals("Nebenkosten Abrechnung Mutachstrasse 2026", rechnung.getZahlteilMitteilung());
+        rechnung.setBezeichnung("Nebenkostenabrechnung 2026");
+        assertEquals("Nebenkostenabrechnung 2026", rechnung.getZahlteilMitteilung());
+        rechnung.setBezeichnung("NEBENKOSTEN 2026");
+        assertEquals("NEBENKOSTEN 2026", rechnung.getZahlteilMitteilung());
+        rechnung.setBezeichnung(null);
+        assertEquals("Nebenkosten", rechnung.getZahlteilMitteilung());
+        rechnung.setBezeichnung("   ");
+        assertEquals("Nebenkosten", rechnung.getZahlteilMitteilung());
+    }
+
+    /** NK-Rechnung mit Nachzahlung (also mit Zahlteil) und {@code anzahl} Positionen «Position n». */
+    private static NkRechnungDTO nkRechnungMitZeilen(int anzahl) {
+        NkRechnungDTO rechnung = testNkRechnung(new BigDecimal("812.37"));
+        rechnung.getZeilen().clear();
+        for (int i = 1; i <= anzahl; i++) {
+            NkRechnungZeileDTO zeile = new NkRechnungZeileDTO();
+            zeile.setBezeichnung("Position " + i);
+            zeile.setBetrag(new BigDecimal("10.00"));
+            rechnung.getZeilen().add(zeile);
+        }
+        return rechnung;
+    }
+
+    /** Füllt das NK-Template mit den Texten der Kopfzeile und des Zahlteils statt leerer Übersetzungen. */
+    private static JasperPrint fuelleNkPrintMitTexten(NkRechnungDTO rechnung) throws Exception {
+        Map<String, Object> parameters = new HashMap<>();
+        parameters.put("RECHNUNG", rechnung);
+        Map<String, String> texte = new HashMap<>(QR_TEXTE_DE);
+        texte.put("BEZEICHNUNG", "Bezeichnung");
+        parameters.put("TRANSLATIONS", texte);
+        parameters.put("QR_CODE_IMAGE", null);
+        return JasperFillManager.fillReport(kompiliereNkTemplate(), parameters,
+                new JRBeanCollectionDataSource(rechnung.getZeilen()));
+    }
+
+    /** Anzahl Textelemente der Seite mit genau diesem Text. */
+    private static int zaehle(JRPrintPage seite, String text) {
+        int anzahl = 0;
+        for (JRPrintElement element : seite.getElements()) {
+            if (element instanceof JRPrintText t && text.equals(t.getFullText())) {
+                anzahl++;
+            }
+        }
+        return anzahl;
+    }
+
     private static JasperReport kompiliereNkTemplate() throws Exception {
         InputStream stream = JasperTemplateCompileTest.class
                 .getResourceAsStream("/reports/nk-rechnung.jrxml");
