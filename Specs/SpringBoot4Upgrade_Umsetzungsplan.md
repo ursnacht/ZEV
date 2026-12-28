@@ -53,6 +53,21 @@ Upgrade der ZEV-Anwendung von Spring Boot 3.5.6 auf Spring Boot 4.0.x. Das Upgra
 | [x]    | 11. Integrationstests | `mvn verify` — TestContainers-Tests prüfen |
 | [x]    | 12. Docker-Compose testen | `docker-compose up --build` — Gesamtstack validieren |
 
+### Nachtrag 28.12.2026 – Spring Boot 4.2.1
+
+Minor-Schritt von 4.1.3 auf 4.2.1, zusammen mit den daran gekoppelten Bibliotheken. Das BOM bringt Spring Framework 7.1.1, Spring Security 7.2.1, Spring Integration 7.2.1, Flyway 12.11.0, JUnit 6.1.3, Caffeine 3.3.1 und Log4j 2.26.1 mit; Hibernate (7.4.18), Jackson (3.1.9 / 2.21.9), Tomcat (11.0.30) und der PostgreSQL-Treiber (42.7.15) bleiben auf dem Stand von 4.1.4.
+
+| Status | Phase | Beschreibung | Nachweis |
+|--------|-------|--------------|----------|
+| [x] | 13. Kompatibilität | Spring Boot Admin 4.2.0 ist die Linie zu Boot 4.2; Spring AI 2.1.1 ist gegen Boot 4.2.1 / Framework 7.1.1 gebaut (2.0.x gegen Boot 4.1) – aus den veröffentlichten POMs gelesen | `manuell:POMs von spring-ai-autoconfigure-model-anthropic 2.0.4/2.1.1 und spring-boot-dependencies 4.2.1 auf Maven Central` |
+| [x] | 14. Parent und gekoppelte Versionen | `spring-boot-starter-parent` 4.2.1, `spring-boot-admin.version` 4.2.0, `spring-ai-starter-model-anthropic` 2.1.1 | `grep:pom.xml:<version>4\.2\.1</version>` `grep:pom.xml:<spring-boot-admin\.version>4\.2\.0<` `grep:backend-service/pom.xml:<version>2\.1\.1</version>` |
+| [x] | 15. Kompilierung und Tests | `mvn clean compile` über alle Module ohne Fehler und ohne Code-Änderung; `mvn -pl backend-service,admin-service clean verify`: 1841 Unit-Tests und 410 Integrationstests (30 IT-Klassen, Testcontainers) grün | `manuell:Lauf vom 28.12.2026, BUILD SUCCESS` |
+| [x] | 16. Gesamtstack | `docker compose up -d --build`: Backend, Frontend und Admin-Service starten ohne Fehler im Log, MQTT-Meldungen kommen an (gPlug, Solar-Log); E2E-Suite grün (deckt Login über Keycloak und PDF-Erzeugung). Die KI-Zuordnung beim Upload gegen die echte Claude-API ist nicht eigens geprüft | `manuell:Start und E2E-Lauf durch den User am 28.12.2026; Logs von Backend und Admin-Service gelesen` |
+
+**Folgearbeit (nicht Teil dieses Schritts):** Der Compiler meldet mit Spring Integration 7.2.1 die MQTT-Klassen des Paho-v3-Clients als «veraltet und zum Entfernen markiert»: `MqttPahoMessageDrivenChannelAdapter`, `MqttPahoClientFactory`, `DefaultMqttPahoClientFactory`, `DefaultPahoMessageConverter`, `MqttHeaders` – verwendet in `MqttConfig`, `MqttHealthIndicator` und `BeobachteteMqttClientFactory`. Sie funktionieren weiter (Tests grün), fallen aber in einer kommenden Version weg; der MQTT-Empfang muss vorher umgestellt werden.
+
+Ein Lauf ist nur gültig, wenn währenddessen nichts anderes im selben `target` baut: Zwei frühere Läufe scheiterten mit `NoClassDefFoundError` bzw. «Package ch.nacht.dto ist nicht vorhanden», weil das Verzeichnis parallel geleert wurde (Stop-Hook bzw. IDE) – nicht wegen des Upgrades.
+
 ---
 
 ## Detaillierte Phasenbeschreibungen
