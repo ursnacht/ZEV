@@ -482,3 +482,12 @@ Buchstaben. Bricht ein Text trotzdem früher, wird er umgebrochen und nicht abge
 **Sichtprüfung:** Das gefüllte Template wurde mit PDFBox als Bild gerendert und geprüft (vier
 Positionen: voller Zeitraum, kurzer Text mit Zeitraum, 50 Zeichen mit Zeitraum, 50 Zeichen ohne
 Zeitraum).
+
+## Nachtrag 28.12.2026 – Kopfzeile nur über Tarifzeilen
+
+Wie in der Nebenkostenrechnung (`Specs/Nebenkosten/RechnungenGenerieren.md`, FR-8): Rutscht der Zahlteil allein auf eine Folgeseite, stand dort oben die Messpunkt-Zeile mit dem Tabellenkopf ohne Zeilen darunter. Ab 11 Tarifzeilen tritt das auf.
+
+| Status | Phase | Beschreibung | Nachweis |
+|--------|-------|--------------|----------|
+| [x] | 1. Tabellenkopf als Gruppenkopf | `rechnung.jrxml`: Messpunkt-Zeile und Tabellenkopf als Kopf der Gruppe «Positionen» mit `reprintHeaderOnEachPage` statt als `columnHeader` | `grep:backend-service/src/main/resources/reports/rechnung.jrxml:<group name="Positionen" reprintHeaderOnEachPage="true">` `fehlt:backend-service/src/main/resources/reports/rechnung.jrxml:<columnHeader` |
+| [x] | 2. Test | Kopfzeile genau auf den Seiten mit Tarifzeilen, geprüft für 1 bis 40 Zeilen; Gegenprobe gegen das alte Template rot (11 Zeilen, Seite 2) | `test:backend-service/src/test/java/ch/nacht/JasperTemplateCompileTest.java:testRechnungTemplate_KopfzeileNurAufSeitenMitTarifzeilen` |

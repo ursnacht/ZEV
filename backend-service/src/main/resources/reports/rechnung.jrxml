@@ -26,6 +26,56 @@
         <initialValueExpression><![CDATA[$P{RECHNUNG}.getTarifZeilen().size() > 2]]></initialValueExpression>
     </variable>
 
+    <!-- Messpunkt-Zeile und Tabellenkopf als Kopf einer Gruppe ueber alle Zeilen, nicht als
+         columnHeader: Der columnHeader steht auf JEDER Seite - auch auf einer, die nur noch den
+         Zahlteil traegt (der braucht 250 pt und kann allein auf Seite 2 rutschen). Der Gruppenkopf
+         wird nur wiederholt, solange noch Tarifzeilen folgen (wie in nk-rechnung.jrxml). -->
+    <group name="Positionen" reprintHeaderOnEachPage="true">
+        <groupHeader>
+            <band height="45">
+                <!-- Messpunkt row -->
+                <element kind="textField" uuid="11111111-1111-1111-1111-111111111121" mode="Opaque" x="0" y="0" width="555" height="20" backcolor="#F8F8F8" fontSize="9.0" bold="true" vTextAlign="Middle">
+                    <expression><![CDATA[$P{TRANSLATIONS}.get("MESSPUNKT") + ": " + ($P{RECHNUNG}.getMesspunkt() != null ? $P{RECHNUNG}.getMesspunkt() : "-") + " - " + $P{TRANSLATIONS}.get("ENERGIEBEZUG")]]></expression>
+                    <box>
+                        <bottomPen lineWidth="1.0" lineColor="#EEEEEE"/>
+                    </box>
+                </element>
+
+                <!-- Table headers -->
+                <element kind="textField" uuid="11111111-1111-1111-1111-111111111122" mode="Opaque" x="0" y="25" width="265" height="20" backcolor="#F8F8F8" forecolor="#0099CC" fontSize="9.0" bold="true" vTextAlign="Middle">
+                    <expression><![CDATA[$P{TRANSLATIONS}.get("BEZEICHNUNG")]]></expression>
+                    <box>
+                        <bottomPen lineWidth="2.0" lineColor="#0099CC"/>
+                    </box>
+                </element>
+                <element kind="textField" uuid="11111111-1111-1111-1111-111111111123" mode="Opaque" x="265" y="25" width="65" height="20" backcolor="#F8F8F8" forecolor="#0099CC" fontSize="9.0" bold="true" hTextAlign="Right" vTextAlign="Middle">
+                    <expression><![CDATA[$P{TRANSLATIONS}.get("MENGE")]]></expression>
+                    <box>
+                        <bottomPen lineWidth="2.0" lineColor="#0099CC"/>
+                    </box>
+                </element>
+                <element kind="textField" uuid="11111111-1111-1111-1111-111111111124" mode="Opaque" x="330" y="25" width="70" height="20" backcolor="#F8F8F8" forecolor="#0099CC" fontSize="9.0" bold="true" hTextAlign="Right" vTextAlign="Middle">
+                    <expression><![CDATA[$P{TRANSLATIONS}.get("PREIS")]]></expression>
+                    <box>
+                        <bottomPen lineWidth="2.0" lineColor="#0099CC"/>
+                    </box>
+                </element>
+                <element kind="textField" uuid="11111111-1111-1111-1111-111111111125" mode="Opaque" x="400" y="25" width="80" height="20" backcolor="#F8F8F8" forecolor="#0099CC" fontSize="9.0" bold="true" hTextAlign="Right" vTextAlign="Middle">
+                    <expression><![CDATA[$P{TRANSLATIONS}.get("EINHEIT_LABEL")]]></expression>
+                    <box>
+                        <bottomPen lineWidth="2.0" lineColor="#0099CC"/>
+                    </box>
+                </element>
+                <element kind="textField" uuid="11111111-1111-1111-1111-111111111126" mode="Opaque" x="480" y="25" width="75" height="20" backcolor="#F8F8F8" forecolor="#0099CC" fontSize="9.0" bold="true" hTextAlign="Right" vTextAlign="Middle">
+                    <expression><![CDATA[$P{TRANSLATIONS}.get("TOTAL") + " CHF"]]></expression>
+                    <box>
+                        <bottomPen lineWidth="2.0" lineColor="#0099CC"/>
+                    </box>
+                </element>
+            </band>
+        </groupHeader>
+    </group>
+
     <!-- Title Band - Header with addresses -->
     <title height="200">
         <!-- Right-aligned recipient address: Name, Zusatz, Strasse, PLZ Ort. Die Zeilen kommen
@@ -98,49 +148,6 @@
             <expression><![CDATA[$P{TRANSLATIONS}.get("RECHNUNG_ZUSAMMENSETZUNG")]]></expression>
         </element>
     </title>
-
-    <!-- Column Header - Table header -->
-    <columnHeader height="45">
-        <!-- Messpunkt row -->
-        <element kind="textField" uuid="11111111-1111-1111-1111-111111111121" mode="Opaque" x="0" y="0" width="555" height="20" backcolor="#F8F8F8" fontSize="9.0" bold="true" vTextAlign="Middle">
-            <expression><![CDATA[$P{TRANSLATIONS}.get("MESSPUNKT") + ": " + ($P{RECHNUNG}.getMesspunkt() != null ? $P{RECHNUNG}.getMesspunkt() : "-") + " - " + $P{TRANSLATIONS}.get("ENERGIEBEZUG")]]></expression>
-            <box>
-                <bottomPen lineWidth="1.0" lineColor="#EEEEEE"/>
-            </box>
-        </element>
-
-        <!-- Table headers -->
-        <element kind="textField" uuid="11111111-1111-1111-1111-111111111122" mode="Opaque" x="0" y="25" width="265" height="20" backcolor="#F8F8F8" forecolor="#0099CC" fontSize="9.0" bold="true" vTextAlign="Middle">
-            <expression><![CDATA[$P{TRANSLATIONS}.get("BEZEICHNUNG")]]></expression>
-            <box>
-                <bottomPen lineWidth="2.0" lineColor="#0099CC"/>
-            </box>
-        </element>
-        <element kind="textField" uuid="11111111-1111-1111-1111-111111111123" mode="Opaque" x="265" y="25" width="65" height="20" backcolor="#F8F8F8" forecolor="#0099CC" fontSize="9.0" bold="true" hTextAlign="Right" vTextAlign="Middle">
-            <expression><![CDATA[$P{TRANSLATIONS}.get("MENGE")]]></expression>
-            <box>
-                <bottomPen lineWidth="2.0" lineColor="#0099CC"/>
-            </box>
-        </element>
-        <element kind="textField" uuid="11111111-1111-1111-1111-111111111124" mode="Opaque" x="330" y="25" width="70" height="20" backcolor="#F8F8F8" forecolor="#0099CC" fontSize="9.0" bold="true" hTextAlign="Right" vTextAlign="Middle">
-            <expression><![CDATA[$P{TRANSLATIONS}.get("PREIS")]]></expression>
-            <box>
-                <bottomPen lineWidth="2.0" lineColor="#0099CC"/>
-            </box>
-        </element>
-        <element kind="textField" uuid="11111111-1111-1111-1111-111111111125" mode="Opaque" x="400" y="25" width="80" height="20" backcolor="#F8F8F8" forecolor="#0099CC" fontSize="9.0" bold="true" hTextAlign="Right" vTextAlign="Middle">
-            <expression><![CDATA[$P{TRANSLATIONS}.get("EINHEIT_LABEL")]]></expression>
-            <box>
-                <bottomPen lineWidth="2.0" lineColor="#0099CC"/>
-            </box>
-        </element>
-        <element kind="textField" uuid="11111111-1111-1111-1111-111111111126" mode="Opaque" x="480" y="25" width="75" height="20" backcolor="#F8F8F8" forecolor="#0099CC" fontSize="9.0" bold="true" hTextAlign="Right" vTextAlign="Middle">
-            <expression><![CDATA[$P{TRANSLATIONS}.get("TOTAL") + " CHF"]]></expression>
-            <box>
-                <bottomPen lineWidth="2.0" lineColor="#0099CC"/>
-            </box>
-        </element>
-    </columnHeader>
 
     <!-- Detail Band - Tariff lines -->
     <detail>

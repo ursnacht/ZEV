@@ -570,6 +570,54 @@ class JasperTemplateCompileTest {
         assertFalse(text.contains("1,234"), "Kein Komma als Tausendertrenner");
     }
 
+    // ==================== Seitenumbruch der Stromrechnung ====================
+
+    /**
+     * Die Kopfzeile der Tarifzeilen steht nur auf Seiten, die Tarifzeilen tragen - nicht über einem
+     * Zahlteil, der allein auf die nächste Seite gerutscht ist. Geprüft für 1 bis 40 Zeilen, damit
+     * beide Fälle sicher vorkommen: Zahlteil allein auf einer Seite und Zeilen über zwei Seiten.
+     */
+    @Test
+    void testRechnungTemplate_KopfzeileNurAufSeitenMitTarifzeilen() throws Exception {
+        boolean zahlteilAllein = false;
+        boolean zeilenAufFolgeseite = false;
+        for (int anzahl = 1; anzahl <= 40; anzahl++) {
+            RechnungDTO rechnung = testRechnung();
+            rechnung.getTarifZeilen().clear();
+            for (int i = 1; i <= anzahl; i++) {
+                rechnung.addTarifZeile(new TarifZeileDTO("Position " + i,
+                        LocalDate.of(2026, 1, 1), LocalDate.of(2026, 3, 31),
+                        new BigDecimal("10"), new BigDecimal("0.20000"), new BigDecimal("2.00000"),
+                        TarifTyp.ZEV));
+            }
+            Map<String, Object> parameters = new HashMap<>();
+            parameters.put("RECHNUNG", rechnung);
+            Map<String, String> texte = new HashMap<>(QR_TEXTE_DE);
+            texte.put("BEZEICHNUNG", "Bezeichnung");
+            parameters.put("TRANSLATIONS", texte);
+            parameters.put("QR_CODE_IMAGE", null);
+            InputStream stream = getClass().getResourceAsStream("/reports/rechnung.jrxml");
+            JasperPrint print = JasperFillManager.fillReport(JasperCompileManager.compileReport(stream),
+                    parameters, new JRBeanCollectionDataSource(rechnung.getTarifZeilen()));
+
+            for (int seite = 0; seite < print.getPages().size(); seite++) {
+                JRPrintPage inhalt = print.getPages().get(seite);
+                boolean hatZeilen = inhalt.getElements().stream().anyMatch(e -> e instanceof JRPrintText t
+                        && t.getFullText() != null && t.getFullText().startsWith("Position "));
+                assertEquals(hatZeilen ? 1 : 0, zaehle(inhalt, "Bezeichnung"),
+                        anzahl + " Zeilen, Seite " + (seite + 1) + ": Kopfzeile genau dann, wenn Tarifzeilen folgen");
+                if (seite > 0 && !hatZeilen && zaehle(inhalt, "Zahlteil") == 1) {
+                    zahlteilAllein = true;
+                }
+                if (seite > 0 && hatZeilen) {
+                    zeilenAufFolgeseite = true;
+                }
+            }
+        }
+        assertTrue(zahlteilAllein, "Der Fall «Zahlteil allein auf einer Folgeseite» kam nicht vor");
+        assertTrue(zeilenAufFolgeseite, "Der Fall «Tarifzeilen auf einer Folgeseite» kam nicht vor");
+    }
+
     // ==================== Seitenumbruch und Zahlteil der Nebenkostenrechnung ====================
 
     /**
