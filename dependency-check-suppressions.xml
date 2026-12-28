@@ -15,14 +15,16 @@
       CVE-2026-53914 (JetBrains Kotlin, "unsafe deserialization in the build cache metadata").
       Betrifft den Kotlin-Compiler bzw. das Build-Tooling (Build-Cache-Metadaten), nicht die
       Kotlin-Standardbibliothek zur Laufzeit. OWASP ordnet die stdlib-JARs ueber den breiten CPE
-      cpe:2.3:a:jetbrains:kotlin zu. Wir kompilieren kein Kotlin; die stdlib kommt nur transitiv:
-      kotlin-stdlib 2.3.21 ueber spring-ai-anthropic -> anthropic-java-core,
-      kotlin-stdlib-common 1.9.10 ueber okhttp 4.12.0 -> okio 3.6.0,
-      kotlin-reflect und kotlin-stdlib-jdk7/-jdk8 2.3.21 ebenfalls ueber anthropic-java-core.
-      Entfernen, sobald die Abhaengigkeiten Kotlin >= 2.4.20 mitbringen.
-      Quelle: https://nvd.nist.gov/vuln/detail/CVE-2026-53914 (geprueft 26.10.2026)
+      cpe:2.3:a:jetbrains:kotlin zu. Wir kompilieren kein Kotlin; die stdlib kommt nur transitiv.
+      Betroffen ist nur noch kotlin-stdlib-common 1.9.10 ueber okhttp 4.12.0 -> okio 3.6.0;
+      kotlin-stdlib, kotlin-reflect und kotlin-stdlib-jdk7/-jdk8 (ueber spring-ai-anthropic ->
+      anthropic-java-core) liegen seit Spring AI 2.1.1 auf 2.4.21 und werden nicht mehr gemeldet.
+      Die Regel ist deshalb auf kotlin-stdlib-common 1.9.x eingeengt.
+      Entfernen, sobald okhttp/okio Kotlin >= 2.4.20 mitbringen.
+      Quelle: https://nvd.nist.gov/vuln/detail/CVE-2026-53914 (geprueft 26.10.2026, Stand der
+      Abhaengigkeiten 28.12.2026)
     ]]></notes>
-    <packageUrl regex="true">^pkg:maven/org\.jetbrains\.kotlin/kotlin-(stdlib(-common|-jdk7|-jdk8)?|reflect)@.*$</packageUrl>
+    <packageUrl regex="true">^pkg:maven/org\.jetbrains\.kotlin/kotlin-stdlib-common@1\.9\..*$</packageUrl>
     <cve>CVE-2026-53914</cve>
   </suppress>
 
