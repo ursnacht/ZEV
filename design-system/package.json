@@ -17,12 +17,12 @@
     "watch": "npm run build:ts -- --watch"
   },
   "devDependencies": {
-    "cssnano": "^8.0.5",
-    "postcss": "^8.4.0",
-    "postcss-import": "^16.0.0",
-    "rollup": "^4.0.0",
+    "cssnano": "^10.2.0",
+    "postcss": "^8.5.35",
+    "postcss-import": "^17.0.1",
+    "rollup": "^5.2.1",
     "rollup-plugin-typescript2": "^0.37.0",
-    "typescript": "~5.2.2"
+    "typescript": "~6.0.3"
   },
   "keywords": [
     "design-system",

@@ -16,9 +16,9 @@ async function buildCSS() {
 
   const result = await postcss([
     postcssImport(),
-    cssnano({
-      preset: 'default',
-    }),
+    // Ohne Optionen: cssnano 10 nimmt die Standard-Voreinstellung von selbst und lehnt
+    // `preset: 'default'` ab.
+    cssnano(),
   ]).process(css, {
     from: inputFile,
     to: outputFile,

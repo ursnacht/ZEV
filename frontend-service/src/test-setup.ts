@@ -8,12 +8,13 @@
 
 // jsdom implements neither URL.createObjectURL nor revokeObjectURL.
 // Define no-op shims so that production code paths (and vi.spyOn on them) work.
-if (typeof URL.createObjectURL !== 'function') {
-  URL.createObjectURL = () => 'blob:mock';
-}
-if (typeof URL.revokeObjectURL !== 'function') {
-  URL.revokeObjectURL = () => {};
-}
+//
+// Unconditionally, not only when missing: Vitest's jsdom environment installs its own
+// createObjectURL that reads jsdom's Blob internals (`_buffer`). With jsdom 31 these moved, and
+// Vitest 4.1 fails with "Cannot read properties of undefined (reading '_buffer')" as an unhandled
+// error - all tests green, run red. No test needs a real blob URL.
+URL.createObjectURL = () => 'blob:mock';
+URL.revokeObjectURL = () => {};
 
 // Node >= 25 defines its own global `localStorage`. Without `--localstorage-file` its getter
 // returns undefined - and because the property already exists, Vitest does not replace it with
