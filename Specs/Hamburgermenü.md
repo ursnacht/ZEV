@@ -42,6 +42,13 @@
 2. Er sieht aus wie bisher (Farbe und Schrift des Titels, nicht unterstrichen) und ist per Tastatur erreichbar.
 3. Führt der Klick von einer anderen Seite auf die Startseite, steht das Menü danach offen – wie nach jeder Navigation dorthin (`Specs/Startseite.md`, FR-5.4). Auf der Startseite selbst navigiert der Klick nicht; ein offenes Menü schliesst er (FR-3).
 
+### FR-5: Schmale Kopfzeile beim Scrollen
+
+1. Die Kopfzeile bleibt beim Scrollen oben stehen und wird dabei **schmal** (kleinerer Titel, weniger Innenabstand, `zev-navbar--compact`).
+2. **Zwei Schwellen:** schmal wird sie erst über **80 px** Scrollposition, wieder hoch erst unter **20 px**. Dazwischen behält sie ihren Zustand.
+
+   > Die schmale Kopfzeile ist rund 30 px niedriger und verkürzt damit die Seite. Mit einer einzigen Schwelle wechselte sie auf Seiten, die nur knapp darüber hinausreichen, im Takt der Scroll-Ereignisse zwischen schmal und hoch. Der Abstand der Schwellen ist grösser als der Höhenunterschied.
+
 ### Datenmodell & Persistierung
 * n/a – reine Darstellung, der Aufklapp-Zustand wird nicht gespeichert.
 * **Multi-Tenancy (`org_id`):** n/a – keine Daten.
@@ -87,6 +94,9 @@ Die Untereinträge behalten ihre bestehenden Keys (`EINHEITEN_VERWALTUNG`, `MESS
 * [x] Ein Klick im Menü, der nicht navigiert (z.B. auf „Admin“), lässt es offen – auch wenn das getroffene Element während des Klicks ersetzt wird (Icon). (Test: navigation.component.spec.ts › NavigationComponent › Klick neben dem Menü › should keep the menu open on a click inside of it that does not navigate; … › should keep the menu open when the clicked element inside of it is replaced during the click)
 * [x] Der Klick daneben schliesst auch dann, wenn das getroffene Element ihn abfängt (`stopPropagation`). (Test: navigation.component.spec.ts › NavigationComponent › Klick neben dem Menü › should close the menu even if the click is stopped on its way up)
 * [x] Der Hamburger-Knopf öffnet das Menü weiterhin und schliesst es beim zweiten Klick; bei geschlossenem Menü bewirkt ein Klick daneben nichts. (Test: navigation.component.spec.ts › NavigationComponent › Klick neben dem Menü › should open the menu with the hamburger button, not close it right away; … › should ignore clicks while the menu is closed)
+
+### Kopfzeile beim Scrollen
+* [ ] Die Kopfzeile wird über 80 px Scrollposition schmal und unter 20 px wieder hoch; dazwischen behält sie ihren Zustand (kein Wechsel, wenn die Position durch das Schmalwerden um die Höhe der Kopfzeile zurückfällt). (Test: navigation.component.spec.ts › NavigationComponent › Kopfzeile beim Scrollen › should become compact beyond 80px and tall again below 20px; Test: navigation.component.spec.ts › NavigationComponent › Kopfzeile beim Scrollen › should keep its state between the two thresholds instead of flickering; Test: navigation.component.spec.ts › NavigationComponent › Kopfzeile beim Scrollen › should set the compact class on the navbar)
 
 ### Titel
 * [x] Icon, Titel und Name der Organisation stehen zusammen in einem Link auf `/startseite`. (Test: navigation.component.spec.ts › NavigationComponent › Titel › should wrap title text and icon in one link to the start page; … › should include the organization name in the link)

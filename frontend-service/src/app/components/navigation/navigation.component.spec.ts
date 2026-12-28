@@ -319,6 +319,56 @@ describe('NavigationComponent', () => {
   });
 
   /** Specs/Hamburgermenü.md, FR-4: Der Titel samt Icon führt auf die Startseite. */
+  // Specs/Hamburgermenü.md, FR-5: schmale Kopfzeile beim Scrollen, ohne Zittern
+  describe('Kopfzeile beim Scrollen', () => {
+    const scrolleAuf = (position: number): void => {
+      Object.defineProperty(window, 'scrollY', { value: position, configurable: true });
+      component.onWindowScroll();
+    };
+
+    beforeEach(async () => {
+      await baue([]);
+    });
+
+    afterEach(() => {
+      Object.defineProperty(window, 'scrollY', { value: 0, configurable: true });
+    });
+
+    it('should become compact beyond 80px and tall again below 20px', () => {
+      scrolleAuf(80);
+      expect(component.isCompact).toBe(false);
+      scrolleAuf(81);
+      expect(component.isCompact).toBe(true);
+
+      scrolleAuf(20);
+      expect(component.isCompact).toBe(true);
+      scrolleAuf(19);
+      expect(component.isCompact).toBe(false);
+    });
+
+    it('should keep its state between the two thresholds instead of flickering', () => {
+      // Der Fall des Zitterns: Die schmale Kopfzeile verkuerzt die Seite um rund 30px, die
+      // Scrollposition faellt dadurch von 81 auf etwa 51 - und muss schmal bleiben.
+      scrolleAuf(81);
+      scrolleAuf(51);
+      expect(component.isCompact).toBe(true);
+
+      // Und umgekehrt: Von oben kommend bleibt sie bei derselben Position hoch.
+      scrolleAuf(0);
+      scrolleAuf(51);
+      expect(component.isCompact).toBe(false);
+    });
+
+    it('should set the compact class on the navbar', () => {
+      // Ueber das echte Ereignis: So laeuft der HostListener samt Aenderungserkennung.
+      Object.defineProperty(window, 'scrollY', { value: 200, configurable: true });
+      window.dispatchEvent(new Event('scroll'));
+      fixture.detectChanges();
+
+      expect(fixture.nativeElement.querySelector('.zev-navbar').classList).toContain('zev-navbar--compact');
+    });
+  });
+
   describe('Titel', () => {
     const hamburger = (): HTMLButtonElement => el().querySelector('.zev-hamburger[aria-label="Menu"]')!;
     const titelLink = (): HTMLAnchorElement => el().querySelector('.zev-navbar__title a')!;

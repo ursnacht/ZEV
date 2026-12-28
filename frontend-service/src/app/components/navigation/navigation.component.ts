@@ -36,6 +36,11 @@ function eintrag(route: string, key: string, icon: string): MenueEintrag {
   return { route, key, icon, permissions: permissionsDerRoute(route) };
 }
 
+/** Ab dieser Scrollposition (px) wird die Kopfzeile schmal. */
+const KOMPAKT_AB = 80;
+/** Unter dieser Scrollposition (px) wird sie wieder hoch. Der Abstand zu {@link KOMPAKT_AB} ist grösser als der Höhenunterschied der Kopfzeile. */
+const HOCH_AB = 20;
+
 @Component({
   selector: 'app-navigation',
   standalone: true,
@@ -105,9 +110,23 @@ export class NavigationComponent implements OnInit, OnDestroy {
   @ViewChild('menue') private menue?: ElementRef<HTMLElement>;
   @ViewChild('menueKnopf') private menueKnopf?: ElementRef<HTMLElement>;
 
+  /**
+   * Die Kopfzeile wird beim Scrollen schmal (Specs/Hamburgermenü.md, FR-5) — mit **zwei** Schwellen:
+   * schmal erst über {@link KOMPAKT_AB}, wieder hoch erst unter {@link HOCH_AB}.
+   *
+   * Mit einer einzigen Schwelle zitterte sie: Die schmale Kopfzeile ist rund 30 px niedriger, die
+   * Seite also kürzer. Reichte die Seite nur knapp über die Schwelle hinaus, fiel die Scrollposition
+   * durch das Schmalwerden wieder darunter, die Kopfzeile wurde hoch, die Position stieg wieder
+   * darüber — im Takt der Scroll-Ereignisse. Der Abstand der Schwellen ist deshalb grösser als
+   * der Höhenunterschied.
+   */
   @HostListener('window:scroll')
   onWindowScroll(): void {
-    this.isCompact = window.scrollY > 50;
+    if (window.scrollY > KOMPAKT_AB) {
+      this.isCompact = true;
+    } else if (window.scrollY < HOCH_AB) {
+      this.isCompact = false;
+    }
   }
 
   /**

@@ -264,3 +264,11 @@ verweist in FR-4 darauf – dort liegt die übrige Beschreibung des Menüs.
 | Tests | `navigation.component.spec.ts` (+14), E2E `tests/navigation.spec.ts` (2, nur lesend) |
 
 Keine Migration, keine neuen Texte.
+
+## Nachtrag 28.12.2026: Kopfzeile zittert nicht mehr (Hamburgermenü FR-5)
+
+Rückmeldung des Users: Die Kopfzeile wechselte manchmal sehr schnell zwischen schmal und hoch. Ursache war die einzige Schwelle (`scrollY > 50`): Die schmale Kopfzeile verkürzt die Seite, die Scrollposition fiel dadurch unter die Schwelle zurück.
+
+| Status | Phase | Beschreibung | Nachweis |
+|--------|-------|--------------|----------|
+| [x] | 1. Zwei Schwellen | `onWindowScroll`: schmal über 80 px (`KOMPAKT_AB`), hoch unter 20 px (`HOCH_AB`), dazwischen unverändert | `grep:frontend-service/src/app/components/navigation/navigation.component.ts:KOMPAKT_AB` `test:frontend-service/src/app/components/navigation/navigation.component.spec.ts:should keep its state between the two thresholds instead of flickering` |
