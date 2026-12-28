@@ -17,6 +17,8 @@
 3. Der Quartal-Selektor setzt nur den Zeitraum; geladen wird mit „Anzeigen“ (FR-2). „Heute“ (FR-3) und das Blättern (FR-4) laden selbst.
 4. **Aufruf mit Zeitraum:** Trägt die URL `?von=YYYY-MM-DD&bis=YYYY-MM-DD` (z. B. aus der Einspeisesteuerung, `Specs/Einspeisesteuerung.md`, FR-5), übernimmt die Seite diesen Zeitraum statt des Vorquartals und **zeigt die Statistik sofort an**. Ungültige Angaben – kein echtes Datum, falsches Format, `von` nach `bis`, ein Wert fehlt – fallen auf das Vorquartal zurück, ohne zu laden (wie FR-1.2).
 
+5. **Ganze Jahre:** Nach den Quartalsknöpfen stehen zwei weitere für das **vergangene** und das **laufende Jahr**, beschriftet mit der Jahreszahl (`[mitJahren]` des Quartal-Selektors, `Specs/Quartale.md`). Ein Klick setzt den Zeitraum auf 01.01.–31.12. und markiert den Knopf; geladen wird wie bei einem Quartal mit „Anzeigen“ (Punkt 3). Blättern verschiebt ein ganzes Jahr um ein Jahr (FR-4). Dieselben Knöpfe hat die Messwerte-Grafik (`Specs/Grafiken.md`, FR-1a.7).
+
 ### FR-2: Schaltfläche „Anzeigen“
 1. „Anzeigen“ steht **rechts neben den Quartalsknöpfen**: Wer ein Quartal wählt, findet den Auslöser gleich daneben (Hintergrund: Anhang A.2).
 2. Umgesetzt über einen **Aktions-Slot** des Quartal-Selektors (`ng-content`, Design System `.zev-quarter-selector__actions`); ohne Inhalt nimmt der Slot keinen Platz ein, die übrigen Verwendungen (Rechnungen, Messwerte, Debitoren, Solarberechnung) bleiben unverändert.
@@ -198,6 +200,10 @@ Beim Speicher gilt `total = ΔLadung − ΔEntladung`; über den Zeitraum getren
 * [x] In der Zeile der Datumsfelder steht kein „Anzeigen“ mehr; dort bleiben ◀ / ▶, „Heute“ und „PDF exportieren“. (E2E: statistik.spec.ts › Statistik Page - Heute › should set both dates to today and load immediately; E2E: statistik.spec.ts › Statistik Page › should display the statistics page with date selection form)
 * [x] Klick auf „Anzeigen“ lädt die Statistik des eingestellten Zeitraums. (Test: statistik.component.spec.ts › StatistikComponent › onSubmit › should call getStatistik with correct params; E2E: statistik.spec.ts › Statistik Page › should load and display statistics when date range is submitted)
 * [ ] Andere Seiten mit Quartal-Selektor sehen unverändert aus.
+
+### Ganze Jahre (FR-1.5)
+* [x] Nach den Quartalsknöpfen stehen die Knöpfe des vergangenen und des laufenden Jahres; ein Klick setzt den Zeitraum auf 01.01.–31.12. und lädt nicht. (Test: statistik.component.spec.ts › StatistikComponent › onQuarterSelected › should offer the previous and the current year and take over the whole year without loading; E2E: quarter-selector.spec.ts › Quarter Selector Component › on Statistik page › should set the whole year when a year button is clicked)
+* [x] Seiten, die die Jahre nicht verlangen (Rechnungen, Debitoren, Solarberechnung), zeigen nur die fünf Quartale. (Test: quarter-selector.component.spec.ts › QuarterSelectorComponent - Jahre › should not offer year buttons by default)
 
 ### Aufruf mit Zeitraum (FR-1.4)
 * [x] Mit `?von=…&bis=…` in der URL übernimmt die Seite den Zeitraum und lädt die Statistik sofort. (Test: statistik.component.spec.ts › StatistikComponent › Aufruf mit Zeitraum in der URL (FR-1.4) › should take von and bis from the URL and load immediately)

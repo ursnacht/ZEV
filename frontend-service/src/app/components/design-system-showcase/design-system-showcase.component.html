@@ -356,10 +356,22 @@
   </div>
 
   <div class="subsection">
+    <h3>Mit Jahren</h3>
+    <p>Mit <code>[mitJahren]="true"</code> folgen auf die Quartale das vergangene und das laufende Jahr.</p>
+    <app-quarter-selector
+      [mitJahren]="true"
+      [selectedVon]="quarterDateFrom"
+      [selectedBis]="quarterDateTo"
+      (quarterSelected)="onQuarterSelected($event)">
+    </app-quarter-selector>
+  </div>
+
+  <div class="subsection">
     <h3>CSS Klassen</h3>
     <ul class="zev-list">
       <li><code>.zev-quarter-selector</code> - Container für die Button-Reihe</li>
       <li><code>.zev-quarter-selector__label</code> - Label über den Buttons</li>
+      <li><code>.zev-quarter-selector__years</code> - Gruppe der Jahres-Schaltflächen nach den Quartalen</li>
       <li><code>.zev-quarter-button</code> - Einzelner Quartal-Button</li>
       <li><code>.zev-quarter-button--active</code> - Aktiver/ausgewählter Button</li>
       <li><code>.zev-toggle-button</code> / <code>--active</code> - derselbe Baustein unter

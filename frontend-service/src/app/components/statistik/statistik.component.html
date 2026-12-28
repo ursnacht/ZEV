@@ -13,6 +13,7 @@
     <div class="zev-panel__content">
       <form (ngSubmit)="onSubmit()">
         <app-quarter-selector
+          [mitJahren]="true"
           [selectedVon]="dateFrom"
           [selectedBis]="dateTo"
           (quarterSelected)="onQuarterSelected($event)">

@@ -957,3 +957,8 @@ rollt) und `von <= bis`, werden sie übernommen und `onSubmit()` lädt sofort; s
 Vorquartal ohne Laden. Aufrufer: Schaltfläche „Statistik“ der Einspeisesteuerung. Tests: 3 in
 `statistik.component.spec.ts` (Describe „Aufruf mit Zeitraum in der URL (FR-1.4)“).
 
+## Nachtrag 28.12.2026: Jahres-Schaltflächen (FR-1.5)
+
+| Status | Phase | Beschreibung | Nachweis |
+|--------|-------|--------------|----------|
+| [x] | 1. Jahre im Quartal-Selektor | `[mitJahren]="true"` am Quartal-Selektor der Statistik; die Komponente selbst: `Specs/Grafiken_Umsetzungsplan.md`, Nachtrag 28.12.2026 | `grep:frontend-service/src/app/components/statistik/statistik.component.html:mitJahren` `test:frontend-service/src/app/components/statistik/statistik.component.spec.ts:should offer the previous and the current year and take over the whole year without loading` |

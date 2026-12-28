@@ -7,6 +7,13 @@ import { getPreviousQuarter, navigateViaMenu } from './helpers';
  */
 
 /**
+ * Die fünf Quartalsknöpfe — direkte Kinder des Selektors. Statistik und Messwerte-Grafik zeigen
+ * danach zusätzlich zwei Jahresknöpfe mit derselben Klasse, in einer eigenen Gruppe.
+ */
+const QUARTALE = '.zev-quarter-selector > .zev-quarter-button';
+const JAHRE = '.zev-quarter-selector__years .zev-quarter-button';
+
+/**
  * Helper to get the current quarter info
  */
 function getCurrentQuarterInfo(): { year: number; quarter: number } {
@@ -148,15 +155,18 @@ test.describe('Quarter Selector Component', () => {
             const quarterSelector = page.locator('.zev-quarter-selector');
             await expect(quarterSelector).toBeVisible();
 
-            const quarterButtons = page.locator('.zev-quarter-button');
+            const quarterButtons = page.locator(QUARTALE);
             await expect(quarterButtons).toHaveCount(5);
+            // Dazu das vergangene und das laufende Jahr (Specs/Quartale.md).
+            const jahr = new Date().getFullYear();
+            await expect(page.locator(JAHRE)).toHaveText([`${jahr - 1}`, `${jahr}`]);
         });
 
         test('should set date fields when quarter is clicked', async ({ page }) => {
             await navigateViaMenu(page, '/statistik');
             await page.locator('h1').filter({ hasText: /Statistik/i }).waitFor({ state: 'visible', timeout: 10000 });
 
-            const quarterButtons = page.locator('.zev-quarter-button');
+            const quarterButtons = page.locator(QUARTALE);
             const dateFromInput = page.locator('#dateFrom');
             const dateToInput = page.locator('#dateTo');
 
@@ -169,6 +179,21 @@ test.describe('Quarter Selector Component', () => {
 
             await expect(dateFromInput).toHaveValue(expectedRange.von);
             await expect(dateToInput).toHaveValue(expectedRange.bis);
+        });
+
+        test('should set the whole year when a year button is clicked', async ({ page }) => {
+            await navigateViaMenu(page, '/statistik');
+            await page.locator('h1').filter({ hasText: /Statistik/i }).waitFor({ state: 'visible', timeout: 10000 });
+            const jahr = new Date().getFullYear();
+
+            const vorjahr = page.locator(JAHRE).first();
+            await vorjahr.click();
+
+            await expect(page.locator('#dateFrom')).toHaveValue(`${jahr - 1}-01-01`);
+            await expect(page.locator('#dateTo')).toHaveValue(`${jahr - 1}-12-31`);
+            // Das Jahr ist markiert, kein Quartal.
+            await expect(vorjahr).toHaveClass(/zev-quarter-button--active/);
+            await expect(page.locator(`${QUARTALE}.zev-quarter-button--active`)).toHaveCount(0);
         });
 
         test('should default the date range to the previous quarter', async ({ page }) => {
@@ -198,15 +223,18 @@ test.describe('Quarter Selector Component', () => {
             const quarterSelector = page.locator('.zev-quarter-selector');
             await expect(quarterSelector).toBeVisible();
 
-            const quarterButtons = page.locator('.zev-quarter-button');
+            const quarterButtons = page.locator(QUARTALE);
             await expect(quarterButtons).toHaveCount(5);
+            // Dazu das vergangene und das laufende Jahr (Specs/Quartale.md).
+            const jahr = new Date().getFullYear();
+            await expect(page.locator(JAHRE)).toHaveText([`${jahr - 1}`, `${jahr}`]);
         });
 
         test('should set date fields when quarter is clicked', async ({ page }) => {
             await navigateViaMenu(page, '/chart');
             await page.locator('h1').filter({ hasText: /Messwerte|Grafik/i }).waitFor({ state: 'visible', timeout: 10000 });
 
-            const quarterButtons = page.locator('.zev-quarter-button');
+            const quarterButtons = page.locator(QUARTALE);
             const dateFromInput = page.locator('#dateFrom');
             const dateToInput = page.locator('#dateTo');
 

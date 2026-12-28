@@ -1,4 +1,4 @@
-import { blaettereZeitraum, formatSwissDate, formatSwissDateTime, parseSwissDate, swissToIsoDate, toIsoDate, vorquartal, monatsende } from './date-utils';
+import { blaettereZeitraum, formatSwissDate, formatSwissDateTime, parseSwissDate, swissToIsoDate, toIsoDate, vorquartal, monatsende, tageImZeitraum, jahr } from './date-utils';
 
 describe('Date Utils', () => {
   describe('formatSwissDate', () => {
@@ -94,6 +94,26 @@ describe('Date Utils', () => {
 
     it('should end Q1 on 31 March', () => {
       expect(vorquartal(new Date(2026, 4, 1))).toEqual({ von: '2026-01-01', bis: '2026-03-31' });
+    });
+  });
+
+  describe('tageImZeitraum', () => {
+    it('should count both ends', () => {
+      expect(tageImZeitraum(new Date(2026, 0, 1), new Date(2026, 0, 1))).toBe(1);
+      expect(tageImZeitraum(new Date(2026, 0, 1), new Date(2026, 0, 7))).toBe(7);
+      expect(tageImZeitraum(new Date(2026, 0, 1), new Date(2026, 11, 31))).toBe(365);
+    });
+
+    it('should not lose a day over the change to summer time', () => {
+      // Der 29.03.2026 hat 23 Stunden.
+      expect(tageImZeitraum(new Date(2026, 2, 28), new Date(2026, 2, 30))).toBe(3);
+    });
+  });
+
+  describe('jahr', () => {
+    it('should return the first and the last day of the year', () => {
+      expect(jahr(2026)).toEqual({ von: '2026-01-01', bis: '2026-12-31' });
+      expect(jahr(2024)).toEqual({ von: '2024-01-01', bis: '2024-12-31' });
     });
   });
 

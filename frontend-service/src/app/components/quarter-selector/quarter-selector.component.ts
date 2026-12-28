@@ -1,6 +1,6 @@
 import { Component, OnInit, Input, Output, EventEmitter, ChangeDetectionStrategy } from '@angular/core';
 import { TranslatePipe } from '../../pipes/translate.pipe';
-import { quartal } from '../../utils/date-utils';
+import { jahr, quartal } from '../../utils/date-utils';
 
 interface Quarter {
   label: string;      // z.B. "Q3/2024"
@@ -25,6 +25,20 @@ interface Quarter {
           {{ q.label }}
         </button>
       }
+      <!-- Ganze Jahre (Specs/Quartale.md): nur wo die Seite sie verlangt, Vorjahr vor dem laufenden -->
+      @if (mitJahren) {
+        <span class="zev-quarter-selector__years">
+          @for (jahr of jahre; track jahr.label) {
+            <button
+              type="button"
+              class="zev-quarter-button"
+              [class.zev-quarter-button--active]="isSelected(jahr)"
+              (click)="selectQuarter(jahr)">
+              {{ jahr.label }}
+            </button>
+          }
+        </span>
+      }
       <!-- Aktions-Slot: z.B. "Anzeigen" direkt neben den Quartalen (Statistik). Ohne Inhalt
            blendet das Design System den Slot aus (:empty). -->
       <span class="zev-quarter-selector__actions"><ng-content></ng-content></span>
@@ -34,12 +48,21 @@ interface Quarter {
 export class QuarterSelectorComponent implements OnInit {
   @Input() selectedVon: string = '';
   @Input() selectedBis: string = '';
+  /**
+   * Zusätzlich das vergangene und das laufende Jahr als Schaltflächen anbieten (Messwerte-Grafik,
+   * Statistik). Vorgabe aus: Rechnungen, Debitoren und Solarberechnung arbeiten quartalsweise.
+   */
+  @Input() mitJahren = false;
   @Output() quarterSelected = new EventEmitter<{von: string, bis: string}>();
 
   quarters: Quarter[] = [];
+  /** Vorjahr und laufendes Jahr, je 01.01.–31.12.; dieselbe Form wie ein Quartal. */
+  jahre: Quarter[] = [];
 
   ngOnInit(): void {
     this.quarters = this.calculateQuarters();
+    const laufendes = new Date().getFullYear();
+    this.jahre = [laufendes - 1, laufendes].map(nummer => ({ label: `${nummer}`, ...jahr(nummer) }));
   }
 
   /**

@@ -36,6 +36,17 @@
   display: none;
 }
 
+/*
+ * Jahres-Schaltflaechen nach den Quartalen (Messwerte-Grafik, Statistik): dieselben Knoepfe, mit
+ * etwas Abstand als eigene Gruppe erkennbar.
+ */
+.zev-quarter-selector__years {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-xs);
+  margin-left: var(--spacing-sm);
+}
+
 .zev-quarter-selector__label {
   width: 100%;
   margin-bottom: var(--spacing-xxs);

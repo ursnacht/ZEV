@@ -9,7 +9,7 @@ import { TranslationService } from '../../services/translation.service';
 import { Einheit, EinheitTyp, MesspunktGruppe } from '../../models/einheit.model';
 import { By } from '@angular/platform-browser';
 import { IconComponent } from '../icon/icon.component';
-import { of, throwError } from 'rxjs';
+import { of, Subject, throwError } from 'rxjs';
 import { PreiszeitreiheService } from '../../services/preiszeitreihe.service';
 import { PreiszeitreihePunkt } from '../../models/preiszeitreihe.model';
 import { chartFarben } from '../../utils/chart-farben';
@@ -62,10 +62,11 @@ describe('MesswerteChartComponent', () => {
 
   /** Zugriff auf die privaten Bausteine — Testcode darf das, Produktivcode nicht. */
   function privat(): {
-    optionen: (data: MesswertData[], preise?: PreiszeitreihePunkt[], produzent?: boolean) => Record<string, unknown>;
+    optionen: (data: MesswertData[], preise?: PreiszeitreihePunkt[], produzent?: boolean,
+               stufe?: 'stunde' | 'tag' | 'monat') => Record<string, unknown>;
     optionenMesspunkt: (reihen: { einheit: Einheit; daten: MesswertData[] }[],
                         preise?: PreiszeitreihePunkt[],
-                        vergleich?: boolean) => Record<string, unknown>;
+                        vergleich?: boolean, stufe?: 'stunde' | 'tag' | 'monat') => Record<string, unknown>;
     legende: (key: string, summe: number | null, kwh: string) => string;
     reihe: (name: string, daten: number[][], farbe?: string, flaeche?: number) => Record<string, unknown>;
   } {
@@ -1504,6 +1505,353 @@ describe('MesswerteChartComponent', () => {
       // Fuenf Stellen wie in der Preiszeitreihe, ohne angehaengtes kWh.
       expect(text).toContain('Einspeisetarif (CHF/kWh): 0.12346');
       expect(text).not.toContain('0.12346 KWH');
+    });
+  });
+
+  // Specs/Grafiken.md, FR-1a.3: Die Seite springt beim Blaettern nicht
+  describe('Diagramme bleiben während des Ladens stehen', () => {
+    it('should keep the panels until the answer arrives and reuse them for the same units', () => {
+      const instanz = { setOption: vi.fn(), resize: vi.fn(), dispose: vi.fn() };
+      component.selectedEinheiten = [mockConsumer, mockProducer];
+      component.onSubmit();
+      fixture.detectChanges();
+      component.charts.forEach(chartData => chartData.instanz = instanz as never);
+      const panels = (): HTMLElement[] => Array.from(fixture.nativeElement.querySelectorAll('.zev-panel--chart'));
+      const vorher = panels();
+      expect(vorher).toHaveLength(2);
+
+      const antwort = new Subject<MesswertData[]>();
+      messwerteServiceSpy.getMesswerteByEinheit.mockReturnValue(antwort);
+      component.onBlaettern(1);
+      fixture.detectChanges();
+
+      // Unterwegs: Die Seite behaelt ihre Hoehe, nichts ist freigegeben.
+      expect(component.loading).toBe(true);
+      expect(panels()).toEqual(vorher);
+      expect(instanz.dispose).not.toHaveBeenCalled();
+
+      antwort.next(messwerte);
+      antwort.complete();
+      fixture.detectChanges();
+
+      // Angekommen: alte Instanzen frei, dieselben Panels (samt einer gezogenen Hoehe) weiter verwendet.
+      expect(instanz.dispose).toHaveBeenCalledTimes(2);
+      expect(panels()).toEqual(vorher);
+      expect(component.charts.every(chartData => chartData.instanz === null)).toBe(true);
+    });
+
+    it('should remove the charts when loading fails', () => {
+      const instanz = { setOption: vi.fn(), resize: vi.fn(), dispose: vi.fn() };
+      component.selectedEinheiten = [mockConsumer];
+      component.onSubmit();
+      component.charts[0].instanz = instanz as never;
+      messwerteServiceSpy.getMesswerteByEinheit.mockReturnValue(throwError(() => ({ status: 500 })));
+
+      component.onBlaettern(1);
+
+      // Sie zeigten sonst einen anderen Zeitraum als die Datumsfelder.
+      expect(component.charts).toEqual([]);
+      expect(instanz.dispose).toHaveBeenCalledTimes(1);
+      expect(component.messageType).toBe('error');
+    });
+  });
+
+  // Specs/Grafiken.md, FR-1a.7: ganze Jahre als Schaltflaechen
+  describe('Jahre im Quartal-Selektor', () => {
+    it('should offer the previous and the current year and take over the whole year', () => {
+      const jahr = new Date().getFullYear();
+      const knoepfe: HTMLButtonElement[] =
+        Array.from(fixture.nativeElement.querySelectorAll('.zev-quarter-selector__years button'));
+      expect(knoepfe.map(k => k.textContent!.trim())).toEqual([`${jahr - 1}`, `${jahr}`]);
+
+      knoepfe[0].click();
+      fixture.detectChanges();
+
+      expect(component.dateFrom).toBe(`${jahr - 1}-01-01`);
+      expect(component.dateTo).toBe(`${jahr - 1}-12-31`);
+      // Wie ein Quartal: Der Knopf setzt nur den Zeitraum, geladen wird mit "Anzeigen".
+      expect(messwerteServiceSpy.getMesswerteByEinheit).not.toHaveBeenCalled();
+      expect(knoepfe[0].classList).toContain('zev-quarter-button--active');
+    });
+
+    it('should page a whole year by one year', () => {
+      component.selectedEinheiten = [mockConsumer];
+      component.dateFrom = '2026-01-01';
+      component.dateTo = '2026-12-31';
+
+      component.onBlaettern(-1);
+
+      expect(component.dateFrom).toBe('2025-01-01');
+      expect(component.dateTo).toBe('2025-12-31');
+    });
+  });
+
+  // Specs/Grafiken.md, FR-12: Summen je Zeitabschnitt als Balken
+  describe('Balken', () => {
+    const checkbox = (): HTMLInputElement => fixture.nativeElement.querySelector('#grafikBalken');
+    type Balken = { name: string; type: string; barGap?: string; sampling?: string; data: number[][];
+      itemStyle: { color?: string; opacity?: number } };
+    /** Zwei Tage, am zweiten ein Messwert weniger. */
+    const zweiTage: MesswertData[] = [
+      { zeit: '2026-01-15T10:00:00', total: 1.5, zev: 0.5 },
+      { zeit: '2026-01-15T10:15:00', total: 2.25, zev: 1.25 },
+      { zeit: '2026-01-17T08:00:00', total: 4, zev: 1 }
+    ];
+
+    it('should offer the checkbox in the action slot, unchecked, for every user', () => {
+      rollen = [];
+      const ohneRecht = TestBed.createComponent(MesswerteChartComponent);
+      ohneRecht.detectChanges();
+      const box: HTMLInputElement = ohneRecht.nativeElement.querySelector(
+        '.zev-quarter-selector__actions #grafikBalken');
+
+      expect(box).not.toBeNull();
+      expect(box.checked).toBe(false);
+      expect(ohneRecht.nativeElement.querySelector('label[for="grafikBalken"]').textContent).toContain('DARSTELLUNG_BALKEN');
+    });
+
+    it('should disable the checkbox while loading', () => {
+      component.loading = true;
+      fixture.detectChanges();
+
+      expect(checkbox().disabled).toBe(true);
+    });
+
+    it('should build one bar per day with the sums, the ZEV bar on top of the paler total', () => {
+      const serien = privat().optionen(zweiTage, [], false, 'tag')['series'] as Balken[];
+
+      expect(serien.map(s => s.type)).toEqual(['bar', 'bar']);
+      // Der 16.01. hat keinen Messwert und bekommt keinen Balken - nur einen leeren Platzhalter,
+      // damit die Bibliothek die Breite eines Balkens aus EINEM Tag ableitet.
+      expect(serien[0].data.map(p => p[1])).toEqual([3.75, null, 4]);
+      expect(serien[1].data.map(p => p[1])).toEqual([1.75, null, 1]);
+      expect(serien[0].data[1][3]).toBe(new Date(2026, 0, 16).getTime());
+      // Der Balken steht in der Mitte seines Tages.
+      expect(serien[0].data[0][0]).toBe(new Date(2026, 0, 15, 12).getTime());
+      // ZEV liegt AUF dem Total, das Total ist blass.
+      expect(serien[1].barGap).toBe('-100%');
+      expect(serien[0].itemStyle.opacity).toBeLessThan(1);
+      expect(serien[1].itemStyle.opacity).toBeUndefined();
+      expect(serien[1].itemStyle.color).not.toBe(serien[0].itemStyle.color);
+      // Keine Ausduennung: Jeder Balken steht fuer sich.
+      expect(serien[0].sampling).toBeUndefined();
+    });
+
+    it('should keep the sums of the legend unchanged', () => {
+      const linien = privat().optionen(zweiTage)['series'] as Balken[];
+      const balken = privat().optionen(zweiTage, [], false, 'tag')['series'] as Balken[];
+
+      expect(balken.map(s => s.name)).toEqual(linien.map(s => s.name));
+      expect(balken[0].name).toBe('TOTAL (Σ 7.750 KWH)');
+    });
+
+    it('should mirror the bars of a producer', () => {
+      const produktion: MesswertData[] = [
+        { zeit: '2026-01-15T10:00:00', total: -2, zev: -1.5 },
+        { zeit: '2026-01-15T10:15:00', total: -1, zev: 0 }
+      ];
+
+      const serien = privat().optionen(produktion, [], true, 'tag')['series'] as Balken[];
+
+      expect(serien[0].data.map(p => p[1])).toEqual([3]);
+      expect(serien[1].data.map(p => p[1])).toEqual([1.5]);
+    });
+
+    it('should name the period of a bar in the tooltip, not the middle of it', () => {
+      const tooltip = (stufe: 'stunde' | 'tag' | 'monat') => {
+        const optionen = privat().optionen(zweiTage, [], false, stufe);
+        const serien = optionen['series'] as Balken[];
+        return (optionen['tooltip'] as { formatter: (p: unknown[]) => string }).formatter(
+          serien.map(s => ({ seriesName: s.name, value: s.data[0] })));
+      };
+
+      expect(tooltip('tag')).toBe('15.01.2026<br>TOTAL (Σ 7.750 KWH): 3.750 KWH<br>ZEV (Σ 2.750 KWH): 1.750 KWH');
+      expect(tooltip('stunde').split('<br>')[0]).toBe('15.01.2026 10:00');
+      expect(tooltip('monat').split('<br>')[0]).toBe('01.2026');
+    });
+
+    it('should name period and sums even when the pointer only hits the feed-in tariff', () => {
+      // Neben der Preisreihe (ein Punkt je Viertelstunde) uebergibt ECharts dem Tooltip fast nie
+      // einen Balken: Der hat nur einen Punkt in der Mitte seines Abschnitts. Der Tooltip muss
+      // Abschnitt und Summen deshalb selbst aus der Zeit bestimmen.
+      const optionen = privat().optionen(zweiTage, preise, false, 'tag');
+      const preisreihe = (optionen['series'] as (Balken & { id?: string })[])[2];
+      const formatter = (optionen['tooltip'] as { formatter: (p: unknown[]) => string }).formatter;
+
+      const text = formatter([{ seriesName: preisreihe.name, seriesId: 'einspeisetarif',
+        value: [new Date(2026, 0, 15, 15, 0).getTime(), 0.08125] }]);
+
+      expect(text.split('<br>')).toEqual([
+        '15.01.2026', 'TOTAL (Σ 7.750 KWH): 3.750 KWH', 'ZEV (Σ 2.750 KWH): 1.750 KWH',
+        `${preisreihe.name}: 0.08125`
+      ]);
+      // Ein Tag ohne Messwert: Strich statt einer erfundenen 0.
+      const leer = formatter([{ seriesName: preisreihe.name, seriesId: 'einspeisetarif',
+        value: [new Date(2026, 0, 16, 9, 0).getTime(), 0.1] }]);
+      expect(leer.split('<br>').slice(0, 3)).toEqual(['16.01.2026', 'TOTAL (Σ 7.750 KWH): –', 'ZEV (Σ 2.750 KWH): –']);
+    });
+
+    it('should draw one bar series per unit in a messpunkt chart', () => {
+      const serien = privat().optionenMesspunkt([
+        { einheit: mockBezug, daten: zweiTage },
+        { einheit: mockRuecklieferung, daten: [{ zeit: '2026-01-15T10:00:00', total: -2, zev: 0 }] }
+      ], [], false, 'tag')['series'] as Balken[];
+
+      expect(serien.map(s => s.type)).toEqual(['bar', 'bar']);
+      // Die Ruecklieferung behaelt ihr gespeichertes Vorzeichen: Balken nach unten.
+      expect(serien[1].data.map(p => p[1])).toEqual([-2, null, null]);
+    });
+
+    it('should draw one bar series per unit in the comparison, without areas and surplus band', () => {
+      const reihen = [
+        { einheit: mockConsumer, daten: zweiTage },
+        { einheit: mockProducer, daten: [{ zeit: '2026-01-15T10:00:00', total: -9, zev: -1 }] }
+      ];
+
+      const serien = privat().optionenMesspunkt(reihen, [], true, 'tag')['series'] as Balken[];
+
+      // Als Linien waeren es vier Reihen und die Hilfsreihe: zwei Einheiten, gedeckter Verbrauch, Ueberschuss.
+      expect(serien.map(s => s.type)).toEqual(['bar', 'bar']);
+      expect(serien[0].name).toContain('Wohnung A');
+      // Der Produzent steht positiv und gelb wie in der Linienansicht.
+      expect(serien[1].data.map(p => p[1])).toEqual([9, null, null]);
+      const linien = privat().optionenMesspunkt(reihen, [], true)['series'] as Balken[];
+      expect(serien[1].itemStyle.color).toBe(linien[1].itemStyle.color);
+    });
+
+    it('should keep the feed-in tariff as a line next to the bars', () => {
+      const serien = privat().optionen(zweiTage, preise, false, 'tag')['series'] as (Balken & { id?: string })[];
+
+      expect(serien.map(s => s.type)).toEqual(['bar', 'bar', 'line']);
+      expect(serien[2].id).toBe('einspeisetarif');
+    });
+
+    it('should choose the period of a bar from the loaded period', () => {
+      const instanz = { setOption: vi.fn(), resize: vi.fn(), dispose: vi.fn() };
+      messwerteServiceSpy.getMesswerteByEinheit.mockReturnValue(of(zweiTage));
+      component.selectedEinheiten = [mockConsumer];
+      component.dateFrom = '2026-01-01';
+      component.dateTo = '2026-12-31';
+      component.onSubmit();
+      component.charts[0].instanz = instanz as never;
+      // Der Benutzer aendert das Datum, ohne neu zu laden: Die Balken bleiben die des geladenen Jahres.
+      component.dateFrom = '2026-01-15';
+      component.dateTo = '2026-01-15';
+
+      component.onBalkenToggle();
+
+      const serien = instanz.setOption.mock.calls[0][0]['series'] as Balken[];
+      // Ein Jahr: ein Balken je Monat - alle drei Messwerte liegen im Januar.
+      expect(serien[0].data.map(p => p[1])).toEqual([7.75, ...Array(11).fill(null)]);
+      expect(serien[0].data[0][3]).toBe(new Date(2026, 0, 1).getTime());
+    });
+
+    it('should span the time axis over the loaded period and label every month under its bar', () => {
+      const instanz = { setOption: vi.fn(), resize: vi.fn(), dispose: vi.fn() };
+      messwerteServiceSpy.getMesswerteByEinheit.mockReturnValue(of(zweiTage));
+      component.selectedEinheiten = [mockConsumer];
+      component.dateFrom = '2026-01-01';
+      component.dateTo = '2026-12-31';
+      component.onSubmit();
+      component.charts[0].instanz = instanz as never;
+
+      component.onBalkenToggle();
+
+      const achse = instanz.setOption.mock.calls[0][0]['xAxis'] as {
+        min: number; max: number; axisTick: { customValues: number[] };
+        axisLabel: { customValues: number[]; formatter: (zeit: number) => string };
+      };
+      // Das ganze Jahr, obwohl nur der Januar Messwerte hat - nicht bloss vom ersten zum letzten Balken.
+      expect(achse.min).toBe(new Date(2026, 0, 1).getTime());
+      expect(achse.max).toBe(new Date(2027, 0, 1).getTime());
+      // Zwoelf Beschriftungen mit dem Monat (keine Tageszahlen), die erste unter dem Januar-Balken.
+      expect(achse.axisLabel.customValues.map(achse.axisLabel.formatter)).toEqual([
+        '01.2026', '02.2026', '03.2026', '04.2026', '05.2026', '06.2026',
+        '07.2026', '08.2026', '09.2026', '10.2026', '11.2026', '12.2026'
+      ]);
+      const serien = instanz.setOption.mock.calls[0][0]['series'] as Balken[];
+      expect(achse.axisLabel.customValues[0]).toBe(serien[0].data[0][0]);
+      expect(achse.axisTick.customValues).toHaveLength(13);
+    });
+
+    it('should give every series a point per period, so a single bar keeps the width of its period', () => {
+      // Nachgestellt mit ECharts 6.1: Ohne die Platzhalter leitet die Bibliothek die Balkenbreite
+      // aus dem kleinsten Abstand zweier Punkte ab - bei einem einzigen Monat im Jahr war der
+      // Balken breiter als sein Monat und die Achse auf die halbe Breite gestaucht.
+      const instanz = { setOption: vi.fn(), resize: vi.fn(), dispose: vi.fn() };
+      messwerteServiceSpy.getMesswerteByEinheit.mockReturnValue(of(zweiTage));
+      component.selectedEinheiten = [mockConsumer];
+      component.dateFrom = '2026-01-01';
+      component.dateTo = '2026-12-31';
+      component.onSubmit();
+      component.charts[0].instanz = instanz as never;
+
+      component.onBalkenToggle();
+
+      const optionen = instanz.setOption.mock.calls[0][0];
+      const achse = optionen['xAxis'] as { axisLabel: { customValues: number[] } };
+      for (const reihe of optionen['series'] as Balken[]) {
+        expect(reihe.data.map(p => p[0])).toEqual(achse.axisLabel.customValues);
+      }
+      // Ein Platzhalter ist kein Messwert: Der Tooltip nennt dort den Strich.
+      const text = (optionen['tooltip'] as { formatter: (p: unknown[]) => string }).formatter(
+        [{ seriesName: 'x', value: [new Date(2026, 5, 10).getTime(), null] }]);
+      expect(text.split('<br>')).toEqual(['06.2026', 'TOTAL (Σ 7.750 KWH): –', 'ZEV (Σ 2.750 KWH): –']);
+    });
+
+    it('should leave the time axis of the line view to the library', () => {
+      const achse = privat().optionen(zweiTage)['xAxis'] as Record<string, unknown>;
+
+      expect(achse['min']).toBeUndefined();
+      expect(achse['axisTick']).toBeUndefined();
+      expect((achse['axisLabel'] as Record<string, unknown>)['customValues']).toBeUndefined();
+    });
+
+    it('should redraw the charts on toggle without loading again', () => {
+      const instanz = { setOption: vi.fn(), resize: vi.fn(), dispose: vi.fn() };
+      messwerteServiceSpy.getMesswerteByEinheit.mockReturnValue(of(zweiTage));
+      component.selectedEinheiten = [mockConsumer];
+      component.onSubmit();
+      component.charts[0].instanz = instanz as never;
+      messwerteServiceSpy.getMesswerteByEinheit.mockClear();
+      fixture.detectChanges();
+
+      checkbox().click();
+
+      expect(component.balken).toBe(true);
+      expect(messwerteServiceSpy.getMesswerteByEinheit).not.toHaveBeenCalled();
+      expect((instanz.setOption.mock.calls[0][0]['series'] as Balken[])[0].type).toBe('bar');
+      // notMerge: Die Linienreihen duerfen nicht stehen bleiben.
+      expect(instanz.setOption.mock.calls[0][1]).toBe(true);
+
+      checkbox().click();
+
+      expect(component.balken).toBe(false);
+      expect((instanz.setOption.mock.calls[1][0]['series'] as Balken[])[0].type).toBe('line');
+    });
+
+    it('should only remember the choice while no chart is shown, and draw bars on the next load', () => {
+      component.onBalkenToggle();
+
+      expect(component.balken).toBe(true);
+      expect(messwerteServiceSpy.getMesswerteByEinheit).not.toHaveBeenCalled();
+
+      const instanz = { setOption: vi.fn(), resize: vi.fn(), dispose: vi.fn() };
+      (component as unknown as { echarts: unknown }).echarts = { init: () => instanz };
+      vi.stubGlobal('ResizeObserver', class { observe(): void { /* nichts */ } disconnect(): void { /* nichts */ } });
+      const behaelter = document.createElement('div');
+      behaelter.id = 'chart-1';
+      document.body.appendChild(behaelter);
+      try {
+        (component as unknown as {
+          createChart: (c: unknown, d: Map<number, MesswertData[]>) => void;
+        }).createChart({ schluessel: '1', einheiten: [mockConsumer], instanz: null }, new Map([[1, zweiTage]]));
+
+        expect((instanz.setOption.mock.calls[0][0]['series'] as Balken[])[0].type).toBe('bar');
+      } finally {
+        behaelter.remove();
+        vi.unstubAllGlobals();
+      }
     });
   });
 

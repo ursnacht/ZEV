@@ -18,6 +18,12 @@
     * Der Zeitraum bleibt danach manuell änderbar (Quartal-Buttons und Datumsfelder funktionieren wie bisher).
     * Hinweis: Das gleiche Default-Verhalten ist für `/rechnungen` in `RechnungenGenerieren.md`, für `/debitoren` in `Debitorkontrolle.md` und für `/statistik` in `Statistik.md` spezifiziert.
 
+* **User Story:** Als Benutzer der Messwerte-Grafik (`/chart`) und der Statistik (`/statistik`) möchte ich ein ganzes Jahr mit einem Klick wählen.
+  * Nach den fünf Quartalen stehen, als eigene Gruppe mit etwas Abstand, zwei Schaltflächen für das **vergangene** und das **laufende Jahr**, beschriftet mit der vierstelligen Jahreszahl.
+  * Ein Klick setzt "Datum von" auf den 01.01. und "Datum bis" auf den 31.12. dieses Jahres; die Schaltfläche ist aktiv markiert, solange genau dieser Zeitraum gesetzt ist.
+  * Die Jahre erscheinen nur, wo die Seite sie verlangt (Eingang `mitJahren` der Komponente, Vorgabe aus): Rechnungen, Debitoren und Solarberechnung zeigen weiterhin nur die Quartale.
+  * Was die Seite mit dem Zeitraum tut, steht in `Grafiken.md` (FR-1a.7) und `Statistik.md` (FR-1.5).
+
 ## 3. Technische Spezifikationen (Technical Specs)
 * Die Wahl des Quartals soll über einen schönen Button erfolgen oder gibt es elegantere Möglichkeiten?
 * Bezeichnung der Quartale: "Q<x>/<Jahr>" mit x als Nummer des Quartals (1-4) und Jahr vierstellig.

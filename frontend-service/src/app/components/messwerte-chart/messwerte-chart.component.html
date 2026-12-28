@@ -12,6 +12,7 @@
       (gruppenChange)="onGruppenChange($event)"></app-einheit-selector>
 
         <app-quarter-selector
+          [mitJahren]="true"
           [selectedVon]="dateFrom"
           [selectedBis]="dateTo"
           (quarterSelected)="onQuarterSelected($event)">
@@ -36,6 +37,12 @@
               <label for="grafikEinspeisetarif">{{ 'GRAFIK_EINSPEISETARIF' | translate }}</label>
             </div>
           }
+          <!-- Summen je Zeitabschnitt als Balken (Specs/Grafiken.md, FR-12): zeichnet ohne neuen Abruf um -->
+          <div class="zev-checkbox-item">
+            <input type="checkbox" id="grafikBalken" name="grafikBalken"
+              [checked]="balken" [disabled]="loading" (change)="onBalkenToggle()">
+            <label for="grafikBalken">{{ 'DARSTELLUNG_BALKEN' | translate }}</label>
+          </div>
         </app-quarter-selector>
 
         <div class="zev-date-range-row">

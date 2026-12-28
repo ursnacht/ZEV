@@ -20,10 +20,11 @@ import { EinheitSelectorComponent } from '../einheit-selector/einheit-selector.c
 import { InfoBoxComponent } from '../info-box/info-box.component';
 import { formatSwissNumber } from '../../utils/number-utils';
 import { escapeHtml } from '../../utils/html-utils';
-import { blaettereZeitraum, formatSwissDateTime, monatsende, toIsoDate, vorquartal } from '../../utils/date-utils';
+import { blaettereZeitraum, formatSwissDateTime, isoZuDatum, monatsende, toIsoDate, vorquartal } from '../../utils/date-utils';
 import { ChartFarben, chartFarben } from '../../utils/chart-farben';
 import { ladeECharts } from '../../utils/echarts-loader';
 import { formatPreis, preisPunkte } from '../../utils/chart-preis';
+import { BalkenStufe, abschnittBeginn, balkenAchse, balkenAchsenText, balkenBeschriftung, balkenStufe, balkenSummen } from '../../utils/messwerte-balken';
 import { FeatureFlagService } from '../../services/feature-flag.service';
 
 /** Länge eines Messintervalls: `messwerte.zeit` trägt den Beginn einer Viertelstunde. */
@@ -58,6 +59,10 @@ const FLAECHE_ZEV = 0.6;
 const FLAECHE_GEDECKT = 0.35;
 /** Deckkraft des Überschuss-Bands im Vergleich (FR-9.3): blass, es liegt zwischen zwei Linien und neben dem gedeckten Verbrauch. */
 const FLAECHE_UEBERSCHUSS = 0.3;
+/** Deckkraft des Total-Balkens im Diagramm einer Einheit (FR-12): blass, der ZEV-Balken liegt darauf. */
+const BALKEN_TOTAL = 0.4;
+/** Breiter wird ein Balken nicht - ein einzelner Monat füllte sonst die ganze Zeichenfläche. */
+const BALKEN_MAX_BREITE = 60;
 
 /**
  * Kennung der unsichtbaren Hilfsreihe unter dem Überschuss-Band (siehe `ueberschuss()`): Legende
@@ -118,6 +123,21 @@ export class MesswerteChartComponent extends WithMessage implements OnInit, OnDe
   mitEinspeisetarif = false;
   /** Die Preise des zuletzt geladenen Zeitraums; leer, wenn nicht verlangt oder keine vorhanden. */
   private preise: PreiszeitreihePunkt[] = [];
+
+  /** Checkbox „Balken": Summen je Zeitabschnitt als Balken statt der Viertelstunden als Linien (FR-12). */
+  balken = false;
+  /**
+   * Die zuletzt geladenen Messwerte je Einheit. Sie bleiben stehen, damit „Balken" die Diagramme
+   * ohne neuen Server-Aufruf umzeichnen kann.
+   */
+  private geladen = new Map<number, MesswertData[]>();
+  /**
+   * Der Zeitabschnitt eines Balkens, bestimmt aus dem **geladenen** Zeitraum - nicht aus den
+   * Datumsfeldern, die der Benutzer seither geändert haben kann.
+   */
+  private stufe: BalkenStufe = 'tag';
+  /** Der geladene Zeitraum: Über ihn reicht die Zeitachse der Balkenansicht, auch wo Messwerte fehlen. */
+  private zeitraum?: { von: Date; bis: Date };
 
   charts: ChartData[] = [];
   /** Solange die Bibliothek nachgeladen wird, zeigt jedes Panel einen Hinweis. */
@@ -324,6 +344,16 @@ export class MesswerteChartComponent extends WithMessage implements OnInit, OnDe
     }
   }
 
+  /**
+   * Checkbox „Balken" (Specs/Grafiken.md, FR-12). Stehen schon Diagramme, werden sie aus den
+   * geladenen Messwerten neu gezeichnet - **ohne** Server-Aufruf. Diagramme, die die gestaffelte
+   * Zeichenkette noch nicht erreicht hat, zeichnet sie selbst in der neuen Darstellung.
+   */
+  onBalkenToggle(): void {
+    this.balken = !this.balken;
+    this.charts.forEach(chartData => chartData.instanz?.setOption(this.optionenFuer(chartData, this.geladen), true));
+  }
+
   /** Lädt die Messwerte der Auswahl und zeichnet sie in der Ansicht von {@link modus}. */
   private ladeUndZeichne(): void {
     if (!this.dateFrom || !this.dateTo || !this.hatAuswahl) {
@@ -337,8 +367,9 @@ export class MesswerteChartComponent extends WithMessage implements OnInit, OnDe
     }
 
     this.loading = true;
-    this.gebeDiagrammeFrei();
-    this.charts = [];
+    // Die stehenden Diagramme bleiben, bis die Antwort da ist: Wuerden sie hier schon entfernt,
+    // fiele die Seite fuer die Dauer des Abrufs zusammen und spraenge danach wieder auf - mit
+    // mehreren Diagrammen verlor der Benutzer beim Blaettern jedes Mal seine Stelle.
 
     // Auswahl festhalten: Sie kann sich aendern, waehrend die Antwort unterwegs ist.
     const einheiten = this.zuLadendeEinheiten();
@@ -351,6 +382,12 @@ export class MesswerteChartComponent extends WithMessage implements OnInit, OnDe
       this.modus = 'einzeln';
     }
     const modus = this.modus;
+    const stufe = balkenStufe(this.dateFrom, this.dateTo);
+    const von = isoZuDatum(this.dateFrom);
+    const bis = isoZuDatum(this.dateTo);
+    // Bis zum Ende des letzten Tages: `bis` ist eingeschlossen.
+    const zeitraum = von && bis
+      ? { von, bis: new Date(bis.getFullYear(), bis.getMonth(), bis.getDate(), 23, 59) } : undefined;
     const requests = einheiten.map(e =>
       this.messwerteService.getMesswerteByEinheit(e.id!, this.dateFrom, this.dateTo)
     );
@@ -386,7 +423,13 @@ export class MesswerteChartComponent extends WithMessage implements OnInit, OnDe
           totalDataPoints += data.length;
           datenJeEinheit.set(einheiten[index].id!, data);
         });
+        this.geladen = datenJeEinheit;
+        this.stufe = stufe;
+        this.zeitraum = zeitraum;
 
+        // Erst jetzt die alten Instanzen freigeben. Die Panels selbst bleiben, wo der Schluessel
+        // derselbe ist (`track chartData.schluessel`) - samt ihrer vom Benutzer gezogenen Hoehe.
+        this.gebeDiagrammeFrei();
         // Vergleich: EIN Diagramm mit allen geladenen Einheiten. Sonst erst je Einheit ein
         // Diagramm, danach je Messpunkt eines - dieselbe Reihenfolge wie in der Auswahl.
         this.charts = modus === 'vergleich'
@@ -415,6 +458,9 @@ export class MesswerteChartComponent extends WithMessage implements OnInit, OnDe
       error: (error) => {
         this.showMessage(fehlerMitBackendMeldung(this.translationService.translate('FEHLER_BEIM_LADEN_DER_DATEN'),
           error, meldung => this.translationService.translate(meldung)), 'error');
+        // Die alten Diagramme zeigten einen anderen Zeitraum als die Datumsfelder.
+        this.gebeDiagrammeFrei();
+        this.charts = [];
         this.loading = false;
       }
     });
@@ -493,16 +539,21 @@ export class MesswerteChartComponent extends WithMessage implements OnInit, OnDe
     observer.observe(behaelter);
     this.observers.set(chartData.schluessel, observer);
 
+    instanz.setOption(this.optionenFuer(chartData, datenJeEinheit), true);
+  }
+
+  /** Die Optionen eines Diagramms in der gewählten Darstellung (Linien oder Balken, FR-12). */
+  private optionenFuer(chartData: ChartData, datenJeEinheit: Map<number, MesswertData[]>): Record<string, unknown> {
     const daten = (einheit: Einheit) => datenJeEinheit.get(einheit.id!) ?? [];
+    const stufe = this.balken ? this.stufe : undefined;
     // Messpunkt und Vergleich zeichnen eine Reihe je Einheit; nur der Vergleich ergaenzt den
     // gedeckten Verbrauch und den Ueberschuss als Flaechen (FR-9.3).
-    const optionen = chartData.messpunkt || chartData.vergleich
+    return chartData.messpunkt || chartData.vergleich
       ? this.optionenMesspunkt(
         chartData.einheiten.map(einheit => ({ einheit, daten: daten(einheit) })), this.preise,
-        !!chartData.vergleich)
+        !!chartData.vergleich, stufe)
       : this.optionen(daten(chartData.einheiten[0]), this.preise,
-        chartData.einheiten[0].typ === EinheitTyp.PRODUCER);
-    instanz.setOption(optionen, true);
+        chartData.einheiten[0].typ === EinheitTyp.PRODUCER, stufe);
   }
 
   /**
@@ -521,9 +572,21 @@ export class MesswerteChartComponent extends WithMessage implements OnInit, OnDe
    * Produktion ist negativ gespeichert, steht aber in jedem Diagramm über der Nulllinie.
    */
   private optionen(data: MesswertData[], preise: PreiszeitreihePunkt[] = [],
-                   produzent = false): Record<string, unknown> {
+                   produzent = false, stufe?: BalkenStufe): Record<string, unknown> {
     const farben = chartFarben();
     const kwh = this.translationService.translate('KWH');
+
+    if (stufe) {
+      // Balken (FR-12): dieselben zwei Reihen, je Zeitabschnitt summiert. Der ZEV-Balken liegt
+      // AUF dem des Totals (`barGap: '-100%'`) wie die ZEV-Flaeche auf der des Totals - was vom
+      // blassen Total sichtbar bleibt, kommt aus dem Netz.
+      return this.diagrammOptionen([
+        this.balkenReihe(this.legende('TOTAL', this.summe(data, 'total', produzent), kwh),
+          this.balkenWerte(data, 'total', stufe, produzent), produzent ? farben.solar : farben.primaer, BALKEN_TOTAL),
+        { ...this.balkenReihe(this.legende('ZEV', this.summe(data, 'zev', produzent), kwh),
+          this.balkenWerte(data, 'zev', stufe, produzent), farben.sekundaer), barGap: '-100%' }
+      ], farben, kwh, preise, stufe);
+    }
 
     return this.diagrammOptionen([
       // Die Produktion ist in jedem Diagramm gelb (FR-4); ihr ZEV-Anteil bleibt in der Sekundaerfarbe.
@@ -559,10 +622,20 @@ export class MesswerteChartComponent extends WithMessage implements OnInit, OnDe
    */
   private optionenMesspunkt(reihen: { einheit: Einheit; daten: MesswertData[] }[],
                             preise: PreiszeitreihePunkt[] = [],
-                            vergleich = false): Record<string, unknown> {
+                            vergleich = false, stufe?: BalkenStufe): Record<string, unknown> {
     const farben = chartFarben();
     const reihenfarben = this.reihenfarben(reihen.map(reihe => reihe.einheit), farben);
     const kwh = this.translationService.translate('KWH');
+
+    if (stufe) {
+      // Balken (FR-12): je Einheit ein Balken je Zeitabschnitt, nebeneinander. Gedeckter Verbrauch
+      // und Ueberschuss-Band des Vergleichs entfallen - sie sind Flaechen zwischen Linien.
+      return this.diagrammOptionen(reihen.map(({ einheit, daten }, index) => {
+        const spiegeln = einheit.typ === EinheitTyp.PRODUCER;
+        return this.balkenReihe(this.legendeText(einheit.name, this.summe(daten, 'total', spiegeln), kwh),
+          this.balkenWerte(daten, 'total', stufe, spiegeln), reihenfarben[index]);
+      }), farben, kwh, preise, stufe);
+    }
 
     const linien = reihen.map(({ einheit, daten }, index) => {
       // Die Produktion steht ueber der Nulllinie (FR-2), neben Verbrauch und Bezug: Gespeichert
@@ -740,9 +813,17 @@ export class MesswerteChartComponent extends WithMessage implements OnInit, OnDe
   }
 
   /** Was beide Diagrammarten teilen: Achsen, Tooltip, Legende, Zoom — nur die Reihen unterscheiden sich. */
-  private diagrammOptionen(series: Record<string, unknown>[], farben: ChartFarben, kwh: string,
-                           preise: PreiszeitreihePunkt[] = []): Record<string, unknown> {
+  private diagrammOptionen(reihen: Record<string, unknown>[], farben: ChartFarben, kwh: string,
+                           preise: PreiszeitreihePunkt[] = [], stufe?: BalkenStufe): Record<string, unknown> {
     const zeigtPreis = preise.length > 0;
+    // Balken (FR-12.2): Jede Reihe bekommt fuer JEDEN Abschnitt des Zeitraums einen Punkt - leere
+    // Platzhalter, wo sie keinen Messwert hat. ECharts leitet die Breite eines Balkens aus dem
+    // kleinsten Abstand zwischen zwei Punkten ab: Mit einem einzigen Monat im Jahr war der Balken
+    // breiter als sein Monat, und die Achse schrumpfte auf die halbe Breite.
+    const raster = stufe ? this.balkenRaster(reihen, stufe) : undefined;
+    const series: Record<string, unknown>[] = raster
+      ? reihen.map(reihe => ({ ...reihe, data: this.aufRaster(reihe['data'] as number[][], raster) }))
+      : reihen;
     const energieAchse = {
       ...this.wertAchse(kwh, farben),
       splitLine: { lineStyle: { color: farben.gitter } }
@@ -776,6 +857,23 @@ export class MesswerteChartComponent extends WithMessage implements OnInit, OnDe
           if (params.length === 0) {
             return '';
           }
+          const einheitKwh = escapeHtml(kwh);
+          if (stufe) {
+            // Balken (FR-12): Der Kopf nennt Stunde, Tag oder Monat, darunter die Summen ALLER
+            // Balkenreihen dieses Abschnitts - nachgeschlagen in den Reihen, nicht aus `params`.
+            // ECharts uebergibt nur die Reihen, deren naechster Punkt dem Zeiger am naechsten
+            // liegt: Neben der Viertelstunden-Linie des Einspeisetarifs waere das fast nie ein
+            // Balken, der nur einen Punkt in der Mitte seines Abschnitts hat.
+            const beginn = abschnittBeginn(new Date(params[0].value[0]), stufe).getTime();
+            const summen = series.map(reihe => {
+              const punkt = (reihe['data'] as (number | null)[][]).find(p => p[3] === beginn);
+              const name = escapeHtml(reihe['name'] as string);
+              return punkt && punkt[1] !== null ? `${name}: ${formatSwissNumber(punkt[1], 3)} ${einheitKwh}` : `${name}: ${KEIN_WERT}`;
+            });
+            const preis = params.find(p => p.seriesId === EINSPEISETARIF_ID);
+            return [balkenBeschriftung(beginn, stufe), ...summen,
+              ...(preis ? [`${escapeHtml(preis.seriesName)}: ${formatPreis(preis.value[1])}`] : [])].join('<br>');
+          }
           const kopf = formatSwissDateTime(new Date(params[0].value[0]));
           // Der Einspeisetarif ist ein Preis: fuenf Stellen wie in der Preiszeitreihe und ohne
           // die Einheit kWh - sie steht bei ihm im Namen (CHF/kWh).
@@ -783,7 +881,6 @@ export class MesswerteChartComponent extends WithMessage implements OnInit, OnDe
           // ECharts fuegt das Ergebnis als HTML ein. Der Reihenname ist im Messpunkt-Diagramm und
           // im Vergleich der Name einer Einheit - ein Text aus der Datenbank, den ein Benutzer
           // eingibt. Unmaskiert liefe `<img src=x onerror=…>` als Skript (Stored XSS).
-          const einheit = escapeHtml(kwh);
           const zeilen = params.map(p => {
             const name = escapeHtml(p.seriesName);
             if (p.seriesId === EINSPEISETARIF_ID) {
@@ -791,7 +888,7 @@ export class MesswerteChartComponent extends WithMessage implements OnInit, OnDe
             }
             return p.value[2] === PUNKT_LUECKE
               ? `${name}: ${KEIN_WERT}`
-              : `${name}: ${formatSwissNumber(p.value[1], 3)} ${einheit}`;
+              : `${name}: ${formatSwissNumber(p.value[1], 3)} ${einheitKwh}`;
           });
           return [kopf, ...zeilen].join('<br>');
         }
@@ -802,7 +899,8 @@ export class MesswerteChartComponent extends WithMessage implements OnInit, OnDe
         type: 'time',
         axisLine: { lineStyle: { color: farben.achse } },
         // hideOverlap: Bei schmaler Anzeige liefen die Uhrzeiten sonst ineinander.
-        axisLabel: { color: farben.text, hideOverlap: true }
+        axisLabel: { color: farben.text, hideOverlap: true },
+        ...(stufe && raster ? this.balkenZeitachse(raster, stufe, farben) : {})
       },
       // Ohne Preis EINE Achse wie bisher; mit Preis kommt rechts eine zweite fuer CHF/kWh dazu -
       // Energie und Preis haben keine gemeinsame Skala.
@@ -810,6 +908,47 @@ export class MesswerteChartComponent extends WithMessage implements OnInit, OnDe
       dataZoom: [{ type: 'inside' }, { type: 'slider', bottom: 10 }],
       series: alleReihen
     };
+  }
+
+  /**
+   * Zeitachse der Balkenansicht (Specs/Grafiken.md, FR-12.2): Sie reicht über den **geladenen
+   * Zeitraum**, trägt unter jedem Abschnitt dessen Beschriftung (Stunde, Tag oder Monat) und an
+   * jeder Grenze einen Teilstrich.
+   *
+   * Das eigene Raster von ECharts passte nicht zu den Balken: Unter zwei Monatsbalken standen
+   * Tageszahlen, und die Achse endete am letzten Balken. Ist kein Zeitraum bekannt, reicht sie vom
+   * ersten bis zum letzten Balken.
+   */
+  private balkenZeitachse({ mitten, grenzen }: { mitten: number[]; grenzen: number[] }, stufe: BalkenStufe,
+                          farben: ChartFarben): Record<string, unknown> {
+    return {
+      min: grenzen[0],
+      max: grenzen[grenzen.length - 1],
+      axisLabel: {
+        color: farben.text, hideOverlap: true, customValues: mitten,
+        formatter: (zeit: number) => balkenAchsenText(zeit, stufe)
+      },
+      axisTick: { customValues: grenzen }
+    };
+  }
+
+  /** Die Abschnitte des geladenen Zeitraums; ohne bekannten Zeitraum die vom ersten bis zum letzten Balken. */
+  private balkenRaster(reihen: Record<string, unknown>[],
+                       stufe: BalkenStufe): { mitten: number[]; grenzen: number[] } | undefined {
+    const beginne = reihen.flatMap(reihe => (reihe['data'] as number[][]).map(punkt => punkt[3]));
+    const zeitraum = this.zeitraum
+      ?? (beginne.length > 0
+        ? { von: new Date(Math.min(...beginne)), bis: new Date(Math.max(...beginne)) } : undefined);
+    return zeitraum ? balkenAchse(stufe, zeitraum.von, zeitraum.bis) : undefined;
+  }
+
+  /**
+   * Die Balken einer Reihe über alle Abschnitte des Rasters: wo sie keinen hat, ein Platzhalter
+   * `[Mitte, null, 0, Beginn]` - er zeichnet nichts, und der Tooltip nennt dort {@link KEIN_WERT}.
+   */
+  private aufRaster(balken: number[][], raster: { mitten: number[]; grenzen: number[] }): (number | null)[][] {
+    const jeBeginn = new Map(balken.map(punkt => [punkt[3], punkt]));
+    return raster.mitten.map((mitte, index) => jeBeginn.get(raster.grenzen[index]) ?? [mitte, null, 0, raster.grenzen[index]]);
   }
 
   /** Was beide y-Achsen teilen: Titel, Farben und die Beschriftung im Schweizer Format. */
@@ -906,6 +1045,29 @@ export class MesswerteChartComponent extends WithMessage implements OnInit, OnDe
       ...(flaeche === undefined ? {} : { areaStyle: { opacity: flaeche } }),
       data: this.mitAbschluss(daten)
     };
+  }
+
+  /**
+   * Eine Balkenreihe (Specs/Grafiken.md, FR-12): ein Balken je Zeitabschnitt mit dessen Summe.
+   *
+   * Ohne `sampling` und ohne Abschlusspunkt: Es sind höchstens einige Dutzend Balken, und jeder
+   * steht für sich. Mit `deckkraft` ist der Balken blass (Total unter dem ZEV-Balken).
+   */
+  private balkenReihe(name: string, daten: number[][], farbe?: string, deckkraft?: number): Record<string, unknown> {
+    return {
+      name,
+      type: 'bar',
+      barMaxWidth: BALKEN_MAX_BREITE,
+      // Ohne Farbe (Token-Palette erschoepft, siehe reihenfarben) waehlt ECharts aus seiner Palette.
+      itemStyle: { ...(farbe ? { color: farbe } : {}), ...(deckkraft === undefined ? {} : { opacity: deckkraft }) },
+      data: daten
+    };
+  }
+
+  /** `total` oder `zev` je Zeitabschnitt summiert — mit `spiegeln` (Produzenten, FR-2) im umgekehrten Vorzeichen. */
+  private balkenWerte(data: MesswertData[], feld: 'total' | 'zev', stufe: BalkenStufe, spiegeln = false): number[][] {
+    return balkenSummen(data, stufe, d => d[feld] ?? 0)
+      .map(punkt => spiegeln ? [punkt[0], this.gespiegelt(punkt[1]), punkt[2], punkt[3]] : punkt);
   }
 
   /**

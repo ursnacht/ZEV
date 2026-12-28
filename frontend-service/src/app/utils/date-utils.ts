@@ -175,8 +175,27 @@ export function blaettereZeitraum(von: string, bis: string, richtung: 1 | -1): {
     return { von: toIsoDate(neuVon), bis: toIsoDate(neuBis) };
   }
 
-  const tage = Math.round((ende.getTime() - start.getTime()) / 86_400_000) + 1;
+  const tage = tageImZeitraum(start, ende);
   return { von: toIsoDate(plusTage(start, richtung * tage)), bis: toIsoDate(plusTage(ende, richtung * tage)) };
+}
+
+/**
+ * Anzahl Kalendertage von `von` bis `bis`, beide eingeschlossen (01.–07. → 7).
+ *
+ * Gerundet, weil ein Tag mit Zeitumstellung 23 oder 25 Stunden hat. Erwartet lokale Daten
+ * (z.B. aus {@link isoZuDatum}).
+ */
+export function tageImZeitraum(von: Date, bis: Date): number {
+  return Math.round((bis.getTime() - von.getTime()) / 86_400_000) + 1;
+}
+
+/**
+ * Ein Kalenderjahr als ISO-Zeitraum, z.B. `jahr(2026)` → 01.01.–31.12.2026.
+ *
+ * Neben {@link quartal} die Stelle für die Jahresgrenzen des Quartal-Selektors.
+ */
+export function jahr(nummer: number): { von: string; bis: string } {
+  return { von: toIsoDate(new Date(nummer, 0, 1)), bis: toIsoDate(new Date(nummer, 11, 31)) };
 }
 
 /**

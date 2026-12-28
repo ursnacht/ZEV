@@ -253,6 +253,20 @@ describe('StatistikComponent', () => {
       expect(component.dateFrom).toBe('2024-01-01');
       expect(component.dateTo).toBe('2024-03-31');
     });
+
+    it('should offer the previous and the current year and take over the whole year without loading', () => {
+      const jahr = new Date().getFullYear();
+      const knoepfe: HTMLButtonElement[] =
+        Array.from(fixture.nativeElement.querySelectorAll('.zev-quarter-selector__years button'));
+      expect(knoepfe.map(k => k.textContent!.trim())).toEqual([`${jahr - 1}`, `${jahr}`]);
+      statistikServiceSpy.getStatistik.mockClear();
+
+      knoepfe[1].click();
+
+      expect(component.dateFrom).toBe(`${jahr}-01-01`);
+      expect(component.dateTo).toBe(`${jahr}-12-31`);
+      expect(statistikServiceSpy.getStatistik).not.toHaveBeenCalled();
+    });
   });
 
   describe('onHeute', () => {

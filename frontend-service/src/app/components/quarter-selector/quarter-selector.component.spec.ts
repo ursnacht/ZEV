@@ -206,6 +206,65 @@ describe('QuarterSelectorComponent', () => {
 })
 class HostMitAktionComponent {}
 
+describe('QuarterSelectorComponent - Jahre', () => {
+  let fixture: ComponentFixture<QuarterSelectorComponent>;
+  const jahr = new Date().getFullYear();
+  const knoepfe = (): HTMLButtonElement[] =>
+    Array.from(fixture.nativeElement.querySelectorAll('.zev-quarter-selector__years button'));
+
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
+      imports: [QuarterSelectorComponent],
+      providers: [{ provide: TranslationService, useValue: { translate: (k: string) => k } }]
+    }).compileComponents();
+    fixture = TestBed.createComponent(QuarterSelectorComponent);
+  });
+
+  it('should not offer year buttons by default', () => {
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('.zev-quarter-selector__years')).toBeNull();
+    expect(fixture.nativeElement.querySelectorAll('.zev-quarter-button').length).toBe(5);
+  });
+
+  it('should offer the previous and the current year after the quarters', () => {
+    fixture.componentRef.setInput('mitJahren', true);
+    fixture.detectChanges();
+
+    expect(knoepfe().map(k => k.textContent!.trim())).toEqual([`${jahr - 1}`, `${jahr}`]);
+    // Nach dem letzten Quartalsknopf, vor dem Aktions-Slot
+    const kinder = Array.from(fixture.nativeElement.querySelector('.zev-quarter-selector').children) as HTMLElement[];
+    const gruppe = kinder.findIndex(k => k.classList.contains('zev-quarter-selector__years'));
+    expect(kinder[gruppe - 1].textContent).toContain(fixture.componentInstance.quarters[4].label);
+    expect(kinder[gruppe + 1].classList).toContain('zev-quarter-selector__actions');
+  });
+
+  it('should emit the whole year on click', () => {
+    fixture.componentRef.setInput('mitJahren', true);
+    fixture.detectChanges();
+    const gewaehlt: { von: string; bis: string }[] = [];
+    fixture.componentInstance.quarterSelected.subscribe(zeitraum => gewaehlt.push(zeitraum));
+
+    knoepfe()[0].click();
+    knoepfe()[1].click();
+
+    expect(gewaehlt).toEqual([
+      { von: `${jahr - 1}-01-01`, bis: `${jahr - 1}-12-31` },
+      { von: `${jahr}-01-01`, bis: `${jahr}-12-31` }
+    ]);
+  });
+
+  it('should mark the year button whose period is selected, and no quarter', () => {
+    fixture.componentRef.setInput('mitJahren', true);
+    fixture.componentRef.setInput('selectedVon', `${jahr}-01-01`);
+    fixture.componentRef.setInput('selectedBis', `${jahr}-12-31`);
+    fixture.detectChanges();
+
+    const aktiv = Array.from(fixture.nativeElement.querySelectorAll('.zev-quarter-button--active')) as HTMLElement[];
+    expect(aktiv.map(k => k.textContent!.trim())).toEqual([`${jahr}`]);
+  });
+});
+
 describe('QuarterSelectorComponent - Aktions-Slot', () => {
   it('should render projected content after the quarter buttons', async () => {
     await TestBed.configureTestingModule({
