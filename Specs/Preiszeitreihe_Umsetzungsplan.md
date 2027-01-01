@@ -757,3 +757,16 @@ Auf Hene fehlte den Entscheiden der Einspeisesteuerung für 00:00 bis 01:30 jede
 | Status | Phase | Beschreibung | Nachweis |
 |--------|-------|--------------|----------|
 | [x] | 1. Zweiter Lauf | Default-Cron `0 0 2,20 * * *` im Job und in `application.yml`; Kommentare und Specs (Preiszeitreihe, Einspeisesteuerung) nachgeführt | `grep:backend-service/src/main/java/ch/nacht/service/PreiszeitreiheDownloadJob.java:0 0 2,20 \* \* \*` `grep:backend-service/src/main/resources/application.yml:0 0 2,20 \* \* \*` `test:backend-service/src/test/java/ch/nacht/service/PreiszeitreiheDownloadJobTest.java:hole_DefaultCron_LaeuftUm20UhrUndUm2Uhr` |
+
+## Nachtrag 01.01.2027: Befunde des Akzeptanzkriterien-Checks
+
+`/7_akzeptanzkriterien-check Preiszeitreihe` setzte fünf Kriterien zurück: eines war im Code nur halb erfüllt, drei hatten keinen Test, eines war nicht nachprüfbar.
+
+| Status | Phase | Beschreibung | Nachweis |
+|--------|-------|--------------|----------|
+| [x] | 1. Unlesbarer Publikationszeitpunkt | `publication_timestamp` im DTO als `String`, nachsichtig gelesen (`publikation()`); vorher scheiterte daran das Einlesen der ganzen Antwort und kein Preis wurde gespeichert | `grep:backend-service/src/main/java/ch/nacht/dto/BkwTariffsResponseDTO.java:String publicationTimestamp` `test:backend-service/src/test/java/ch/nacht/service/PreiszeitreiheAbrufServiceTest.java:abrufen_UnlesbarerPublikationszeitpunkt_SpeichertTrotzdem` |
+| [x] | 2. Zeitraum der übersprungenen Intervalle | `beschreibeLuecke` nennt frühesten Beginn bis spätestes Ende der **übersprungenen** Intervalle statt der Spanne der gespeicherten | `test:backend-service/src/test/java/ch/nacht/service/PreiszeitreiheAbrufServiceTest.java:abrufen_UebersprungeneIntervalle_MeldungNenntAnzahlUndIhrenZeitraum` |
+| [x] | 3. Tests im Frontend | Zahlenformat von Tooltip und Achse; gescheitertes Nachladen der Bibliothek (Lader als Feld `bibliothekLader`) | `test:frontend-service/src/app/components/preiszeitreihe-chart/preiszeitreihe-chart.component.spec.ts:should format the tooltip with date, translated label and five decimals` `test:frontend-service/src/app/components/preiszeitreihe-chart/preiszeitreihe-chart.component.spec.ts:should report DIAGRAMM_NICHT_LADBAR once and keep the page usable` |
+| [x] | 4. Lint-Regel statt Bundle-Messung | `@typescript-eslint/no-restricted-imports` weist statische Importe von `echarts` ab (Typ-Importe erlaubt); das Kriterium zur Bundle-Grösse ist darauf umformuliert | `grep:frontend-service/eslint.config.mjs:no-restricted-imports` |
+
+* Die Grenze der Spanne ist in der Spec präzisiert (`bis` höchstens 366 Tage nach `von`); der Code ist unverändert.

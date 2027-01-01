@@ -105,13 +105,15 @@ public class PreiszeitreiheAbrufService {
         }
         pruefeEinheiten(preise);
 
-        LocalDateTime publikation = nachUtc(antwort.publicationTimestamp());
+        LocalDateTime publikation = publikation(antwort.publicationTimestamp());
         List<Preiszeitreihe> gueltige = new ArrayList<>();
+        List<BkwTariffsResponseDTO.BkwPrice> ausgelassen = new ArrayList<>();
         int uebersprungen = 0;
         for (BkwTariffsResponseDTO.BkwPrice preis : preise) {
             Preiszeitreihe wert = umwandeln(preis, publikation);
             if (wert == null) {
                 uebersprungen++;
+                ausgelassen.add(preis);
                 continue;
             }
             gueltige.add(wert);
@@ -134,7 +136,7 @@ public class PreiszeitreiheAbrufService {
         int aktualisiert = gueltige.size() - neu;
         log.info("Preiszeitreihe: {} Intervalle abgerufen, {} neu, {} aktualisiert, {} uebersprungen",
                 preise.size(), neu, aktualisiert, uebersprungen);
-        meldeErgebnis(uebersprungen, gueltige);
+        meldeErgebnis(uebersprungen, ausgelassen);
 
         return new PreiszeitreiheDownloadDTO(preise.size(), neu, aktualisiert, uebersprungen,
                 PreiszeitreiheZeit.nachOrtszeit(publikation));
@@ -222,7 +224,7 @@ public class PreiszeitreiheAbrufService {
      * <p>Je Mandant mit aktivem Flag, weil {@code /systemmeldungen} mandantenbezogen ist - eine
      * Meldung ohne {@code org_id} saehe niemand.
      */
-    private void meldeErgebnis(int uebersprungen, List<Preiszeitreihe> gueltige) {
+    private void meldeErgebnis(int uebersprungen, List<BkwTariffsResponseDTO.BkwPrice> ausgelassen) {
         List<Long> orgIds = featureFlagService.getOrgIdsMitAktivemFlag(FeatureFlag.PREISZEITREIHE);
         for (Long orgId : orgIds) {
             systemmeldungService.autoResolve(orgId,
@@ -234,19 +236,41 @@ public class PreiszeitreiheAbrufService {
                 systemmeldungService.erfasse(orgId, MeldungLevel.WARN,
                         SystemmeldungService.KATEGORIE_PREISZEITREIHE,
                         SystemmeldungService.KEY_PREISZEITREIHE_UEBERSPRUNGEN,
-                        beschreibeLuecke(uebersprungen, gueltige));
+                        beschreibeLuecke(uebersprungen, ausgelassen));
             }
         }
     }
 
-    private String beschreibeLuecke(int uebersprungen, List<Preiszeitreihe> gueltige) {
-        if (gueltige.isEmpty()) {
+    /**
+     * Text der Meldung: die Anzahl und der Zeitraum der <b>uebersprungenen</b> Intervalle - vom
+     * fruehesten Beginn bis zum spaetesten Ende, in Ortszeit (Specs/Preiszeitreihe.md, FR-7). Genau
+     * dort liegt die Luecke, die der Benutzer sucht; die Spanne der gespeicherten Werte sagte nur,
+     * wo sie nicht liegt.
+     *
+     * <p>Ohne Zeitraum, wenn keinem der uebersprungenen Intervalle Beginn und Ende zu entnehmen
+     * sind (z.B. ein leerer Eintrag).
+     */
+    private String beschreibeLuecke(int uebersprungen, List<BkwTariffsResponseDTO.BkwPrice> ausgelassen) {
+        LocalDateTime von = null;
+        LocalDateTime bis = null;
+        for (BkwTariffsResponseDTO.BkwPrice preis : ausgelassen) {
+            if (preis == null) {
+                continue;
+            }
+            LocalDateTime beginn = nachUtc(preis.startTimestamp());
+            LocalDateTime ende = nachUtc(preis.endTimestamp());
+            if (beginn != null && (von == null || beginn.isBefore(von))) {
+                von = beginn;
+            }
+            if (ende != null && (bis == null || ende.isAfter(bis))) {
+                bis = ende;
+            }
+        }
+        if (von == null || bis == null) {
             return uebersprungen + " Preisintervall(e) uebersprungen";
         }
         return uebersprungen + " Preisintervall(e) uebersprungen ("
-                + PreiszeitreiheZeit.nachOrtszeit(gueltige.get(0).getZeitVon()) + " - "
-                + PreiszeitreiheZeit.nachOrtszeit(gueltige.get(gueltige.size() - 1).getZeitBis())
-                + ")";
+                + PreiszeitreiheZeit.nachOrtszeit(von) + " - " + PreiszeitreiheZeit.nachOrtszeit(bis) + ")";
     }
 
     /**
@@ -273,6 +297,23 @@ public class PreiszeitreiheAbrufService {
     private String kurz(RuntimeException e) {
         String text = e.getMessage();
         return text == null || text.isBlank() ? e.getClass().getSimpleName() : text;
+    }
+
+    /**
+     * Der Publikationszeitpunkt der Quelle in UTC - {@code null}, wenn er fehlt <b>oder unlesbar</b>
+     * ist. Die Preise werden in beiden Faellen gespeichert (Specs/Preiszeitreihe.md, FR-2): Ein
+     * Abruf darf nicht an einer Angabe scheitern, die nur die Herkunft dokumentiert.
+     */
+    private LocalDateTime publikation(String text) {
+        if (text == null || text.isBlank()) {
+            return null;
+        }
+        try {
+            return LocalDateTime.ofInstant(java.time.OffsetDateTime.parse(text.trim()).toInstant(), ZoneOffset.UTC);
+        } catch (java.time.DateTimeException e) {
+            log.warn("Preiszeitreihe: Publikationszeitpunkt der Quelle nicht lesbar - Preise werden ohne ihn gespeichert");
+            return null;
+        }
     }
 
     /** {@code Instant} der Quelle als {@code LocalDateTime} in UTC - ohne Zonenverschiebung. */

@@ -19,6 +19,18 @@ export default tseslint.config(
     extends: [tseslint.configs.base],
     processor: angular.processInlineTemplates,
     rules: {
+      // Specs/Preiszeitreihe.md, NFR-1: ECharts gehört nicht ins Initial-Bundle. Ein statischer
+      // Import in einer eager geladenen Komponente zöge die Bibliothek in jede Seite; nachgeladen
+      // wird sie an EINER Stelle. Typ-Importe sind erlaubt, sie erzeugen keinen Code.
+      '@typescript-eslint/no-restricted-imports': [
+        'error',
+        {
+          paths: [{ name: 'echarts', allowTypeImports: true,
+            message: 'ECharts nicht statisch importieren: ladeECharts() aus utils/echarts-loader.ts verwenden (dynamischer Import, eigener Chunk).' }],
+          patterns: [{ group: ['echarts/*'], allowTypeImports: true,
+            message: 'ECharts nicht statisch importieren: ladeECharts() aus utils/echarts-loader.ts verwenden (dynamischer Import, eigener Chunk).' }],
+        },
+      ],
       'no-restricted-syntax': [
         'error',
         {

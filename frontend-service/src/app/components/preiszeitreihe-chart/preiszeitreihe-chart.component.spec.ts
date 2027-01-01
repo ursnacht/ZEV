@@ -470,6 +470,65 @@ describe('PreiszeitreiheChartComponent', () => {
     });
   });
 
+  // Specs/Preiszeitreihe.md, FR-3: Zahlen im Schweizer Format, Zeit als dd.MM.yyyy HH:mm
+  describe('Zahlenformat im Diagramm', () => {
+    it('should format the tooltip with date, translated label and five decimals', () => {
+      const formatter = (privat().optionen()['tooltip'] as {
+        formatter: (p: { value: [number, number] }[]) => string;
+      }).formatter;
+
+      const text = formatter([{ value: [new Date(2026, 0, 15, 11, 0).getTime(), 0.1234567] }]);
+
+      expect(text).toBe('15.01.2026 11:00<br>PREIS_CHF_KWH: 0.12346');
+    });
+
+    it('should format a negative price and a price of zero like any other', () => {
+      const formatter = (privat().optionen()['tooltip'] as {
+        formatter: (p: { value: [number, number] }[]) => string;
+      }).formatter;
+      const zeit = new Date(2026, 0, 15, 11, 0).getTime();
+
+      expect(formatter([{ value: [zeit, -0.01] }])).toContain(': -0.01000');
+      expect(formatter([{ value: [zeit, 0] }])).toContain(': 0.00000');
+    });
+
+    it('should label the price axis in Swiss notation with three decimals', () => {
+      const achse = privat().optionen()['yAxis'] as { name: string; axisLabel: { formatter: (w: number) => string } };
+
+      expect(achse.axisLabel.formatter(0.15)).toBe('0.150');
+      expect(achse.axisLabel.formatter(1234.5)).toBe("1'234.500");
+      expect(achse.name).toBe('PREIS_CHF_KWH');
+    });
+  });
+
+  // Specs/Preiszeitreihe.md, FR-3: Die Bibliothek wird nachgeladen - und das kann scheitern.
+  describe('Nachladen der Bibliothek scheitert', () => {
+    it('should report DIAGRAMM_NICHT_LADBAR once and keep the page usable', async () => {
+      // Hier laeuft das echte Zeichnen - bis zum Lader, der nichts liefert.
+      zeichneSpy.mockRestore();
+      const lader = vi.fn<() => Promise<null>>().mockResolvedValue(null);
+      (component as unknown as { bibliothekLader: () => Promise<null> }).bibliothekLader = lader;
+
+      await privat().zeichne();
+      fixture.detectChanges();
+
+      expect(component.message).toBe('DIAGRAMM_NICHT_LADBAR');
+      expect(component.messageType).toBe('error');
+      expect(component.bibliothekFehlt).toBe(true);
+
+      // Ein zweiter Anlauf (z.B. Umschalten auf Balken) versucht es nicht erneut.
+      component.setzeDarstellung('BALKEN');
+      await privat().zeichne();
+      expect(lader).toHaveBeenCalledTimes(1);
+
+      // Die Maske bleibt bedienbar: Blaettern laedt weiterhin Werte.
+      preiszeitreiheServiceSpy.getPunkte.mockClear();
+      component.blaettere(-1);
+      expect(preiszeitreiheServiceSpy.getPunkte).toHaveBeenCalledTimes(1);
+      expect(fixture.nativeElement.querySelector('#preisBalken')).not.toBeNull();
+    });
+  });
+
   describe('messages', () => {
     it('should auto-dismiss the success message after 5s', fakeAsync(() => {
       component.onHerunterladen();

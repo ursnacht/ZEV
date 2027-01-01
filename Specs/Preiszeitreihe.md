@@ -122,7 +122,7 @@ Neue Tabelle `zev.preiszeitreihe` (Flyway `V129__Create_Preiszeitreihe.sql`):
 * Beide Endpunkte prüfen das Feature-Flag (FR-6) und antworten bei deaktiviertem Flag mit `403`.
 * `GET` ohne Treffer liefert `200` und eine leere Liste (kein `404`).
 * Ungültige oder vertauschte Datumsangaben → `400` mit lesbarer Meldung (`von` nach `bis`).
-* Die Spanne ist auf **maximal 366 Tage** begrenzt; darüber `400`. Ohne Grenze zieht ein getippter Bereich die ganze Historie in eine Antwort.
+* Die Spanne ist begrenzt: `bis` liegt **höchstens 366 Tage nach `von`** (ein ganzes Schaltjahr passt); darüber `400`. Ohne Grenze zieht ein getippter Bereich die ganze Historie in eine Antwort.
 * **Umrechnung der Spanne (Datum → UTC):** `von` und `bis` sind **Datumsangaben in Europe/Zurich**, beide inklusive. Der Server bildet sie auf `von 00:00` bis `bis 24:00` Ortszeit ab und rechnet **beide Grenzen nach UTC** um, bevor er die Tabelle abfragt. Rückwärts gilt dasselbe: `zeit` im DTO ist die **nach Europe/Zurich umgerechnete** Ortszeit des gespeicherten UTC-Werts. An den Umstellungstagen ergibt das korrekt **92** bzw. **100** Werte pro Tag.
 * **Statuscodes des Downloads** (eindeutig, damit Maske und E2E darauf prüfen können):
   * `200` — Abruf gelungen (auch mit übersprungenen Einzelwerten, deren Zahl in der Antwort steht).
@@ -162,7 +162,7 @@ Neue Tabelle `zev.preiszeitreihe` (Flyway `V129__Create_Preiszeitreihe.sql`):
 | Quelle nicht erreichbar, Zeitüberschreitung, HTTP ≥ 400 | `WARN` | `PREISZEITREIHE_ABRUF_FEHLER` | Kurzgrund samt HTTP-Status |
 | Antwort unlesbar / `prices` fehlt | `WARN` | `PREISZEITREIHE_ABRUF_FEHLER` | „unerwartetes Format" |
 | Fremde Einheit (`unit != CHF_kWh`) | `WARN` | `PREISZEITREIHE_ABRUF_FEHLER` | gelieferte Einheit |
-| Einzelne Einträge übersprungen (leeres `feed_in`, fehlende Felder, `end` ≤ `start`) | `WARN` | `PREISZEITREIHE_WERTE_UEBERSPRUNGEN` | Anzahl und Zeitraum der übersprungenen Intervalle |
+| Einzelne Einträge übersprungen (leeres `feed_in`, fehlende Felder, `end` ≤ `start`) | `WARN` | `PREISZEITREIHE_WERTE_UEBERSPRUNGEN` | Anzahl und Zeitraum der übersprungenen Intervalle: frühester Beginn bis spätestes Ende, in Ortszeit; ohne Zeitraum, wenn ihnen keiner zu entnehmen ist |
 
 * **Kategorie:** `SYSTEMMELDUNG_KATEGORIE_PREISZEITREIHE` (neue Konstante in `SystemmeldungService`), damit der Filter auf `/systemmeldungen` sie trennt.
 * **Je Organisation mit aktivem Flag:** `SystemmeldungService.erfasse(orgId, …)` ist mandantenbezogen, und `/systemmeldungen` zeigt nur den eigenen Mandanten — eine Meldung ohne `org_id` sähe niemand. Der Job schreibt sie deshalb für jede Organisation, die das Flag aktiv hat (dieselbe Menge, die den Job überhaupt auslöst, FR-6).
@@ -176,60 +176,60 @@ Neue Tabelle `zev.preiszeitreihe` (Flyway `V129__Create_Preiszeitreihe.sql`):
 ## 3. Akzeptanzkriterien - Wann ist die Anforderung erfüllt? (testbar)
 
 **Abruf und Speicherung**
-* [x] Ein manueller Abruf über **Herunterladen** speichert die 96 Viertelstundenwerte des gelieferten Fensters und meldet Anzahl neu/aktualisiert samt Publikationszeitpunkt.
-* [x] Ein **zweiter** Abruf derselben Daten erzeugt **keine** zusätzlichen Zeilen (Upsert über `zeit_von`); ein geänderter Preis derselben Viertelstunde **überschreibt** den alten Wert.
-* [x] Die gespeicherten Zeitstempel sind **UTC**, verbatim aus der Quelle (`start_timestamp` → `zeit_von`).
-* [x] Der Preis wird mit 5 Nachkommastellen gespeichert (`0.138` → `0.13800`).
-* [x] Ein **negativer** Preis (z.B. `-0.025`) wird gespeichert und im Diagramm angezeigt — nicht übersprungen und nicht abgewiesen.
-* [x] Ein Preis von `0` wird gespeichert (und ist von „kein Preis geliefert" unterschieden: dieser Eintrag wird übersprungen).
-* [x] `publikation` trägt den `publication_timestamp` der Antwort.
-* [x] Fehlt `publication_timestamp` oder ist er unlesbar, werden die Preise **trotzdem** gespeichert und `publikation` bleibt leer.
-* [x] Liefert die Quelle mehr als 10'000 Einträge, wird **nichts** gespeichert; der Abruf antwortet mit `502` und erzeugt eine Systemmeldung.
-* [x] Liefert die Quelle eine andere `unit` als `CHF_kWh`, wird **kein** Wert gespeichert und der Abruf als Fehler gemeldet.
-* [x] Ein Eintrag mit leerem `feed_in` wird übersprungen, nicht als `0` gespeichert; die Antwort nennt die Zahl der übersprungenen Einträge.
-* [ ] Der geplante Job läuft täglich um 20:00 und um 02:00 (Default-Cron `0 0 2,20 * * *`, derselbe Wert in `application.yml`) und ist dort umstellbar. (Test: PreiszeitreiheDownloadJobTest#hole_DefaultCron_LaeuftUm20UhrUndUm2Uhr; Test: PreiszeitreiheDownloadJobTest#hole_CronInApplicationYml_EntsprichtDemDefault)
-* [x] Hat **keine** Organisation das Flag aktiv, führt der Job **keinen** HTTP-Aufruf aus.
-* [x] Ein fehlgeschlagener Abruf erzeugt je Organisation mit aktivem Flag eine `WARN`-Systemmeldung mit Kategorie `SYSTEMMELDUNG_KATEGORIE_PREISZEITREIHE` und Key `PREISZEITREIHE_ABRUF_FEHLER`.
-* [x] Ein **zweiter** Fehlschlag erzeugt **keinen** zweiten Eintrag, sondern erhöht `zaehler` und `zuletzt_aufgetreten` des offenen Eintrags.
-* [x] Ein erfolgreicher Abruf setzt die offene Fehlermeldung automatisch auf erledigt (`autoResolve`).
-* [x] Werden einzelne Einträge übersprungen, entsteht eine `WARN`-Systemmeldung `PREISZEITREIHE_WERTE_UEBERSPRUNGEN` mit Anzahl und Zeitraum; die übrigen Werte sind gespeichert.
-* [x] Ein Abruf ohne übersprungene Einträge setzt eine offene `PREISZEITREIHE_WERTE_UEBERSPRUNGEN`-Meldung auf erledigt.
-* [x] Auch der **manuelle** Abruf erzeugt bei einem Fehler die Systemmeldung (nicht nur die Meldung in der Maske).
+* [x] Ein manueller Abruf über **Herunterladen** speichert die 96 Viertelstundenwerte des gelieferten Fensters und meldet Anzahl neu/aktualisiert samt Publikationszeitpunkt. (Test: PreiszeitreiheAbrufServiceTest#abrufen_ZweiIntervalle_SchreibtBeideUndZaehltSieAlsNeu; Test: preiszeitreihe-chart.component.spec.ts › PreiszeitreiheChartComponent › onHerunterladen › should report counts and the source timestamp; E2E: preiszeitreihe.spec.ts › should download the prices and report the counts)
+* [x] Ein **zweiter** Abruf derselben Daten erzeugt **keine** zusätzlichen Zeilen (Upsert über `zeit_von`); ein geänderter Preis derselben Viertelstunde **überschreibt** den alten Wert. (Test: PreiszeitreiheRepositoryIT#upsert_ZweimalDerselbeBeginn_LegtNurEineZeileAn; Test: PreiszeitreiheRepositoryIT#upsert_Preiskorrektur_UeberschreibtPreisUndPublikation)
+* [x] Die gespeicherten Zeitstempel sind **UTC**, verbatim aus der Quelle (`start_timestamp` → `zeit_von`). (Test: PreiszeitreiheAbrufServiceTest#abrufen_SchreibtZeitstempelUndPreisVerbatimInUtc)
+* [x] Der Preis wird mit 5 Nachkommastellen gespeichert (`0.138` → `0.13800`). (Nachweis: V129__Create_Preiszeitreihe.sql:13; Nachweis: Preiszeitreihe.java:64)
+* [x] Ein **negativer** Preis (z.B. `-0.025`) wird gespeichert und im Diagramm angezeigt — nicht übersprungen und nicht abgewiesen. (Test: PreiszeitreiheAbrufServiceTest#abrufen_NegativerUndNullPreis_WerdenUebernommen; Test: PreiszeitreiheRepositoryIT#upsert_NegativerPreis_WirdGespeichert; Test: chart-preis.spec.ts › Chart Preis Utils › preisPunkte › should convert every point to [timestamp, price] in input order)
+* [x] Ein Preis von `0` wird gespeichert (und ist von „kein Preis geliefert" unterschieden: dieser Eintrag wird übersprungen). (Test: PreiszeitreiheAbrufServiceTest#abrufen_NegativerUndNullPreis_WerdenUebernommen; Test: PreiszeitreiheAbrufServiceTest#abrufen_LeeresFeedIn_UeberspringtOhneNullPreis; Test: PreiszeitreiheRepositoryIT#speichern_PreisNull_IstErlaubt)
+* [x] `publikation` trägt den `publication_timestamp` der Antwort. (Test: PreiszeitreiheAbrufServiceTest#abrufen_SchreibtZeitstempelUndPreisVerbatimInUtc; Test: PreiszeitreiheRepositoryIT#upsert_NeuerWert_LegtAn)
+* [x] Fehlt `publication_timestamp` oder ist er unlesbar, werden die Preise **trotzdem** gespeichert und `publikation` bleibt leer. (Test: PreiszeitreiheAbrufServiceTest#abrufen_OhnePublikationszeitpunkt_SpeichertTrotzdem; Test: PreiszeitreiheAbrufServiceTest#abrufen_UnlesbarerPublikationszeitpunkt_SpeichertTrotzdem; Test: PreiszeitreiheRepositoryIT#upsert_OhnePublikation_SpeichertNull)
+* [x] Liefert die Quelle mehr als 10'000 Einträge, wird **nichts** gespeichert; der Abruf antwortet mit `502` und erzeugt eine Systemmeldung. (Test: PreiszeitreiheAbrufServiceTest#abrufen_ZuVieleIntervalle_WeistAbOhneZuSchreiben; Test: PreiszeitreiheControllerTest#download_QuelleVersagt_ReturnsBadGatewayMitKlartext)
+* [x] Liefert die Quelle eine andere `unit` als `CHF_kWh`, wird **kein** Wert gespeichert und der Abruf als Fehler gemeldet. (Test: PreiszeitreiheAbrufServiceTest#abrufen_FremdeEinheit_WeistGesamtenAbrufAb)
+* [x] Ein Eintrag mit leerem `feed_in` wird übersprungen, nicht als `0` gespeichert; die Antwort nennt die Zahl der übersprungenen Einträge. (Test: PreiszeitreiheAbrufServiceTest#abrufen_LeeresFeedIn_UeberspringtOhneNullPreis)
+* [x] Der geplante Job läuft täglich um 20:00 und um 02:00 (Default-Cron `0 0 2,20 * * *`, derselbe Wert in `application.yml`) und ist dort umstellbar. (Test: PreiszeitreiheDownloadJobTest#hole_DefaultCron_LaeuftUm20UhrUndUm2Uhr; Test: PreiszeitreiheDownloadJobTest#hole_CronInApplicationYml_EntsprichtDemDefault)
+* [x] Hat **keine** Organisation das Flag aktiv, führt der Job **keinen** HTTP-Aufruf aus. (Test: PreiszeitreiheDownloadJobTest#hole_KeinMandantMitFlag_RuftDieQuelleNichtAuf)
+* [x] Ein fehlgeschlagener Abruf erzeugt je Organisation mit aktivem Flag eine `WARN`-Systemmeldung mit Kategorie `SYSTEMMELDUNG_KATEGORIE_PREISZEITREIHE` und Key `PREISZEITREIHE_ABRUF_FEHLER`. (Test: PreiszeitreiheAbrufServiceTest#abrufen_FremdeEinheit_WeistGesamtenAbrufAb; Test: PreiszeitreiheAbrufServiceTest#abrufen_QuelleAntwortetMitFehlerstatus_WeistAb)
+* [x] Ein **zweiter** Fehlschlag erzeugt **keinen** zweiten Eintrag, sondern erhöht `zaehler` und `zuletzt_aufgetreten` des offenen Eintrags. (Test: SystemmeldungServiceTest#erfasse_OffenerEintragVorhanden_ErhoehtZaehlerStattNeuemEintrag)
+* [x] Ein erfolgreicher Abruf setzt die offene Fehlermeldung automatisch auf erledigt (`autoResolve`). (Test: PreiszeitreiheAbrufServiceTest#abrufen_SauberDurchgelaufen_ErledigtOffeneMeldungen)
+* [x] Werden einzelne Einträge übersprungen, entsteht eine `WARN`-Systemmeldung `PREISZEITREIHE_WERTE_UEBERSPRUNGEN` mit Anzahl und Zeitraum der **übersprungenen** Intervalle (frühester Beginn bis spätestes Ende, Ortszeit); die übrigen Werte sind gespeichert. (Test: PreiszeitreiheAbrufServiceTest#abrufen_UebersprungeneIntervalle_MeldungNenntAnzahlUndIhrenZeitraum; Test: PreiszeitreiheAbrufServiceTest#abrufen_AlleIntervalleUebersprungen_MeldungNenntTrotzdemDenZeitraum; Test: PreiszeitreiheAbrufServiceTest#abrufen_UebersprungeneIntervalle_ErzeugenWarnungJeMandant; Test: PreiszeitreiheAbrufServiceTest#abrufen_LeeresFeedIn_UeberspringtOhneNullPreis)
+* [x] Ein Abruf ohne übersprungene Einträge setzt eine offene `PREISZEITREIHE_WERTE_UEBERSPRUNGEN`-Meldung auf erledigt. (Test: PreiszeitreiheAbrufServiceTest#abrufen_SauberDurchgelaufen_ErledigtOffeneMeldungen)
+* [x] Auch der **manuelle** Abruf erzeugt bei einem Fehler die Systemmeldung (nicht nur die Meldung in der Maske). (Test: PreiszeitreiheServiceTest#download_FlagAktiv_DelegiertAnAbrufService; Test: PreiszeitreiheAbrufServiceTest#abrufen_QuelleAntwortetMitFehlerstatus_WeistAb)
 
 **Darstellung**
-* [x] Der Bereich **Einspeisepreise** erscheint auf `/tarife` unterhalb der Tarifliste.
-* [x] Beim Öffnen zeigt das Diagramm den **heutigen Tag**.
-* [x] **Tag / Woche / Monat** setzen die Spanne; die aktive Auswahl ist visuell markiert.
-* [x] Bereichsauswahl, Pfeile, Datumsfelder, Darstellungsumschaltung und **Herunterladen** stehen in **einer** Zeile und haben dieselbe Höhe (38 px).
+* [x] Der Bereich **Einspeisepreise** erscheint auf `/tarife` unterhalb der Tarifliste. (E2E: preiszeitreihe.spec.ts › should show the section below the tariff list)
+* [x] Beim Öffnen zeigt das Diagramm den **heutigen Tag**. (Test: preiszeitreihe-chart.component.spec.ts › PreiszeitreiheChartComponent › initialization › should start with the day view on today; E2E: preiszeitreihe.spec.ts › should start on today with the day view and the line view active)
+* [x] **Tag / Woche / Monat** setzen die Spanne; die aktive Auswahl ist visuell markiert. (Test: preiszeitreihe-chart.component.spec.ts › PreiszeitreiheChartComponent › setzeSpanne › should set a full week from monday to sunday; Test: preiszeitreihe-chart.component.spec.ts › PreiszeitreiheChartComponent › setzeSpanne › should set the current month from the first to the last day; E2E: preiszeitreihe.spec.ts › should load a whole month and mark the selection)
+* [x] Bereichsauswahl, Pfeile, Datumsfelder, Darstellungsumschaltung und **Herunterladen** stehen in **einer** Zeile und haben dieselbe Höhe (38 px). (E2E: preiszeitreihe.spec.ts › should offer all controls in one row at the same height)
 * [x] Die Checkbox **Balken** steht zwischen **Datum bis** und **Herunterladen**; Schaltflächen „Linie" / „Balken" gibt es nicht. (Test: preiszeitreihe-chart.component.spec.ts › PreiszeitreiheChartComponent › Checkbox Balken › should offer a checkbox instead of the two view buttons, unchecked for the line view; E2E: preiszeitreihe.spec.ts › should place the view toggle between "Datum bis" and "Herunterladen")
 * [x] Beim Öffnen ist die Checkbox **Balken** nicht gesetzt (Linie); gesetzt zeigt das Diagramm Balken je Viertelstunde, wieder entfernt die Stufenlinie — ohne neuen Abruf. (Test: preiszeitreihe-chart.component.spec.ts › PreiszeitreiheChartComponent › Checkbox Balken › should switch to bars and back to the line without reloading; E2E: preiszeitreihe.spec.ts › should start on today with the day view and the line view active)
-* [x] Die Linie ist eine **reine** Linie ohne Flächenfüllung.
-* [x] Beide Darstellungen zeichnen tatsächlich etwas — keine der beiden bleibt leer.
-* [x] Das Umschalten der Darstellung löst **keinen** HTTP-Aufruf aus.
-* [x] **Datum von / Datum bis** setzen eine freie Spanne und heben die TAG/WOCHE/MONAT-Markierung auf.
-* [x] **‹ / ›** verschieben die Spanne um genau ihre Länge; die Werte werden neu geladen.
-* [x] Mausrad/Touch zoomt innerhalb der geladenen Spanne, der Slider verschiebt den Ausschnitt — **ohne** neuen HTTP-Aufruf.
-* [x] Die Linie ist eine **Stufenlinie** (ein Preis gilt für die ganze Viertelstunde).
-* [x] Tooltip und Achsenbeschriftung zeigen Zahlen im Schweizer Format (Punkt als Dezimal-, Hochkomma als Tausendertrennzeichen), `–` bei Fehlwerten.
-* [x] Ohne Werte in der Spanne erscheint der Hinweis `KEINE_PREISE_VORHANDEN` statt eines leeren Diagramms.
-* [x] Das Diagramm ist im Dark Mode lesbar (Farben aus Design-Tokens).
-* [x] Alle Texte des Bereichs kommen aus dem `TranslationService` (kein hartkodierter Text), DE und EN vorhanden.
-* [x] ECharts liegt **nicht** im Initial-Bundle: Nach dem Produktionsbau wächst `main-*.js` um weniger als 20 kB, die Bibliothek steht in einem eigenen Chunk.
-* [x] Scheitert das Nachladen der Bibliothek, erscheint eine Fehlermeldung und die Seite bleibt bedienbar.
+* [x] Die Linie ist eine **reine** Linie ohne Flächenfüllung. (Test: preiszeitreihe-chart.component.spec.ts › PreiszeitreiheChartComponent › serie › should build a step line without an area fill)
+* [x] Beide Darstellungen zeichnen tatsächlich etwas — keine der beiden bleibt leer. (Test: echarts-loader.spec.ts › ladeECharts › should register the modules of both charts; E2E: preiszeitreihe.spec.ts › should draw both the line and the bar view)
+* [x] Das Umschalten der Darstellung löst **keinen** HTTP-Aufruf aus. (Test: preiszeitreihe-chart.component.spec.ts › PreiszeitreiheChartComponent › setzeDarstellung › should switch to bars without reloading; E2E: preiszeitreihe.spec.ts › should switch the view without asking the server)
+* [x] **Datum von / Datum bis** setzen eine freie Spanne und heben die TAG/WOCHE/MONAT-Markierung auf. (Test: preiszeitreihe-chart.component.spec.ts › PreiszeitreiheChartComponent › onDatumChange › should switch the span to FREI and reload; E2E: preiszeitreihe.spec.ts › should drop the span selection when a date is entered)
+* [x] **‹ / ›** verschieben die Spanne um genau ihre Länge; die Werte werden neu geladen. (Test: preiszeitreihe-chart.component.spec.ts › PreiszeitreiheChartComponent › blaettere › should move a free period by its own length; Test: preiszeitreihe-chart.component.spec.ts › PreiszeitreiheChartComponent › blaettere › should reload after paging; E2E: preiszeitreihe.spec.ts › should page one day back and reload for that day)
+* [x] Mausrad/Touch zoomt innerhalb der geladenen Spanne, der Slider verschiebt den Ausschnitt — **ohne** neuen HTTP-Aufruf. (Test: preiszeitreihe-chart.component.spec.ts › PreiszeitreiheChartComponent › optionen › should offer zoom inside and as a slider)
+* [x] Die Linie ist eine **Stufenlinie** (ein Preis gilt für die ganze Viertelstunde). (Test: preiszeitreihe-chart.component.spec.ts › PreiszeitreiheChartComponent › serie › should build a step line without an area fill)
+* [x] Tooltip und Achsenbeschriftung zeigen Zahlen im Schweizer Format (Punkt als Dezimal-, Hochkomma als Tausendertrennzeichen): der Tooltip Datum und Uhrzeit als `dd.MM.yyyy HH:mm` und den Preis mit fünf Nachkommastellen, die Achse drei. (Test: preiszeitreihe-chart.component.spec.ts › PreiszeitreiheChartComponent › Zahlenformat im Diagramm › should format the tooltip with date, translated label and five decimals; Test: preiszeitreihe-chart.component.spec.ts › PreiszeitreiheChartComponent › Zahlenformat im Diagramm › should format a negative price and a price of zero like any other; Test: preiszeitreihe-chart.component.spec.ts › PreiszeitreiheChartComponent › Zahlenformat im Diagramm › should label the price axis in Swiss notation with three decimals)
+* [x] Ohne Werte in der Spanne erscheint der Hinweis `KEINE_PREISE_VORHANDEN` statt eines leeren Diagramms. (Test: preiszeitreihe-chart.component.spec.ts › PreiszeitreiheChartComponent › lade › should keep an empty result as an empty list; E2E: preiszeitreihe.spec.ts › should show a hint instead of an empty chart)
+* [x] Das Diagramm ist im Dark Mode lesbar (Farben aus Design-Tokens). (Test: chart-farben.spec.ts › chartFarben › should prefer the token over the fallback; Test: chart-farben.spec.ts › chartFarben › should read the tokens on every call)
+* [x] Alle Texte des Bereichs kommen aus dem `TranslationService` (kein hartkodierter Text), DE und EN vorhanden. (Nachweis: V130__Add_Preiszeitreihe_Translations.sql:15; Nachweis: V131__Add_Preiszeitreihe_Darstellung_Translations.sql:8; Nachweis: V34__Add_Missing_Translations.sql:24)
+* [x] ECharts liegt **nicht** im Initial-Bundle: Kein Code ausser dem gemeinsamen Lader importiert `echarts` statisch; nachgeladen wird über `ladeECharts()` (dynamischer Import, eigener Chunk). Eine Lint-Regel weist einen statischen Import ab. (Nachweis: frontend-service/eslint.config.mjs, Regel `@typescript-eslint/no-restricted-imports`, läuft mit `npm run lint` im Stop-Hook)
+* [x] Scheitert das Nachladen der Bibliothek, erscheint eine Fehlermeldung und die Seite bleibt bedienbar; ein weiterer Versuch unterbleibt. (Test: preiszeitreihe-chart.component.spec.ts › PreiszeitreiheChartComponent › Nachladen der Bibliothek scheitert › should report DIAGRAMM_NICHT_LADBAR once and keep the page usable)
 
 **Sicherheit und Flag**
-* [x] Ohne Permission `tarife:manage` liefern `GET /api/preiszeitreihe` und `POST /api/preiszeitreihe/download` **403**.
-* [x] Bei deaktiviertem Flag `PREISZEITREIHE` liefern beide Endpunkte **403**, auch mit `tarife:manage`.
-* [x] Bei deaktiviertem Flag ist der Bereich auf `/tarife` **nicht** sichtbar.
-* [x] Das Flag ist unter `/einstellungen` je Mandant schaltbar (nur `zev_admin`, Permission `featureflags:manage`).
+* [x] Ohne Permission `tarife:manage` liefern `GET /api/preiszeitreihe` und `POST /api/preiszeitreihe/download` **403**. (Test: ControllerAuthorizationTest#getPreiszeitreihe_withoutPermission_forbidden; Test: ControllerAuthorizationTest#downloadPreiszeitreihe_withoutPermission_forbidden)
+* [x] Bei deaktiviertem Flag `PREISZEITREIHE` liefern beide Endpunkte **403**, auch mit `tarife:manage`. (Test: PreiszeitreiheServiceTest#getPunkte_FlagAus_ThrowsFeatureDisabledException; Test: PreiszeitreiheServiceTest#download_FlagAus_ThrowsFeatureDisabledExceptionOhneAbruf; Test: PreiszeitreiheControllerTest#getPunkte_FlagAus_ReturnsForbidden; Test: PreiszeitreiheControllerTest#download_FlagAus_ReturnsForbidden)
+* [x] Bei deaktiviertem Flag ist der Bereich auf `/tarife` **nicht** sichtbar. (E2E: preiszeitreihe.spec.ts › should hide the section when the flag is off)
+* [x] Das Flag ist unter `/einstellungen` je Mandant schaltbar (nur `zev_admin`, Permission `featureflags:manage`). (Test: ControllerAuthorizationTest#setFlag_withFeatureflagsManage_reachesController; Test: ControllerAuthorizationTest#setFlag_withOrgAdminPermissionOnly_forbidden; Test: FeatureFlagServiceTest#setOverride_ValidKey_SavesOverride)
 
 **Fehlerfälle**
-* [x] Ist die Quelle nicht erreichbar, bleibt die Maske bedienbar und zeigt eine lesbare Fehlermeldung (kein `[object Object]`, keine leere Meldung).
-* [x] `GET` mit `von` nach `bis` liefert **400** mit lesbarer Meldung.
-* [x] `GET` mit einer Spanne über 366 Tagen liefert **400**.
-* [x] `GET` auf eine Spanne ohne Daten liefert **200** und eine leere Liste.
-* [x] `GET` liefert die Zeitpunkte in Ortszeit (Europe/Zurich), korrekt aus UTC umgerechnet; ein Tag mit Zeitumstellung liefert **92** bzw. **100** Werte.
-* [x] Ein Fehler der **Quelle** ergibt `502`, eine fehlende/ungültige Konfiguration `400` — beide mit Klartext-Rumpf.
+* [x] Ist die Quelle nicht erreichbar, bleibt die Maske bedienbar und zeigt eine lesbare Fehlermeldung (kein `[object Object]`, keine leere Meldung). (Test: preiszeitreihe-chart.component.spec.ts › PreiszeitreiheChartComponent › onHerunterladen › should show the server text on a failed download; Test: preiszeitreihe-chart.component.spec.ts › PreiszeitreiheChartComponent › onHerunterladen › should fall back to a translation key without a server text; E2E: preiszeitreihe.spec.ts › should download the prices and report the counts)
+* [x] `GET` mit `von` nach `bis` liefert **400** mit lesbarer Meldung. (Test: PreiszeitreiheServiceTest#getPunkte_VonNachBis_ThrowsIllegalArgumentException; Test: PreiszeitreiheControllerTest#getPunkte_UngueltigeSpanne_ReturnsBadRequestMitKlartext)
+* [x] `GET` mit einer Spanne über 366 Tagen liefert **400**. (Test: PreiszeitreiheServiceTest#getPunkte_SpanneUeber366Tage_ThrowsIllegalArgumentException; Test: PreiszeitreiheControllerTest#getPunkte_UngueltigeSpanne_ReturnsBadRequestMitKlartext)
+* [x] `GET` auf eine Spanne ohne Daten liefert **200** und eine leere Liste. (Test: PreiszeitreiheControllerTest#getPunkte_KeineWerte_ReturnsLeereListeUndNicht404)
+* [x] `GET` liefert die Zeitpunkte in Ortszeit (Europe/Zurich), korrekt aus UTC umgerechnet; ein Tag mit Zeitumstellung liefert **92** bzw. **100** Werte. (Test: PreiszeitreiheServiceTest#getPunkte_MitWerten_LiefertPunkteInOrtszeit; Test: PreiszeitreiheZeitTest#spanne_UmstellungAufSommerzeit_Umfasst23Stunden; Test: PreiszeitreiheZeitTest#spanne_UmstellungAufWinterzeit_Umfasst25Stunden)
+* [x] Ein Fehler der **Quelle** ergibt `502`, eine fehlende/ungültige Konfiguration `400` — beide mit Klartext-Rumpf. (Test: PreiszeitreiheControllerTest#download_QuelleVersagt_ReturnsBadGatewayMitKlartext; Test: PreiszeitreiheControllerTest#download_UrlNichtKonfiguriert_ReturnsBadRequestMitKlartext)
 
 ## 4. Nicht-funktionale Anforderungen (NFR)
 

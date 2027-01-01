@@ -212,6 +212,56 @@ public class PreiszeitreiheAbrufServiceTest {
         verify(preiszeitreiheRepository).upsert(any(), any(), any(), eq(null));
     }
 
+    /**
+     * Ein unlesbarer Publikationszeitpunkt darf den Abruf nicht kosten (Specs/Preiszeitreihe.md,
+     * FR-2). Als {@code Instant} im DTO scheiterte daran das Einlesen der ganzen Antwort: 502, kein
+     * Preis gespeichert - der Tag waere eine dauerhafte Luecke gewesen.
+     */
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(strings = {
+            "\"gestern Nachmittag\"", "\"2026-08-27 13:50\"", "\"\"", "1756302600" })
+    void abrufen_UnlesbarerPublikationszeitpunkt_SpeichertTrotzdem(String wert) {
+        antwortet("""
+            {
+              "publication_timestamp": %s,
+              "prices": [
+                { "start_timestamp": "2026-08-26T22:00:00Z",
+                  "end_timestamp": "2026-08-26T22:15:00Z",
+                  "feed_in": [ { "unit": "CHF_kWh", "value": 0.138 } ] }
+              ]
+            }
+            """.formatted(wert));
+
+        PreiszeitreiheDownloadDTO ergebnis = abrufService.abrufen();
+
+        assertEquals(1, ergebnis.neu());
+        assertNull(ergebnis.publikation());
+        verify(preiszeitreiheRepository).upsert(eq(LocalDateTime.of(2026, 8, 26, 22, 0)), any(),
+                eq(new BigDecimal("0.138")), eq(null));
+        // Kein Fehlschlag: keine Fehlermeldung an die Mandanten.
+        verify(systemmeldungService, never()).erfasse(any(), any(), any(),
+                eq(SystemmeldungService.KEY_PREISZEITREIHE_ABRUF_FEHLER), any());
+    }
+
+    /** Auch mit Zonenversatz statt `Z` lesbar - und weiterhin in UTC gespeichert. */
+    @Test
+    void abrufen_PublikationszeitpunktMitVersatz_WirdNachUtcGerechnet() {
+        antwortet("""
+            {
+              "publication_timestamp": "2026-08-27T15:50:00+02:00",
+              "prices": [
+                { "start_timestamp": "2026-08-26T22:00:00Z",
+                  "end_timestamp": "2026-08-26T22:15:00Z",
+                  "feed_in": [ { "unit": "CHF_kWh", "value": 0.138 } ] }
+              ]
+            }
+            """);
+
+        abrufService.abrufen();
+
+        verify(preiszeitreiheRepository).upsert(any(), any(), any(), eq(LocalDateTime.of(2026, 8, 27, 13, 50)));
+    }
+
     @Test
     void abrufen_LeerePreisliste_IstKeinFehler() {
         antwortet("{ \"publication_timestamp\": \"2026-08-27T13:50:00Z\", \"prices\": [] }");
@@ -350,6 +400,61 @@ public class PreiszeitreiheAbrufServiceTest {
         verify(systemmeldungService).erfasse(eq(ORG_B), eq(MeldungLevel.WARN),
                 eq(SystemmeldungService.KATEGORIE_PREISZEITREIHE),
                 eq(SystemmeldungService.KEY_PREISZEITREIHE_UEBERSPRUNGEN), any());
+    }
+
+    /**
+     * Die Meldung nennt Anzahl und Zeitraum der UEBERSPRUNGENEN Intervalle (FR-7) - vom fruehesten
+     * Beginn bis zum spaetesten Ende, in Ortszeit. Vorher stand dort die Spanne der gespeicherten
+     * Werte: Sie sagte, wo die Luecke nicht liegt.
+     */
+    @Test
+    void abrufen_UebersprungeneIntervalle_MeldungNenntAnzahlUndIhrenZeitraum() {
+        antwortet("""
+            {
+              "prices": [
+                { "start_timestamp": "2026-08-26T22:00:00Z",
+                  "end_timestamp": "2026-08-26T22:15:00Z",
+                  "feed_in": [] },
+                { "start_timestamp": "2026-08-26T22:15:00Z",
+                  "end_timestamp": "2026-08-26T22:30:00Z",
+                  "feed_in": [ { "unit": "CHF_kWh", "value": 0.142 } ] },
+                { "start_timestamp": "2026-08-26T22:45:00Z",
+                  "end_timestamp": "2026-08-26T23:00:00Z",
+                  "feed_in": [ { "unit": "CHF_kWh" } ] },
+                { "start_timestamp": "2026-08-27T10:00:00Z",
+                  "end_timestamp": "2026-08-27T10:15:00Z",
+                  "feed_in": [ { "unit": "CHF_kWh", "value": 0.2 } ] }
+              ]
+            }
+            """);
+
+        abrufService.abrufen();
+
+        // 22:00Z-23:00Z am 26.08. = 00:00-01:00 Ortszeit am 27.08. Der gueltige Wert von 12:00
+        // Ortszeit zaehlt nicht zum Zeitraum.
+        verify(systemmeldungService).erfasse(eq(ORG_A), eq(MeldungLevel.WARN),
+                eq(SystemmeldungService.KATEGORIE_PREISZEITREIHE),
+                eq(SystemmeldungService.KEY_PREISZEITREIHE_UEBERSPRUNGEN),
+                eq("2 Preisintervall(e) uebersprungen (2026-08-27T00:00 - 2026-08-27T01:00)"));
+    }
+
+    @Test
+    void abrufen_AlleIntervalleUebersprungen_MeldungNenntTrotzdemDenZeitraum() {
+        antwortet("""
+            {
+              "prices": [
+                { "start_timestamp": "2026-08-26T22:00:00Z",
+                  "end_timestamp": "2026-08-26T22:15:00Z",
+                  "feed_in": [] }
+              ]
+            }
+            """);
+
+        abrufService.abrufen();
+
+        verify(systemmeldungService).erfasse(eq(ORG_A), any(), any(),
+                eq(SystemmeldungService.KEY_PREISZEITREIHE_UEBERSPRUNGEN),
+                eq("1 Preisintervall(e) uebersprungen (2026-08-27T00:00 - 2026-08-27T00:15)"));
     }
 
     @Test

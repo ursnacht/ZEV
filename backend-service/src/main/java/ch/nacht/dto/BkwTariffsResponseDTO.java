@@ -28,9 +28,14 @@ import java.util.List;
  *
  * <p>{@code feed_in} ist ein <b>Array</b>, enthaelt heute aber genau einen Eintrag. Fremddaten
  * werden vom Service geprueft, bevor etwas gespeichert wird: Einheit, Vollstaendigkeit, Menge.
+ *
+ * <p>{@code publication_timestamp} ist bewusst ein {@code String}: Die Angabe ist Beiwerk. Als
+ * {@code Instant} liess ein unlesbarer Wert das Einlesen der <b>ganzen</b> Antwort scheitern - der
+ * Tag blieb ohne Preise, wegen eines Feldes, das niemand braucht (Specs/Preiszeitreihe.md, FR-2).
+ * Der Service liest ihn nachsichtig.
  */
 public record BkwTariffsResponseDTO(
-        @JsonProperty("publication_timestamp") Instant publicationTimestamp,
+        @JsonProperty("publication_timestamp") String publicationTimestamp,
         @JsonProperty("prices") List<BkwPrice> prices) {
 
     /** Ein Preisintervall der Quelle. */

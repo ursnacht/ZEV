@@ -179,6 +179,12 @@ export class PreiszeitreiheChartComponent extends WithMessage
     });
   }
 
+  /**
+   * Der Lader als Feld, damit ein Test das Scheitern des Nachladens vorgeben kann - wie in der
+   * Messwerte-Grafik. Das Modul selbst lässt sich im Test nicht ersetzen.
+   */
+  private bibliothekLader: typeof ladeECharts = ladeECharts;
+
   /** Zeichnet oder aktualisiert das Diagramm; lädt die Bibliothek beim ersten Mal nach. */
   private async zeichne(): Promise<void> {
     if (!this.ansichtBereit || this.punkte.length === 0) {
@@ -212,7 +218,7 @@ export class PreiszeitreiheChartComponent extends WithMessage
     if (this.bibliothekFehlt) {
       return false;
     }
-    const geladen = await ladeECharts();
+    const geladen = await this.bibliothekLader();
     if (!geladen) {
       this.bibliothekFehlt = true;
       this.showMessage(this.translationService.translate('DIAGRAMM_NICHT_LADBAR'), 'error');
