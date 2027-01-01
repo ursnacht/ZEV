@@ -13,7 +13,9 @@ Setze einen Umsetzungsplan schrittweise um.
    `FEHLER` heisst „abgehakt, aber nicht im Code“ → Phase als offen behandeln und dem User melden;
    `WARNUNG` (ohne Nachweis, z.B. ältere Pläne) → Code stichprobenartig prüfen, bevor du darauf aufbaust.
 2. **Identifiziere nächste Phase** - Finde die erste Phase mit `[ ]` (oder mit `FEHLER` aus Schritt 1)
-3. **Implementiere die Phase** - Setze die beschriebenen Änderungen um (Patterns unten beachten!)
+3. **Implementiere die Phase** - Setze die beschriebenen Änderungen um (Patterns unten beachten!).
+   **Messen statt schätzen** (`CLAUDE.md`, Testing Strategy): Masse im Layout und das Verhalten von
+   Fremdbibliotheken vor dem Umsetzen nachstellen, nicht annehmen.
 4. **Kompiliere und prüfe** - Stelle sicher, dass der Code kompiliert (siehe Validierung)
 5. **Aktualisiere den Status** - Markiere die Phase mit `[x]` als erledigt. Hat die Tabelle die Spalte
    „Nachweis“ und fehlt der Eintrag, ergänze ihn (Format siehe `/1_umsetzungsplan`). Danach muss

@@ -60,7 +60,8 @@ auszufuehren.
 1. Erstelle Tests für fehlende Szenarien (Vorlage unten beachten)
 2. Führe Tests aus: `npm run e2e:ci` oder `npx playwright test tests/xxx.spec.ts`
 3. Behebe Fehler bis Tests grün sind
-4. Trage die Test-Verweise in der Spec ein (siehe unten)
+4. **Gegenprobe:** Bei einer Fehlerkorrektur oder einem neuen Verhalten die **Gegenprobe** machen (`CLAUDE.md`, Testing Strategy): Änderung vorübergehend zurücknehmen, der Test muss rot sein; im Bericht je Test nennen, ob sie gemacht wurde und was sie ergab. Läuft im Container der alte Stand nicht mehr, wenigstens prüfen, dass der Test den Zustand **herstellt**, den er prüfen will: die eingestellte Voraussetzung (Seitenlänge, Datenbestand, Fensterbreite) mit einem eigenen `expect` bestätigen.
+5. Trage die Test-Verweise in der Spec ein (siehe unten)
 
 **Test-Verweis in der Spec eintragen:** Prüft ein neuer Test ein Akzeptanzkriterium aus
 `Specs/[Feature-Name].md`, den Verweis am Ende des Kriteriums ergänzen (Format: `Specs/SPEC.md`,
@@ -233,6 +234,7 @@ test.describe('Feature Name', () => {
 * **Cleanup:** Immer `afterEach` (nicht `afterAll`) + `beforeEach` zum Zurücksetzen des Tracking-Arrays
 * **Erstellte Items registrieren:** Direkt nach erfolgreichem Create `createdItemNames.push(name)` aufrufen
 * **Dialog-Handler:** Vor dem Auslösen registrieren, nach dem Test mit `removeAllListeners('dialog')` bereinigen
+* **Voraussetzung prüfen, nicht annehmen:** Stellt der Test einen Zustand ein (z.B. «die Seite ragt 90px über die Anzeige»), bestätigt ein `expect` den gemessenen Wert, bevor die eigentliche Prüfung beginnt. Ein Test, dessen Voraussetzung nicht eintritt, ist grün und prüft nichts.
 * **Warten:** `await expect()` statt feste Timeouts; `page.waitForTimeout()` nur für UI-Animationen
 * **Helper nutzen:** Immer die Helpers aus `tests/helpers.ts` verwenden
 

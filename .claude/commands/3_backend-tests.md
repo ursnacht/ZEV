@@ -54,7 +54,8 @@ ausgefuehrte Flyway-Migrationen nicht aendern - siehe CLAUDE.md.
 1. Erstelle Tests für fehlende Cases (Vorlagen unten beachten)
 2. Führe Tests aus: `mvn test -Dtest=XxxTest`
 3. Behebe Fehler bis Tests grün sind
-4. Trage die Test-Verweise in der Spec ein (siehe unten)
+4. **Gegenprobe:** Bei einer Fehlerkorrektur oder einem neuen Verhalten die **Gegenprobe** machen (`CLAUDE.md`, Testing Strategy): Änderung vorübergehend zurücknehmen, der Test muss rot sein; im Bericht je Test nennen, ob sie gemacht wurde und was sie ergab.
+5. Trage die Test-Verweise in der Spec ein (siehe unten)
 
 **Test-Verweis in der Spec eintragen:** Prüft ein neuer Test ein Akzeptanzkriterium aus
 `Specs/[Feature-Name].md`, den Verweis am Ende des Kriteriums ergänzen (Format: `Specs/SPEC.md`,

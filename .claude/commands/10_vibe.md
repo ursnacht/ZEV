@@ -42,8 +42,10 @@ der aktuelle Stand war nur noch mit der ganzen Geschichte zu lesen. Aufräumen v
   läuft im Stop-Hook mit. Beim kurzen Weg genügt eine Zeile.
 5. **Setze die neuen Anforderungen um** gemäss den Vorgaben in `Specs/generell.md`.
     - **Design System zuerst prüfen** (siehe Block unten) – kein UI-CSS ohne diese Prüfung.
+    - **Messen statt schätzen** (`CLAUDE.md`, Testing Strategy): Hängt die Änderung an einem Mass im Layout oder am Verhalten einer Fremdbibliothek, das zuerst im Browser bzw. mit der echten Bibliothek nachstellen; der gemessene Wert steht im Kommentar, nicht der vermutete.
 6. **Kompiliere und teste** – Frontend-Build und betroffene Unit-Tests müssen grün sein (Befehle: `.claude/commands/2_umsetzung.md`, Abschnitt „Validierung").
     - Jedes neue oder geänderte Akzeptanzkriterium bekommt einen Test, und der Verweis steht am Kriterium (`Specs/SPEC.md`, Abschnitt 3). **Die Checkbox setzt du nicht selbst.**
+    - **Gegenprobe** (`CLAUDE.md`, Testing Strategy): Jeder neue Test zu einer Fehlerkorrektur oder einem neuen Verhalten muss ohne die Änderung rot gewesen sein. Im Abschlussbericht je Test sagen, ob die Gegenprobe gemacht wurde – und wo nicht, warum.
 7. **Prüfen – Anforderungen und Vorlagen**, zwei Sub-Agenten **parallel** (in einer Nachricht starten):
     - `/7_akzeptanzkriterien-check`, beschränkt auf die in diesem Durchgang neuen oder geänderten Kriterien (im Prompt aufzählen). Er setzt die Checkboxen; ⚠️ OHNE TEST oder ❌ FEHLT beheben und erneut prüfen.
     - `/9_vorlagen-check` auf die nicht committeten Änderungen. ❌ und ⚠️ beheben (oder im Code begründen) und erneut prüfen.

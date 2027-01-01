@@ -57,8 +57,9 @@ Leitplanken: nicht committen/stagen/pushen, Umgebung nicht veraendern (Docker/Ke
 1. Erstelle Tests für fehlende Cases (Vorlagen unten beachten)
 2. Führe Tests aus: `npm test -- --include=<pfad/zur/xxx.spec.ts>` (Vitest, single-run; `--include` mehrfach angebbar). **Ohne `--include`** deutet `ng test` den Pfad als Projektnamen und bricht mit `Invalid values: Argument: project` ab.
 3. Behebe Fehler bis Tests grün sind
-4. Zum Schluss die **komplette** Suite grün laufen lassen: `npm test`
-5. Trage die Test-Verweise in der Spec ein (siehe unten)
+4. **Gegenprobe:** Bei einer Fehlerkorrektur oder einem neuen Verhalten die **Gegenprobe** machen (`CLAUDE.md`, Testing Strategy): Änderung vorübergehend zurücknehmen, der Test muss rot sein; im Bericht je Test nennen, ob sie gemacht wurde und was sie ergab. DOM-Knoten mit `toBe` vergleichen, wenn es auf **dieselben** Elemente ankommt – `toEqual` vergleicht nur die Struktur, neu erzeugte Elemente sähen gleich aus.
+5. Zum Schluss die **komplette** Suite grün laufen lassen: `npm test`
+6. Trage die Test-Verweise in der Spec ein (siehe unten)
 
 **Test-Verweis in der Spec eintragen:** Prüft ein neuer Test ein Akzeptanzkriterium aus
 `Specs/[Feature-Name].md`, den Verweis am Ende des Kriteriums ergänzen (Format: `Specs/SPEC.md`,

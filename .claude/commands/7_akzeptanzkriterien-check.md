@@ -64,6 +64,17 @@ wird (Konvention: `Specs/SPEC.md`, Abschnitt 3):
    * Steht ein Verweis `(Test: …)` / `(E2E: …)` am Kriterium: Test öffnen und bestätigen, dass er
      das **Kriterium** prüft — nicht nur denselben Code berührt. Ein Verweis auf einen Test, der
      etwas anderes prüft, ist ein Befund.
+   * **Wäre der Test ohne die Änderung rot?** (Gegenprobe, `CLAUDE.md`, Testing Strategy.) Am Test
+     selbst prüfen: Stellt er die Voraussetzung her, die er braucht, und bestätigt er sie? Vergleicht
+     er Werte, die sich mit dem Fehler ändern würden (nicht nur Struktur oder «kein Absturz»)? Ruft er
+     den Code auf, der das Kriterium trägt, oder nur eine Hilfsfunktion daneben? Ein Test, der auch
+     mit dem alten Code grün wäre, zählt als **⚠️ OHNE TEST**. Der Check ändert keinen Code und fährt
+     die Gegenprobe deshalb nicht selbst – er sagt im Bericht, ob sie laut Umsetzungsplan/Bericht
+     gemacht wurde, und begründet, wo er einen Test für wirkungslos hält.
+   * **Kriterien, die an Layout oder einer Fremdbibliothek hängen** (Höhen, Umbruch, Tooltip, Achsen
+     eines Diagramms): jsdom kennt kein Layout und kein Canvas. Läuft der Stack mit dem Stand des
+     Codes, im Browser bzw. mit der echten Bibliothek nachmessen (nur lesend, temporäres Skript im
+     Scratchpad) und die Messwerte im Bericht nennen; sonst «nicht im Browser geprüft» vermerken.
    * Fehlt der Verweis: passenden Test suchen. Gefunden → Verweis am Kriterium **eintragen**.
      Keiner da → Status **⚠️ OHNE TEST**, Checkbox bleibt `[ ]`.
    * **Lohnt ein Test überhaupt?** Schützt er vor keinem realen Fehler – weil das Kriterium eine

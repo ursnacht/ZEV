@@ -14,6 +14,12 @@ deshalb nicht aus dem Kontext schliessen, dass etwas erlaubt ist.
 - **Die Umgebung gehört dem User.** Keine Docker-Container bauen, starten oder stoppen
   (`docker compose up/down/build`), keine Keycloak-Änderungen, keine Realm-Reimporte. Wird ein
   Neustart oder Rebuild gebraucht: **Befehl nennen, der User führt ihn aus.**
+- **`mvn verify` im Modul `frontend-service` startet die E2E-Suite** (`npm run e2e:ci`) gegen die
+  laufende Umgebung des Users. Zum Prüfen `node scripts/verify.mjs` verwenden oder gezielt
+  `mvn test` / `npm test`; E2E nur, wenn es verlangt ist.
+- **Eigene Skripte enden von selbst:** Jeden Hilfsbefehl mit Timeout starten, Node-Skripte mit
+  `process.exit` beenden (eine ECharts-Instanz hält den Prozess sonst offen) und temporäre Dateien
+  wieder löschen. Ein hängender Hintergrundlauf blockiert den Bericht des Agenten.
 - **Bereits ausgeführte Flyway-Migrationen nie ändern** — die Checksum-Prüfung bricht sonst beim
   nächsten Start. Status über den `zev-db`-MCP-Server prüfen; im Zweifel eine neue Migration anlegen.
 - **Secrets bleiben lokal:** `.env` und `.env.*` (z.B. `.env.ohne.mqtt`, `.env.hene`) gehören nicht ins Repository.
@@ -69,6 +75,18 @@ Routen sind über `data.permissions` (im `AuthGuard`) geschützt; Zugriff bei **
 - Follow test pyramid: 70-80% unit, 15-20% integration, 5-10% E2E
 - **Nach jeder Änderung an einem JasperReports-Template (`.jrxml`)** prüfen, ob es noch kompiliert:
   `mvn test -Dtest=JasperTemplateCompileTest` (fängt XML-/Ausdrucksfehler, die sonst erst zur Laufzeit beim PDF-Export auffallen)
+- **Gegenprobe:** Ein Test, der eine Fehlerkorrektur oder ein neues Verhalten absichert, gilt erst, wenn er
+  **ohne** die Änderung rot war (Änderung vorübergehend zurücknehmen, Test laufen lassen, wieder
+  herstellen). Ein Test, der auch mit dem alten Code grün ist, prüft nichts. Geht die Gegenprobe nicht
+  (z.B. E2E ohne Container mit dem alten Stand), steht das ausdrücklich im Bericht. Belegt am
+  28.12.2026: Ein E2E-Test zum Zittern der Kopfzeile war grün und wäre es auch vorher gewesen – er
+  stellte die Seitenlänge über eine Einstellung ein, die wirkungslos blieb.
+- **Messen statt schätzen:** Hängt eine Änderung an einem Mass im Layout (Höhe, Breite, Umbruch) oder
+  am Verhalten einer Fremdbibliothek, wird das **vor** dem Umsetzen nachgestellt – im Browser bzw. mit
+  der echten Bibliothek – und der gemessene Wert steht im Kommentar, mit dem, woran er gemessen wurde.
+  Belegt am 28.12.2026: Die Kopfzeile wurde mit «rund 30 px» Höhenunterschied korrigiert; gemessen
+  waren es 14 bis 86 px, auf dem Telefon zitterte sie weiter. Zwei Fehler der Balkenansicht kamen aus
+  Annahmen über ECharts (Tooltip-Auswahl, Balkenbreite aus dem kleinsten Punktabstand).
 
 ### Database
 - Flyway migrations in `backend-service/src/main/resources/db/migration/`
