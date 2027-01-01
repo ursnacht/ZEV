@@ -260,32 +260,36 @@ test.describe('Kebab Menu - Close Behavior', () => {
 
         const firstRow = tableRows.nth(0);
         const secondRow = tableRows.nth(1);
-
-        // Open first kebab menu
-        const firstKebabButton = firstRow.locator('.zev-kebab-button');
-        await firstKebabButton.click();
         const firstMenu = firstRow.locator('.zev-kebab-menu--open');
-        await expect(firstMenu).toBeVisible();
-
-        // Close first menu with ESC to avoid overlay blocking second button
-        await page.keyboard.press('Escape');
-        await expect(firstMenu).not.toBeVisible();
-
-        // Open second kebab menu
-        const secondKebabButton = secondRow.locator('.zev-kebab-button');
-        await secondKebabButton.click();
         const secondMenu = secondRow.locator('.zev-kebab-menu--open');
-        await expect(secondMenu).toBeVisible();
 
-        // Re-open first menu to verify only one can be open (use force since menus may overlap)
-        await firstKebabButton.click({ force: true });
-        await page.waitForTimeout(200);
-
-        // First menu should now be open
+        // Ein offenes Menue verdeckt den Knopf der Nachbarzeile auf SEINER Seite: nach unten
+        // aufgeklappt den der Zeile darunter, nach oben (zu wenig Platz bis zum Fensterrand) den der
+        // Zeile darueber. Geklickt wird deshalb immer der Knopf auf der freien Seite - und OHNE
+        // `force`. Mit `force` traf der Klick am 01.01.2027 statt des verdeckten Knopfs den Eintrag
+        // "Loeschen" des offenen Menues: Seit dem Jahreswechsel liegen alle Tarife im untersten
+        // Panel, das Menue klappt dort nach oben. Geloescht wurde nichts - Playwright verwirft
+        // den Bestaetigungsdialog -, aber ein Test darf nicht auf "Loeschen" zielen.
+        await firstRow.locator('.zev-kebab-button').click();
         await expect(firstMenu).toBeVisible();
+        const nachOben = await firstMenu.evaluate(menu => menu.classList.contains('zev-kebab-menu--up'));
 
-        // Second menu should now be closed
-        await expect(secondMenu).not.toBeVisible();
+        const [offen, anderer, anderesMenu] = nachOben
+            ? [firstMenu, secondRow, secondMenu]    // erstes klappt nach oben: Knopf darunter ist frei
+            : [secondMenu, firstRow, firstMenu];    // sonst: zweites oeffnen, Knopf darueber ist frei
+        if (!nachOben) {
+            await page.keyboard.press('Escape');
+            await expect(firstMenu).not.toBeVisible();
+            await secondRow.locator('.zev-kebab-button').click();
+            await expect(secondMenu).toBeVisible();
+        }
+
+        // Das andere Menue oeffnen, waehrend das erste noch offen ist.
+        await anderer.locator('.zev-kebab-button').click();
+
+        await expect(anderesMenu).toBeVisible();
+        await expect(offen).not.toBeVisible();
+        await expect(page.locator('.zev-kebab-menu--open')).toHaveCount(1);
     });
 });
 

@@ -397,7 +397,11 @@ test.describe('Preiszeitreihe - Feature-Flag', () => {
             await navigateViaMenu(page, '/tarife');
             await page.locator('.zev-container h1').waitFor({ state: 'visible', timeout: 15000 });
 
-            await expect(page.locator('.zev-table').first()).toBeVisible({ timeout: 15000 });
+            // Die Seite steht, sobald ihre Schaltflaechen da sind. Nicht auf `.zev-table` warten: Eine
+            // Tabelle ist nur sichtbar, wenn im Panel des laufenden Jahres Tarife liegen - am
+            // 01.01.2027 lagen alle im zugeklappten Panel "Fruehere Tarife", und der Test scheiterte,
+            // ohne dass am Flag etwas falsch war.
+            await expect(page.locator('.zev-button-row .zev-button--primary')).toBeVisible({ timeout: 15000 });
             await expect(page.locator(PANEL)).toHaveCount(0);
         } finally {
             await setzeFeatureFlag(page, 'PREISZEITREIHE', true);
