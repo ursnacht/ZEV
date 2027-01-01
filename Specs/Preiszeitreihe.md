@@ -37,7 +37,9 @@
 ### FR-1: Ablauf / Flow
 
 **Automatischer Abruf**
-1. Ein geplanter Job läuft **täglich um 02:00** (Cron über `application.yml` konfigurierbar).
+1. Ein geplanter Job läuft **täglich um 20:00 und um 02:00** (Cron über `application.yml` konfigurierbar, Vorgabe `0 0 2,20 * * *`).
+
+   > Die Quelle publiziert die Preise des Folgetages am Vortag gegen 16:00. Der Lauf um 20:00 bringt sie vor Mitternacht in die Tabelle — die Einspeisesteuerung (`Specs/Einspeisesteuerung.md`) braucht den Preis schon für das Intervall 00:00 und den Tiefstpreis des Resttages. Der Lauf um 02:00 ist der zweite Versuch, falls der Abendlauf scheitert oder die Quelle später publiziert; der Upsert macht ihn unschädlich (Hintergrund: Anhang A.1).
 2. Der Job ermittelt, welche Organisationen das Feature-Flag `PREISZEITREIHE` aktiv haben. Ist es **bei keiner** aktiv, endet er ohne HTTP-Aufruf (Log auf `debug`).
 3. Der Job ruft die BKW-API ab, wandelt die Einträge um und schreibt sie per **Upsert** (FR-2).
 4. Erfolg wird auf `info` protokolliert (abgerufen / neu / aktualisiert). Ein Fehlschlag erzeugt eine Systemmeldung (FR-7).
@@ -153,7 +155,7 @@ Neue Tabelle `zev.preiszeitreihe` (Flyway `V129__Create_Preiszeitreihe.sql`):
 
 ### FR-7: Fehlerbehandlung und Systemmeldung
 
-**Jeder Fehlschlag erzeugt eine Systemmeldung** — der Abruf läuft überwiegend unbeobachtet um 02:00, ein Fehler nur im Log wäre praktisch unsichtbar, und jeder ausgefallene Tag ist eine dauerhafte Lücke (§1).
+**Jeder Fehlschlag erzeugt eine Systemmeldung** — der Abruf läuft überwiegend unbeobachtet (20:00 und 02:00), ein Fehler nur im Log wäre praktisch unsichtbar, und jeder ausgefallene Tag ist eine dauerhafte Lücke (§1).
 
 | Auslöser | Level | Meldungs-Key | Parameter |
 |---|---|---|---|
@@ -185,7 +187,7 @@ Neue Tabelle `zev.preiszeitreihe` (Flyway `V129__Create_Preiszeitreihe.sql`):
 * [x] Liefert die Quelle mehr als 10'000 Einträge, wird **nichts** gespeichert; der Abruf antwortet mit `502` und erzeugt eine Systemmeldung.
 * [x] Liefert die Quelle eine andere `unit` als `CHF_kWh`, wird **kein** Wert gespeichert und der Abruf als Fehler gemeldet.
 * [x] Ein Eintrag mit leerem `feed_in` wird übersprungen, nicht als `0` gespeichert; die Antwort nennt die Zahl der übersprungenen Einträge.
-* [x] Der geplante Job läuft täglich um 02:00 (Default-Cron `0 0 2 * * *`) und ist über `application.yml` umstellbar.
+* [ ] Der geplante Job läuft täglich um 20:00 und um 02:00 (Default-Cron `0 0 2,20 * * *`, derselbe Wert in `application.yml`) und ist dort umstellbar. (Test: PreiszeitreiheDownloadJobTest#hole_DefaultCron_LaeuftUm20UhrUndUm2Uhr; Test: PreiszeitreiheDownloadJobTest#hole_CronInApplicationYml_EntsprichtDemDefault)
 * [x] Hat **keine** Organisation das Flag aktiv, führt der Job **keinen** HTTP-Aufruf aus.
 * [x] Ein fehlgeschlagener Abruf erzeugt je Organisation mit aktivem Flag eine `WARN`-Systemmeldung mit Kategorie `SYSTEMMELDUNG_KATEGORIE_PREISZEITREIHE` und Key `PREISZEITREIHE_ABRUF_FEHLER`.
 * [x] Ein **zweiter** Fehlschlag erzeugt **keinen** zweiten Eintrag, sondern erhöht `zaehler` und `zuletzt_aufgetreten` des offenen Eintrags.
@@ -335,6 +337,15 @@ Neue Tabelle `zev.preiszeitreihe` (Flyway `V129__Create_Preiszeitreihe.sql`):
 * **Zwei Diagramm-Bibliotheken:** chart.js (bestehend) und ECharts (neu) liegen danach parallel im Bundle. Soll `messwerte-chart` später auf ECharts wandern (eine Bibliothek weniger, aber Aufwand und Regressionsrisiko) — oder bleibt es dauerhaft bei zwei? → *Annahme für diese Umsetzung: es bleibt bei zwei, eine Migration ist ein eigenes Vorhaben.*
 * **Anbieter-Bindung:** Die Tabelle hat keine Spalte „Quelle/Netzbetreiber". Käme ein zweiter Anbieter, wäre sie Teil des Eindeutigkeitsschlüssels. → *Annahme: ein Anbieter, additiv nachrüstbar.*
 * **Historie der Quelle:** Ob die BKW-API Parameter für einen Zeitraum kennt (und damit Lücken nachladbar wären), ist nicht dokumentiert und wurde nicht geprüft. Falls ja, wäre ein „Nachladen von–bis" eine sinnvolle Ergänzung. → *Annahme: nein, nur das laufende Fenster.*
-* **Zeitpunkt 02:00:** Die Quelle publiziert laut `publication_timestamp` im Tagesverlauf (Beispiel 13:50Z) und liefert ein Fenster bis 22:00Z. Ob 02:00 lokal den vollständigen Vortag **und** den laufenden Tag erfasst, zeigt erst der Betrieb; eventuell braucht es einen zweiten Lauf am Abend. → *Annahme: ein Lauf um 02:00, Cron konfigurierbar; ein zweiter Lauf ist eine Zeile Konfiguration.*
 * **Verhalten bei Preiskorrekturen:** Der Upsert überschreibt ohne Spur. Soll eine Korrektur nachvollziehbar bleiben (Historisierung je `publikation`)? → *Annahme: nein, der letzte Stand genügt; `publikation` und `aktualisiert_am` zeigen die Herkunft.*
 * **Rechtliche Nutzungsbedingungen** der BKW-API (Nutzungsrechte, Rate Limits, Verfügbarkeitszusagen) sind nicht geprüft. Vor produktivem Dauerbetrieb klären.
+
+## Anhang A – Entscheidungen und Verlauf
+
+### A.1 Zweiter Lauf am Abend (FR-1, 01.01.2027)
+
+Bis zum 01.01.2027 lief der Job einmal täglich um 02:00. Abschnitt 8 führte als offene Frage, ob das den laufenden Tag vollständig erfasst; «eventuell braucht es einen zweiten Lauf am Abend».
+
+Der Betrieb auf Hene hat sie beantwortet: Die Preise eines Tages beginnen um 00:00 Ortszeit (23:00 UTC des Vortages) und tragen die Publikation des Vortages, 16:00. Mit dem Lauf um 02:00 standen sie erst zwei Stunden nach Tagesbeginn in der Tabelle. Die Einspeisesteuerung rechnet jedes Intervall rund 21 Minuten nach dessen Beginn — die Entscheide für 00:00 bis 01:30 entstanden vor dem Abruf und blieben **ohne Preis**, dem Entscheid für 23:45 fehlte der Tiefstpreis des Resttages. Vom 18.12.2026 bis 01.01.2027 waren es an jedem Tag genau sieben Entscheide. Aufgefallen ist es im Tooltip der Einspeisesteuerung, der den Preis des Entscheids zeigt, während die Linie aus der (nachträglich vollständigen) Preiszeitreihe kommt.
+
+Gewählt wurde 20:00 statt kurz nach 16:00, als Sicherheitsabstand zur Publikation; 02:00 bleibt als zweiter Versuch. Die bis dahin entstandenen Entscheide ohne Preis werden nicht nachgerechnet.

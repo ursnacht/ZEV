@@ -39,13 +39,23 @@ public class PreiszeitreiheDownloadJob {
     }
 
     /**
-     * Taeglicher Abruf, per Default um 02:00 (konfigurierbar).
+     * Abruf zweimal taeglich, per Default um 20:00 und um 02:00 (konfigurierbar).
+     *
+     * <p><b>Warum 20:00.</b> Die Quelle publiziert die Preise des Folgetages am Vortag gegen 16:00.
+     * Mit dem Lauf um 02:00 allein kamen sie erst zwei Stunden nach Tagesbeginn in die Tabelle: Die
+     * Einspeisesteuerung rechnete die Intervalle 00:00 bis 01:30 jeden Tag ohne Preis, und dem
+     * Intervall 23:45 fehlte der Tiefstpreis des Resttages (belegt auf Hene, 18.12.2026 bis
+     * 01.01.2027: taeglich sieben Entscheide ohne Preis).
+     *
+     * <p><b>Warum weiterhin 02:00.</b> Als zweiter Versuch, falls der Abendlauf scheitert oder die
+     * Quelle spaeter publiziert - die Quelle liefert nur das laufende Fenster, ein verpasster Tag
+     * ist eine dauerhafte Luecke. Der Upsert macht den zweiten Lauf unschaedlich.
      *
      * <p>Faengt jede Ausnahme: Ein geworfener Fehler wuerde den Scheduler-Thread nicht toeten, aber
      * als Stacktrace ohne Zusammenhang im Log landen. Die Meldung an den Benutzer hat
      * {@link PreiszeitreiheAbrufService} bereits erfasst (Systemmeldung, FR-7).
      */
-    @Scheduled(cron = "${preiszeitreihe.download.cron:0 0 2 * * *}")
+    @Scheduled(cron = "${preiszeitreihe.download.cron:0 0 2,20 * * *}")
     public void hole() {
         List<Long> orgIds = featureFlagService.getOrgIdsMitAktivemFlag(FeatureFlag.PREISZEITREIHE);
         if (orgIds.isEmpty()) {

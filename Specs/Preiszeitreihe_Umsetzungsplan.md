@@ -749,3 +749,11 @@ Kurzer Weg nach `/10_vibe`: nur das Bedienelement wechselt, das Verhalten (`setz
 | [x] | 1. Checkbox | `#preisBalken` (`zev-checkbox-item`) statt der zwei Toggle-Buttons; Unit- und E2E-Tests angepasst | `grep:frontend-service/src/app/components/preiszeitreihe-chart/preiszeitreihe-chart.component.html:preisBalken` `fehlt:frontend-service/src/app/components/preiszeitreihe-chart/preiszeitreihe-chart.component.html:DARSTELLUNG_LINIE` `test:frontend-service/src/app/components/preiszeitreihe-chart/preiszeitreihe-chart.component.spec.ts:should switch to bars and back to the line without reloading` |
 | [x] | 2. Höhe der Checkbox | Rückmeldung am Bild: Die Checkbox sass tiefer als die Mitte von Feldern und Knopf. Im Design System trägt sie in `.zev-date-range-row` dieselbe Höhe (38px) | `grep:design-system/src/components/form/form.css:zev-date-range-row .zev-checkbox-item` |
 | [x] | 3. Blätterknöpfe blau | `‹` / `›` als `zev-button--secondary` (`#preisZurueck`, `#preisVor`) wie in der Messwerte-Grafik statt als Toggle-Buttons; E2E greift über die IDs | `grep:frontend-service/src/app/components/preiszeitreihe-chart/preiszeitreihe-chart.component.html:preisZurueck` `test:frontend-service/src/app/components/preiszeitreihe-chart/preiszeitreihe-chart.component.spec.ts:should offer paging as secondary buttons like the chart page, not as toggle buttons` |
+
+## Nachtrag 01.01.2027: Abruf um 20:00 und um 02:00 (FR-1)
+
+Auf Hene fehlte den Entscheiden der Einspeisesteuerung für 00:00 bis 01:30 jeden Tag der Preis: Die Preise des Tages kamen erst mit dem Lauf um 02:00 (`Specs/Preiszeitreihe.md`, Anhang A.1).
+
+| Status | Phase | Beschreibung | Nachweis |
+|--------|-------|--------------|----------|
+| [x] | 1. Zweiter Lauf | Default-Cron `0 0 2,20 * * *` im Job und in `application.yml`; Kommentare und Specs (Preiszeitreihe, Einspeisesteuerung) nachgeführt | `grep:backend-service/src/main/java/ch/nacht/service/PreiszeitreiheDownloadJob.java:0 0 2,20 \* \* \*` `grep:backend-service/src/main/resources/application.yml:0 0 2,20 \* \* \*` `test:backend-service/src/test/java/ch/nacht/service/PreiszeitreiheDownloadJobTest.java:hole_DefaultCron_LaeuftUm20UhrUndUm2Uhr` |

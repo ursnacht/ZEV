@@ -264,7 +264,7 @@ export class EinspeisesteuerungComponent extends WithMessage
    *
    * <p><b>Warum eine eigene Abfrage.</b> Der Preis stand bisher in den Entscheiden, und die gibt es
    * nur für abgeschlossene Intervalle. Die Kurve brach deshalb mittags ab, obwohl die Preise für
-   * den ganzen Tag längst vorliegen: Sie werden am Vortag um 02:00 geholt
+   * den ganzen Tag längst vorliegen: Sie werden am Vorabend um 20:00 geholt
    * (`Specs/Preiszeitreihe.md`). Genau der Resttag ist aber der Teil, auf den es ankommt — an ihm
    * entscheidet sich, ob sich Warten lohnt.
    *

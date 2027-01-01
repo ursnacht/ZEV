@@ -22,7 +22,7 @@
 
 * **Aktueller Stand:**
   - **Preise liegen vor:** `zev.preiszeitreihe` (`Specs/Preiszeitreihe.md`) sammelt seit dem
-    27.08.2026 viertelstündliche Einspeisepreise, täglich um 02:00 abgerufen. Die Quelle liefert
+    27.08.2026 viertelstündliche Einspeisepreise, täglich um 20:00 und um 02:00 abgerufen. Die Quelle liefert
     das laufende **und das kommende** Tarifintervall — der Mittagspreis ist am Morgen also bereits
     bekannt. Das ist die Voraussetzung, auf der die ganze Regel steht.
   - **Messwerte liegen vor:** `zev.messwerte` (`zeit`, `total`, `zev`, `einheit_id`, `org_id`,
@@ -558,7 +558,7 @@ wie der NK-Eintrag).
      > sich Warten oder Laden entscheidet.
      >
      > **Der Resttag wird nicht abgesetzt dargestellt.** Sein Preis ist keine Vorhersage, sondern am
-     > Vortag um 02:00 festgelegt und damit so sicher wie der vergangene. Eine gestrichelte Linie
+     > Vortag festgelegt (publiziert gegen 16:00, abgerufen um 20:00) und damit so sicher wie der vergangene. Eine gestrichelte Linie
      > behauptete eine Unsicherheit, die es nicht gibt — anders als bei der erwarteten Erzeugung,
      > die geschätzt ist.
      >

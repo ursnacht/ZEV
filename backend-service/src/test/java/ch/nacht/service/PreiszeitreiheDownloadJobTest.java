@@ -37,6 +37,39 @@ public class PreiszeitreiheDownloadJobTest {
     @InjectMocks
     private PreiszeitreiheDownloadJob job;
 
+    /**
+     * Der Abruf laeuft um 20:00 und um 02:00 - der Abendlauf bringt die Preise des Folgetages vor
+     * Mitternacht in die Tabelle (Specs/Preiszeitreihe.md, FR-1). Mit 02:00 allein rechnete die
+     * Einspeisesteuerung die ersten sieben Intervalle jedes Tages ohne Preis.
+     */
+    @Test
+    void hole_DefaultCron_LaeuftUm20UhrUndUm2Uhr() throws NoSuchMethodException {
+        String wert = PreiszeitreiheDownloadJob.class.getMethod("hole")
+                .getAnnotation(org.springframework.scheduling.annotation.Scheduled.class).cron();
+        org.junit.jupiter.api.Assertions.assertTrue(wert.startsWith("${preiszeitreihe.download.cron:"), wert);
+        var cron = org.springframework.scheduling.support.CronExpression.parse(
+                wert.substring(wert.indexOf(':') + 1, wert.length() - 1));
+
+        var mittag = java.time.LocalDateTime.of(2027, 1, 1, 12, 0);
+        var abend = cron.next(mittag);
+        var nacht = cron.next(abend);
+        var naechsterAbend = cron.next(nacht);
+
+        org.junit.jupiter.api.Assertions.assertEquals(java.time.LocalDateTime.of(2027, 1, 1, 20, 0), abend);
+        org.junit.jupiter.api.Assertions.assertEquals(java.time.LocalDateTime.of(2027, 1, 2, 2, 0), nacht);
+        org.junit.jupiter.api.Assertions.assertEquals(java.time.LocalDateTime.of(2027, 1, 2, 20, 0), naechsterAbend);
+    }
+
+    /** Die Vorgabe in application.yml ist dieselbe wie im Code - sie gewinnt sonst stillschweigend. */
+    @Test
+    void hole_CronInApplicationYml_EntsprichtDemDefault() throws Exception {
+        String yml = new String(getClass().getResourceAsStream("/application.yml").readAllBytes(),
+                java.nio.charset.StandardCharsets.UTF_8);
+
+        org.junit.jupiter.api.Assertions.assertTrue(yml.contains("cron: \"0 0 2,20 * * *\""),
+                "preiszeitreihe.download.cron in application.yml");
+    }
+
     @Test
     void hole_KeinMandantMitFlag_RuftDieQuelleNichtAuf() {
         when(featureFlagService.getOrgIdsMitAktivemFlag(FeatureFlag.PREISZEITREIHE))

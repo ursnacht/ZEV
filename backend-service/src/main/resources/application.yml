@@ -128,7 +128,9 @@ messpunkt-empfang:
 preiszeitreihe:
   url: "https://api.bkw.ch/api/dyntariffs/v1/Tariffs"   # Quelle der Einspeisepreise (oeffentlich)
   download:
-    cron: "0 0 2 * * *"    # täglich 02:00; nur wenn mindestens ein Mandant das Flag aktiv hat
+    # 20:00: nach der Publikation der Folgetagspreise (gegen 16:00), vor Tagesbeginn.
+    # 02:00: zweiter Versuch. Nur wenn mindestens ein Mandant das Flag aktiv hat.
+    cron: "0 0 2,20 * * *"
   timeout:
     # Ohne Grenzen haengt der Job im Zweifel bis zum naechsten Lauf an einer stummen Verbindung.
     verbindung: 5s
