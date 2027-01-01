@@ -91,6 +91,22 @@ wird (Konvention: `Specs/SPEC.md`, Abschnitt 3):
      User den letzten Lauf als grün bestätigt hat.
    * `(Nachweis: Datei:Zeile)` genügt nur für statische Sachverhalte ohne Verhalten
      (Übersetzungstext, Spaltenkommentar, Lizenzhinweis).
+   * **Betriebsnachweis** ``(Betrieb ab TT.MM.JJJJ, <MCP-Server>: `<SELECT …>` → `<Erwartung>`)``
+     (Format: `Specs/SPEC.md`, Abschnitt 3):
+     * **Vor dem Datum:** Status **⏳ NOCH NICHT FÄLLIG**, Checkbox bleibt `[ ]`. Kein Befund.
+     * **Ab dem Datum:** die Abfrage über den genannten MCP-Server ausführen — **genau so, wie sie
+       dasteht, und nur, wenn sie ein einzelnes lesendes `SELECT` ist** (sonst Befund, nicht
+       ausführen). Ergebnis mit der Erwartung vergleichen: erfüllt → **✅ OK**; nicht erfüllt →
+       **❌ FEHLT** mit dem gelieferten Wert. Hinter den Nachweis `; geprüft TT.MM.JJJJ: <Ergebnis>`
+       schreiben (einen früheren Prüfvermerk ersetzen).
+     * **Auch ein bestehendes `[x]` neu prüfen** — es heisst nur «am letzten Prüftag erfüllt». Stimmt
+       die Erwartung nicht mehr: zurücksetzen und im Bericht nennen.
+     * **Server nicht erreichbar** (MCP-Server nicht verbunden): Status **⏳ NICHT PRÜFBAR**, Checkbox
+       und Prüfvermerk bleiben, wie sie sind; im Bericht sagen, welcher Server fehlte.
+     * Nennt das Kriterium zusätzlich einen Test, braucht `[x]` **beides**.
+     * Weicht das Ergebnis ab, mit einer zweiten lesenden Abfrage eingrenzen, **seit wann** und **wo**
+       (z.B. je Tag gruppiert) — der Bericht soll sagen, ob der Stand noch nicht ausgeliefert ist
+       oder die Annahme nicht stimmt. Zonenlose Zeitstempel mit `to_char(…)` abfragen.
 
 Prüfpunkte für Frage 1:
 
@@ -143,6 +159,8 @@ Prüfpunkte für Frage 1:
 | 3 | Beschreibung... | ⚠️ OHNE TEST | Im Code erfüllt (MieterService.java:95), aber kein Test prüft es |
 | 5 | Beschreibung... | 💭 UMFORMULIEREN | Designentscheidung, ein Test schützte vor nichts → als Satz in FR-7 verschieben |
 | 4 | Beschreibung... | ❌ FEHLT | Keine Validierung für Mietende > Mietbeginn gefunden |
+| 6 | Beschreibung... | ✅ OK | Betrieb, zev-db-hene, geprüft 10.01.2027: 0 (erwartet 0) |
+| 7 | Beschreibung... | ⏳ NOCH NICHT FÄLLIG | Betriebsnachweis ab 20.01.2027 |
 
 ## Zusätzliche Befunde
 - Befunde die nicht direkt ein Akzeptanzkriterium betreffen, aber relevant sind
@@ -150,6 +168,8 @@ Prüfpunkte für Frage 1:
 
 2. Aktualisiere direkt im Anschluss die Spec-Datei:
    * `[x]` **nur** für ✅ OK (erfüllt **und** grüner Test bzw. statischer Nachweis)
+   * ⏳ NOCH NICHT FÄLLIG bleibt `[ ]`; ⏳ NICHT PRÜFBAR lässt die Checkbox, wie sie ist. Beide
+     zählen im Ergebnis nicht als erfüllt und werden dort eigens genannt («X/Y erfüllt, Z noch nicht fällig»).
    * ⚠️ OHNE TEST, 💭 UMFORMULIEREN und ❌ FEHLT bleiben bzw. werden `[ ]` — auch ein bisheriges `[x]` ohne Test
      wird zurückgesetzt; im Bericht ausdrücklich auflisten, welche zurückgesetzt wurden
    * Gefundene Test-Verweise am Kriterium eintragen (`(Test: …)`, `(E2E: …)`)
@@ -172,6 +192,7 @@ Prüfpunkte für Frage 1:
 | "Texte mehrsprachig" | Migration mit DE/EN und `ON CONFLICT (key) DO NOTHING`; deutsche Texte mit Umlauten statt `ae`/`oe`/`ue` (`ss` statt `ß` ist korrekt) |
 | "Daten in DB speichern" | Flyway-Migration, Entity, Repository |
 | "pro Mandant" | `org_id` in Entity/Migration, Hibernate-Filter |
+| "gilt im Betrieb" (Betriebsnachweis) | Datum fällig? Dann das `SELECT` über den genannten MCP-Server ausführen und mit der Erwartung vergleichen |
 | "Konfiguration aus application.yml entfernt" | Prüfe ob YAML-Block und zugehörige Config-Klasse entfernt |
 
 ---
@@ -180,7 +201,8 @@ Prüfpunkte für Frage 1:
 * **Konservativ bewerten** - Im Zweifel als "FEHLT" markieren
 * **Nachweis liefern** - Für jedes "OK" den Code-Ort (Datei:Zeile) **und** den Test angeben
 * **Kein `[x]` ohne Test** - siehe Phase 2; „im Code gesehen" genügt nicht
-* **Keine Code-Änderungen** - Nur die Spec-Datei wird aktualisiert (Checkboxen, Test-Verweise), keine neue Datei erstellen
+* **Keine Code-Änderungen** - Nur die Spec-Datei wird aktualisiert (Checkboxen, Test-Verweise, Prüfvermerke der Betriebsnachweise), keine neue Datei erstellen
+* **Betriebsdatenbank nur lesen** - ausschliesslich das `SELECT` des Nachweises und lesende Abfragen zum Eingrenzen; nichts schreiben, nichts ändern
 
 ## Referenz
 * CLAUDE.md - Projekt-Architektur

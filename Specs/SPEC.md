@@ -90,8 +90,18 @@
 > * E2E: `(E2E: statistik.spec.ts › should set both dates to today and load immediately)`
 > * Mehrere Tests mit `;` trennen.
 > * Nur für **statische** Sachverhalte ohne Verhalten (Übersetzungstext, Spaltenkommentar, Lizenzhinweis) genügt `(Nachweis: Datei:Zeile)`. **Verhalten braucht einen Test.**
+> * **Betriebsnachweis** — für das, was sich nur im Betrieb zeigt (Annahmen über fremde Systeme, Zeitpunkte, Datenlage): ``(Betrieb ab TT.MM.JJJJ, <MCP-Server>: `<SELECT …>` → `<Erwartung>`)``.
+>   * `<MCP-Server>` ist die Datenbank, gegen die geprüft wird — in der Regel `zev-db-hene` (Produktiv-DB).
+>   * Die Abfrage ist **ein** lesendes `SELECT`, das **einen** Wert liefert (meist `count(*)`), über einen gleitenden Zeitraum (`current_date - 7`), damit sie an jedem Prüftag gilt. Zonenlose Zeitstempel mit `to_char(…)` ausgeben.
+>   * Die Erwartung ist ein Wert oder ein Vergleich: `0`, `>= 96`, `< 5`.
+>   * Das Datum ist der erste Tag, an dem der Nachweis **fällig** ist — nach dem Deployment und nachdem genug Betriebsdaten angefallen sind.
+>   * Er ersetzt keinen Test: Was sich im Code prüfen lässt, bekommt zusätzlich einen. Ein Kriterium mit Test **und** Betriebsnachweis ist erst mit beiden erfüllt.
+>   * `[x]` heisst hier: am Prüftag erfüllt. `/7_akzeptanzkriterien-check` führt die Abfrage bei jedem Lauf neu aus, hängt `; geprüft TT.MM.JJJJ: <Ergebnis>` an und setzt das Häkchen zurück, wenn die Erwartung nicht mehr stimmt.
+>   * Eine offene Frage der Art «zeigt erst der Betrieb» gehört als solches Kriterium hierher, nicht in Abschnitt 8.
 >
 > **`[x]` heisst: Ein Test existiert, prüft genau dieses Kriterium und ist grün.** Gesetzt wird es nur von `/7_akzeptanzkriterien-check`. Im Code erfüllt, aber ohne Test → bleibt `[ ]`. Den Test-Verweis tragen die Test-Commands (`/3`–`/5`) und `/10_vibe` ein, sobald der Test existiert; die Checkbox setzen sie nicht.
+>
+> *Warum der Betriebsnachweis:* Ob der Abruf der Einspeisepreise um 02:00 den Tag vollständig erfasst, stand vier Monate als offene Frage in `Specs/Preiszeitreihe.md` («zeigt erst der Betrieb»). Er tat es nicht — jeden Tag fehlte sieben Entscheiden der Einspeisesteuerung der Preis —, und aufgefallen ist es erst am 01.01.2027 am Bildschirm.
 >
 > *Warum:* Der Transaktionsfehler der Schattenrechnung (`Specs/Ladeplanung.md`, Anhang A.14) stand als Kriterium sauber da — es gab nur keinen Test dafür, und aufgefallen ist er erst beim Prüfen.
 
@@ -101,6 +111,9 @@
 
 ### <Themengruppe, z.B. Erstellen / Bearbeiten / Löschen>
 * [ ] Muss Fehlermeldung Z anzeigen, wenn …
+
+### Betrieb
+* [ ] <Was im Betrieb gelten muss> (Betrieb ab TT.MM.JJJJ, zev-db-hene: `SELECT count(*) FROM zev.<tabelle> WHERE <zeit> >= current_date - 7 AND <bedingung>` → `0`)
 
 ### Sicherheit & API
 * [ ] Route `/<route>` und Endpunkte sind nur mit Permission `<permission>` zugänglich; ohne sie gibt das Backend 403 (z.B. Rolle `zev_user` bei `…:manage`).
